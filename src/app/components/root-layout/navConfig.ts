@@ -2,14 +2,14 @@ import {
   Award,
   BookOpen,
   CalendarDays,
+  Compass,
   CreditCard,
+  Home,
   Images,
-  LayoutDashboard,
+  LibraryBig,
   type LucideIcon,
   Package,
-  Sparkles,
   Target,
-  TrendingUp,
 } from "lucide-react";
 
 export interface NavItem {
@@ -20,24 +20,24 @@ export interface NavItem {
 }
 
 export const NAV_ITEMS: NavItem[] = [
-  { path: "/", label: "Trang chính", compactLabel: "Chính", icon: LayoutDashboard },
+  { path: "/", label: "Trang chính", compactLabel: "Trang chính", icon: Home },
+  { path: "/12-week-system", label: "Kế hoạch 12 tuần", compactLabel: "Kế hoạch", icon: CalendarDays },
   { path: "/goals", label: "Mục tiêu", compactLabel: "Mục tiêu", icon: Target },
-  { path: "/12-week-system", label: "Hệ thống 12 tuần", compactLabel: "12 tuần", icon: CalendarDays },
-  { path: "/vision-board", label: "Vision board", compactLabel: "Vision", icon: Sparkles },
-  { path: "/gallery", label: "Thư viện", compactLabel: "Thư viện", icon: Images },
-  { path: "/life-balance", label: "Cân bằng cuộc sống", compactLabel: "Cân bằng", icon: TrendingUp },
-  { path: "/achievements", label: "Thành tựu", compactLabel: "Thành tựu", icon: Award },
+  { path: "/vision-board", label: "Vision board", compactLabel: "Vision", icon: Images },
   { path: "/journal", label: "Nhật ký", compactLabel: "Nhật ký", icon: BookOpen },
+  { path: "/gallery", label: "Thư viện", compactLabel: "Thư viện", icon: LibraryBig },
+  { path: "/life-balance", label: "Cân bằng cuộc sống", compactLabel: "Cân bằng", icon: Compass },
+  { path: "/achievements", label: "Thành tựu", compactLabel: "Thành tựu", icon: Award },
   { path: "/order", label: "Đặt kit", compactLabel: "Đặt kit", icon: Package },
-  { path: "/billing/plan", label: "Gói & thanh toán", compactLabel: "Gói", icon: CreditCard },
+  { path: "/billing/plan", label: "Gói và thanh toán", compactLabel: "Gói", icon: CreditCard },
 ];
 
-export const PRIMARY_NAV_PATHS = new Set(["/", "/goals", "/12-week-system", "/vision-board"]);
-export const MOBILE_BOTTOM_NAV_PATHS = new Set(["/", "/goals", "/12-week-system", "/vision-board"]);
+export const PRIMARY_NAV_PATHS = new Set(["/", "/12-week-system", "/goals", "/vision-board", "/journal"]);
+export const MOBILE_BOTTOM_NAV_PATHS = new Set(["/", "/12-week-system", "/goals", "/vision-board"]);
 export const MOBILE_NAV_LABELS: Record<string, string> = {
-  "/": "Tổng quan",
+  "/": "Trang chính",
+  "/12-week-system": "Kế hoạch",
   "/goals": "Mục tiêu",
-  "/12-week-system": "12 tuần",
   "/vision-board": "Vision",
 };
 export const SIGNED_OUT_HOME_NAV_ITEM: NavItem = {

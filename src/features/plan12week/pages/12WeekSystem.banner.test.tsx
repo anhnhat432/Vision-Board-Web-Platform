@@ -42,7 +42,7 @@ describe("12WeekSystem weekly review banner", () => {
       expect(screen.getByRole("tab", { name: "Mở tab Tuần" })).toHaveAttribute("aria-selected", "true");
     });
     expect(screen.queryByText(BANNER_TITLE)).not.toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Xem việc hôm nay" })).toBeInTheDocument();
+    expect(screen.getByRole("tab", { name: "Mở tab Hôm nay" })).toBeInTheDocument();
     const review = readGoal(goalId).twelveWeekSystem?.weeklyReviews.find((item) => item.weekNumber === 1);
     expect(review).toBeUndefined();
 
@@ -111,8 +111,7 @@ describe("12WeekSystem weekly review banner", () => {
     expect(screen.queryByRole("navigation", { name: "Tiến độ đường chính" })).not.toBeInTheDocument();
 
     const cockpitNavigation = screen.getByRole("navigation", { name: "Điều hướng hệ 12 tuần" });
-    expect(cockpitNavigation).toHaveClass("sticky");
-    expect(within(cockpitNavigation).getByRole("tablist")).toHaveClass("grid", "grid-cols-4");
+    expect(within(cockpitNavigation).getByRole("tablist")).toHaveClass("border-b", "border-app-line");
     expect(screen.getByTestId("twelve-week-notice-slot")).toBeInTheDocument();
   });
 });

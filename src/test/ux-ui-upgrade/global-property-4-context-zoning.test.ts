@@ -275,7 +275,6 @@ const NODES: ReadonlyArray<ConsumerNode> = buildNodes();
  */
 const WARM_AS_STATUS_ALLOWLIST: readonly string[] = [
   // ── Status primitives dùng chung (danger/error affordance) ──
-  "src/app/components/ui/badge.tsx", // variant "destructive"
   "src/app/components/ui/field-error.tsx", // thông báo lỗi form
   "src/app/components/ui/sonner.tsx", // toast error
   // ── Banner / pill trạng thái toàn cục ──
@@ -283,7 +282,6 @@ const WARM_AS_STATUS_ALLOWLIST: readonly string[] = [
   "src/app/components/root-layout/SyncStatusPill.tsx", // trạng thái offline/error sync
   // ── Xác nhận hành động phá huỷ / nhắc nhở khẩn ──
   "src/app/components/twelve-week/DeleteDataConfirmationDialog.tsx", // xoá dữ liệu (danger)
-  "src/app/components/twelve-week/TwelveWeekRescueNudge.tsx", // rescue/overdue nudge
   "src/app/components/UpgradePaywallDialog.impl.tsx", // cảnh báo giới hạn/paywall
   "src/app/components/NewUserGuide.tsx", // callout cảnh báo trong hướng dẫn
   "src/app/components/celebration/MilestoneToast.tsx", // toast trạng thái
@@ -299,7 +297,6 @@ const WARM_AS_STATUS_ALLOWLIST: readonly string[] = [
   "src/app/components/twelve-week/TwelveWeekPlanAccessSection.tsx",
   "src/app/components/twelve-week/TwelveWeekPremiumInsightSection.tsx",
   "src/app/components/twelve-week/TwelveWeekProgressTab.tsx",
-  "src/app/components/twelve-week/TwelveWeekTodayTab.tsx",
   "src/app/components/twelve-week/WeeklyEmptyFuture.tsx",
   "src/app/components/twelve-week/ZenJourneyMap.tsx",
   // ── Vision board: chip/renderer trạng thái ──

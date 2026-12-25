@@ -1,5 +1,4 @@
 import { render, screen, within } from "@testing-library/react";
-import userEvent from "@testing-library/user-event";
 import type { ComponentProps } from "react";
 import { describe, expect, it, vi } from "vitest";
 
@@ -65,48 +64,29 @@ function renderBar(overrides: Partial<ComponentProps<typeof TwelveWeekCommandBar
 }
 
 describe("TwelveWeekCommandBar", () => {
-  it("owns the page heading and exposes cycle, week, and today progress", () => {
+  it("owns the page heading and exposes week subtitle", () => {
     renderBar();
 
     expect(screen.getAllByRole("heading", { level: 1 })).toHaveLength(1);
     expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("Ra mắt portfolio");
-    expect(screen.getByLabelText("Tiến độ chu kỳ: tuần 8 trên 12")).toBeInTheDocument();
-    expect(screen.getByLabelText("Tiến độ tuần này: 60%")).toBeInTheDocument();
-    expect(screen.getByLabelText("Việc hôm nay: hoàn thành 1 trên 3")).toBeInTheDocument();
+    expect(screen.getByText(/Tuần 8 trên 12/)).toBeInTheDocument();
   });
 
-  it("keeps sync, exit, guide, goal switcher, and primary actions reachable", async () => {
-    const user = userEvent.setup();
-    const onExit = vi.fn();
-    const onPrimaryAction = vi.fn();
-    const onOpenGoals = vi.fn();
+  it("keeps goal switcher and rename action reachable", () => {
     renderBar({
-      onExit,
-      onPrimaryAction,
-      onOpenGoals,
-      guideControl: <button type="button">Cách dùng</button>,
       goalSwitcher: <button type="button">Đổi mục tiêu</button>,
     });
 
     const bar = screen.getByTestId("twelve-week-command-bar");
-    expect(within(bar).getByRole("status")).toHaveTextContent("Đã đồng bộ");
-    expect(within(bar).getByRole("button", { name: "Cách dùng" })).toBeInTheDocument();
     expect(within(bar).getByRole("button", { name: "Đổi mục tiêu" })).toBeInTheDocument();
-
-    await user.click(within(bar).getByRole("button", { name: "Thoát cockpit" }));
-    await user.click(within(bar).getByRole("button", { name: "Xem việc hôm nay" }));
-    await user.click(within(bar).getByRole("button", { name: "Mở mục tiêu" }));
-
-    expect(onExit).toHaveBeenCalledOnce();
-    expect(onPrimaryAction).toHaveBeenCalledOnce();
-    expect(onOpenGoals).toHaveBeenCalledOnce();
+    expect(within(bar).getByRole("button", { name: "Đổi tên mục tiêu" })).toBeInTheDocument();
   });
 
-  it("uses a compact responsive surface instead of the retired gradient hero", () => {
+  it("uses a clean flat header instead of the retired gradient hero", () => {
     renderBar();
 
     const bar = screen.getByTestId("twelve-week-command-bar");
-    expect(bar).toHaveClass("rounded-[22px]", "px-4", "py-4", "sm:px-6", "sm:py-5");
+    expect(bar).toHaveClass("flex", "flex-col", "sm:flex-row");
     expect(bar).not.toHaveClass("bg-gradient-to-br", "text-white");
   });
 });

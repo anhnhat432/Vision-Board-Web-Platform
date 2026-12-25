@@ -9,7 +9,7 @@ export function FeasibilityGauge({ score, weeklyHours }: FeasibilityGaugeProps) 
   const shouldReduceMotion = useReducedMotion() ?? false;
 
   return (
-    <div className="rounded-[16px] border border-app-line bg-app-surface p-5 space-y-3.5 select-none">
+    <div className="rounded-card border border-app-line bg-app-surface p-5 space-y-3.5 select-none">
       <div className="flex items-center justify-between">
         <span className="text-xs font-extrabold text-app-ink-muted">
           Khả thi theo thời gian

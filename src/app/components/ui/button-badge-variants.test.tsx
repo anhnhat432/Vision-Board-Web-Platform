@@ -13,7 +13,7 @@ describe("UI primitive visual hierarchy", () => {
     const primary = buttonVariants({ variant: "default" });
 
     expect(primary).toContain("bg-app-accent");
-    expect(primary).toContain("text-white");
+    expect(primary).toContain("text-[var(--app-ink-on-accent)]");
     expect(primary).not.toContain("gradient-brand");
   });
 
@@ -36,12 +36,12 @@ describe("UI primitive visual hierarchy", () => {
     expect(primary).toContain("disabled:opacity-50");
 
     const ghost = buttonVariants({ variant: "ghost" });
-    expect(ghost).toContain("hover:bg-app-ink/5");
+    expect(ghost).toContain("hover:bg-app-accent-soft/60");
     expect(ghost).toContain("active:scale-[0.97]");
 
     const outline = buttonVariants({ variant: "outline" });
-    expect(outline).toContain("hover:border-app-accent/50");
-    expect(outline).toContain("hover:bg-app-accent-soft/20");
+    expect(outline).toContain("hover:border-app-line-strong");
+    expect(outline).toContain("hover:bg-app-bg-subtle");
 
     const link = buttonVariants({ variant: "link" });
     expect(link).toContain("text-app-accent");
@@ -66,23 +66,23 @@ describe("UI primitive visual hierarchy", () => {
 
   it("maps badge status variants to app tokens", () => {
     expect(badgeVariants({ variant: "success" })).toContain("bg-app-accent-soft");
-    expect(badgeVariants({ variant: "warning" })).toContain("bg-app-warm-soft");
-    expect(badgeVariants({ variant: "info" })).toContain("bg-app-bg");
-    expect(badgeVariants({ variant: "danger" })).toContain("var(--color-danger-bg");
-    expect(badgeVariants({ variant: "neutral" })).toContain("bg-app-bg");
+    expect(badgeVariants({ variant: "warning" })).toContain("bg-[var(--app-status-warning-soft)]");
+    expect(badgeVariants({ variant: "info" })).toContain("bg-[var(--app-status-info-soft)]");
+    expect(badgeVariants({ variant: "danger" })).toContain("bg-[var(--app-status-error-soft)]");
+    expect(badgeVariants({ variant: "neutral" })).toContain("bg-app-bg-subtle");
     expect(badgeVariants({ variant: "brand" })).toContain("bg-app-accent");
   });
 
   it("uses semantic radius tokens for primitive defaults", () => {
     expect(buttonVariants()).toContain("rounded-[var(--r-control)]");
     expect(buttonVariants({ size: "icon" })).not.toContain("rounded-[var(--r-card)]");
-    expect(badgeVariants()).toContain("rounded-full");
+    expect(badgeVariants()).toContain("rounded-[6px]");
 
     render(<Card data-testid="card" />);
     expect(document.querySelector('[data-testid="card"]')?.className).toContain("rounded-card");
 
     render(<Input aria-label="Name" />);
-    expect(document.querySelector('[data-slot="input"]')?.className).toContain("rounded-xl");
+    expect(document.querySelector('[data-slot="input"]')?.className).toContain("rounded-[var(--app-radius-input)]");
 
     render(
       <Dialog open>

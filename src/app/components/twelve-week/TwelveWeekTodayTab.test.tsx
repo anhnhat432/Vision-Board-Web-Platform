@@ -142,13 +142,15 @@ afterEach(() => {
 });
 
 describe("TwelveWeekTodayTab — primary task hero", () => {
-  it("renders the primary action before the work regions", () => {
+  it("renders the primary action first inside the work grid before the check-in column", () => {
     render(<TwelveWeekTodayTab {...makeProps()} />);
 
     const hero = screen.getByTestId("today-primary-hero");
     const workGrid = screen.getByTestId("today-main-work-grid");
+    const checkInColumn = screen.getByTestId("today-check-in-column");
 
-    expect(hero.compareDocumentPosition(workGrid)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+    expect(workGrid.contains(hero)).toBe(true);
+    expect(hero.compareDocumentPosition(checkInColumn)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
   });
 
   it("uses h2 for the primary task because the command bar owns h1", () => {
@@ -158,13 +160,13 @@ describe("TwelveWeekTodayTab — primary task hero", () => {
     expect(screen.getByRole("heading", { level: 2, name: "Viết draft 800 từ" })).toBeInTheDocument();
   });
 
-  it("uses a 7/5 cockpit grid and sticky desktop check-in", () => {
+  it("uses the 1.7fr/1fr cockpit grid and sticky desktop check-in", () => {
     render(<TwelveWeekTodayTab {...makeProps()} />);
 
     expect(screen.getByTestId("today-main-work-grid")).toHaveClass(
-      "lg:grid-cols-[minmax(0,7fr)_minmax(320px,5fr)]",
+      "lg:grid-cols-[minmax(0,1.7fr)_minmax(300px,1fr)]",
     );
-    expect(screen.getByTestId("today-check-in-column")).toHaveClass("lg:sticky", "lg:top-28");
+    expect(screen.getByTestId("today-check-in-column")).toHaveClass("lg:sticky", "lg:top-6");
   });
 
   it("renders 'Ưu tiên duy nhất' headline when there is an open primary task", () => {
@@ -483,8 +485,8 @@ describe("TwelveWeekTodayTab — completion nudge & check-in", () => {
   it("renders cleaner check-in description (no duplicate 'tick việc' instruction)", () => {
     render(<TwelveWeekTodayTab {...makeProps()} />);
     // New copy is short and doesn't duplicate the tick instruction
-    expect(screen.getByText(/30 giây/i)).toBeInTheDocument();
-    expect(screen.getByText(/Lắng nghe bản thân/i)).toBeInTheDocument();
+    expect(screen.getByText("Hôm nay bạn thế nào?")).toBeInTheDocument();
+    expect(screen.getByText(/Năng lượng của bạn lúc này/i)).toBeInTheDocument();
     expect(screen.queryByText(/Tick việc, chọn năng lượng/i)).toBeNull();
   });
 
@@ -649,20 +651,17 @@ describe("TwelveWeekTodayTab — completion nudge & check-in", () => {
     const actionBar = document.querySelector("[data-twelve-week-today-mobile-checkin-bar]");
 
     expect(actionBar).toHaveClass(
-      "above-mobile-nav",
       "sm:hidden",
       "fixed",
       "left-0",
       "right-0",
-      "bottom-[calc(5rem+env(safe-area-inset-bottom))]",
+      "bottom-[calc(4.5rem+env(safe-area-inset-bottom))]",
       "z-40",
       "border-t",
-      "border-app-line/80",
+      "border-app-line",
       "bg-app-surface",
-      "px-4",
-      "pb-4",
-      "pt-3",
-      "shadow-[0_-18px_40px_-30px_rgba(23,21,15,0.45)]",
+      "px-5",
+      "py-3",
     );
     expect(within(actionBar as HTMLElement).getByText("Chưa lưu")).toBeInTheDocument();
     expect(
@@ -730,7 +729,7 @@ describe("TwelveWeekTodayTab — rescue mode nudge", () => {
     render(<TwelveWeekTodayTab {...makeProps({ rescueStatus: { ...baseStatus } })} />);
     const hero = screen.getByTestId("today-primary-hero");
     const nudge = screen.getByTestId("today-rescue-nudge");
-    const checkInHeading = screen.getByText("Check-in hôm nay");
+    const checkInHeading = screen.getByText("Hôm nay bạn thế nào?");
 
     expect(hero.compareDocumentPosition(nudge)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
     expect(hero.compareDocumentPosition(checkInHeading)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
@@ -1069,9 +1068,9 @@ describe("TwelveWeekTodayTab — overdue task actions", () => {
 });
 
 describe("TwelveWeekTodayTab — preserves existing markers", () => {
-  it("still renders 'Hàng việc hôm nay' card title (existing e2e tests rely on this)", () => {
+  it("renders 'Việc hôm nay' card title", () => {
     render(<TwelveWeekTodayTab {...makeProps()} />);
-    expect(screen.getByText("Hàng việc hôm nay")).toBeInTheDocument();
+    expect(screen.getByText("Việc hôm nay")).toBeInTheDocument();
   });
 
   it("does not duplicate the primary task title between hero and queue", () => {

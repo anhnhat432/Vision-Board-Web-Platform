@@ -369,7 +369,7 @@ describe("app routes", () => {
     const route = renderRoute("/billing");
     await route.waitForIdle();
 
-    expect(await screen.findByText("Đi nhanh")).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { name: "Gói và thanh toán" })).toBeInTheDocument();
     expectNoDemoOnlyCopy();
     await route.dispose();
   });

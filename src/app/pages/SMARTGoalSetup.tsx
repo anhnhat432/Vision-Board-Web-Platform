@@ -613,7 +613,7 @@ export function SMARTGoalSetup() {
 
         {!isVisionPromptDismissed ? (
           <section
-            className="hidden rounded-[20px] border border-app-line bg-app-surface/55 px-4 py-3 backdrop-blur md:flex md:items-center md:justify-between md:gap-4"
+            className="hidden rounded-[var(--app-radius-card-lg)] border border-app-line bg-app-surface/55 px-4 py-3 backdrop-blur md:flex md:items-center md:justify-between md:gap-4"
             aria-label="Tầm nhìn dài hạn"
           >
             {aspirationalVision ? (

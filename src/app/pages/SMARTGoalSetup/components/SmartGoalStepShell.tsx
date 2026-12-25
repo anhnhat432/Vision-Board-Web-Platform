@@ -386,7 +386,7 @@ export function SmartGoalStepShell({
                 <div data-smart-step-feedback className="space-y-3">
                   {currentStepError && (
                     <div
-                      className="flex items-center gap-2 rounded-[16px] border border-app-status-warning/30 bg-app-status-warning/10 px-4 py-2.5 text-[12px] text-app-status-warning select-none"
+                      className="flex items-center gap-2 rounded-card border border-app-status-warning/30 bg-app-status-warning/10 px-4 py-2.5 text-[12px] text-app-status-warning select-none"
                       role="alert"
                     >
                       <CircleAlert className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
@@ -428,7 +428,7 @@ export function SmartGoalStepShell({
                   whileHover={{ scale: 1.015 }}
                   whileTap={{ scale: 0.985 }}
                   type="button"
-                  className="inline-flex min-h-11 items-center justify-center gap-2 rounded-[16px] px-4 py-2.5 text-[13px] font-bold leading-tight text-app-ink-muted transition-all duration-200 active:scale-[0.97] cursor-pointer hover:bg-app-surface hover:text-app-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-app-accent/35"
+                  className="inline-flex min-h-11 items-center justify-center gap-2 rounded-card px-4 py-2.5 text-[13px] font-bold leading-tight text-app-ink-muted transition-all duration-200 active:scale-[0.97] cursor-pointer hover:bg-app-surface hover:text-app-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-app-accent/35"
                   onClick={onBack}
                 >
                   <ArrowLeft className="h-4 w-4" aria-hidden="true" />
@@ -441,7 +441,7 @@ export function SmartGoalStepShell({
                     whileTap={{ scale: 0.985 }}
                     type="button"
                     onClick={handleFinalSecondaryClick}
-                    className="inline-flex min-h-11 items-center justify-center gap-2 rounded-[16px] border border-app-line bg-app-surface px-5 py-2.5 text-[13px] font-bold leading-tight text-app-ink-soft transition-all duration-200 active:scale-[0.97] cursor-pointer hover:bg-app-bg-subtle focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-app-accent/35"
+                    className="inline-flex min-h-11 items-center justify-center gap-2 rounded-card border border-app-line bg-app-surface px-5 py-2.5 text-[13px] font-bold leading-tight text-app-ink-soft transition-all duration-200 active:scale-[0.97] cursor-pointer hover:bg-app-bg-subtle focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-app-accent/35"
                   >
                     <ShieldCheck className="h-4 w-4" aria-hidden="true" />
                     {finalSecondaryCtaLabel}
@@ -515,7 +515,7 @@ export function SmartGoalStepShell({
       </div>
 
       {!showReview && (
-        <details className="group mt-4 rounded-[16px] border border-app-line bg-app-surface p-3.5 transition-all duration-200 sm:mt-6 sm:p-4">
+        <details className="group mt-4 rounded-card border border-app-line bg-app-surface p-3.5 transition-all duration-200 sm:mt-6 sm:p-4">
           <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-3 rounded-lg p-2 text-[13px] font-semibold leading-tight text-app-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-app-accent focus-visible:ring-offset-2 [&::-webkit-details-marker]:hidden">
             <p className="flex items-center gap-2 font-semibold">
               Xem chi tiết nội dung đang viết

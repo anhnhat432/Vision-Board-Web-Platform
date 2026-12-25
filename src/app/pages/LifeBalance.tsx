@@ -474,7 +474,7 @@ export function LifeBalance() {
 
         {/* KPI ROW */}
         <section data-life-balance-kpi-grid className="mt-5 grid grid-cols-3 gap-2 sm:mt-6 sm:gap-4">
-          <div className="min-w-0 overflow-hidden rounded-[16px] border border-app-line bg-white p-3 dark:bg-app-surface sm:rounded-card sm:p-5 md:p-6">
+          <div className="min-w-0 overflow-hidden rounded-card border border-app-line bg-white p-3 dark:bg-app-surface sm:rounded-card sm:p-5 md:p-6">
             <p className="mb-2 text-[8.5px] font-bold uppercase leading-[1.35] tracking-[0.12em] text-app-ink-muted sm:mb-3.5 sm:text-[10px]">
               Trung bình
             </p>
@@ -489,7 +489,7 @@ export function LifeBalance() {
               />
             </div>
           </div>
-          <div className="min-w-0 overflow-hidden rounded-[16px] border border-app-line bg-white p-3 dark:bg-app-surface sm:rounded-card sm:p-5 md:p-6">
+          <div className="min-w-0 overflow-hidden rounded-card border border-app-line bg-white p-3 dark:bg-app-surface sm:rounded-card sm:p-5 md:p-6">
             <p className="mb-2 text-[8.5px] font-bold uppercase leading-[1.35] tracking-[0.12em] text-app-ink-muted sm:mb-3.5 sm:text-[10px]">
               <span className="sm:hidden">Mạnh nhất</span>
               <span className="hidden sm:inline">Lĩnh vực mạnh nhất</span>
@@ -506,7 +506,7 @@ export function LifeBalance() {
               <span className="min-w-0 break-words">{getLifeAreaLabel(strongestArea.name)}</span>
             </p>
           </div>
-          <div className="min-w-0 overflow-hidden rounded-[16px] border border-[rgba(176,103,60,0.22)] bg-[#F4ECDD] p-3 dark:border-app-line dark:bg-app-bg-subtle sm:rounded-card sm:p-5 md:p-6">
+          <div className="min-w-0 overflow-hidden rounded-card border border-[rgba(176,103,60,0.22)] bg-[#F4ECDD] p-3 dark:border-app-line dark:bg-app-bg-subtle sm:rounded-card sm:p-5 md:p-6">
             <p className="mb-2 text-[8.5px] font-bold uppercase leading-[1.35] tracking-[0.12em] text-[#A07A4A] dark:text-app-ink-muted sm:mb-3.5 sm:text-[10px]">
               <span className="sm:hidden">Ưu tiên</span>
               <span className="hidden sm:inline">Lĩnh vực cần ưu tiên</span>
@@ -558,7 +558,7 @@ export function LifeBalance() {
               {/* LEFT COLUMN */}
               <div className="min-w-0 space-y-4 lg:space-y-5">
                 {/* Radar chart card */}
-                <section className="rounded-[20px] border border-app-line bg-white p-4 dark:bg-app-surface md:p-6">
+                <section className="rounded-[var(--app-radius-card-lg)] border border-app-line bg-white p-4 dark:bg-app-surface md:p-6">
                   <header className="mb-2.5 sm:mb-3">
                     <h2 className="text-[11px] font-extrabold uppercase tracking-[0.1em] text-app-ink">
                       Bản đồ Cân bằng cuộc sống
@@ -571,7 +571,7 @@ export function LifeBalance() {
                 </section>
 
                 {/* Priority insight card */}
-                <section className="relative overflow-hidden rounded-[20px] border border-[rgba(176,103,60,0.2)] bg-[#F4ECDD] p-4 dark:border-app-line dark:bg-app-bg-subtle md:p-6">
+                <section className="relative overflow-hidden rounded-[var(--app-radius-card-lg)] border border-[rgba(176,103,60,0.2)] bg-[#F4ECDD] p-4 dark:border-app-line dark:bg-app-bg-subtle md:p-6">
                   <div className="absolute top-0 right-0 w-32 h-32 bg-[rgba(176,103,60,0.06)] rounded-full blur-3xl pointer-events-none" />
                   <header className="mb-3.5 flex items-start gap-3 sm:mb-4">
                     <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-[rgba(176,103,60,0.22)] bg-white text-[#B0673C] dark:bg-app-surface sm:h-10 sm:w-10">
@@ -619,7 +619,7 @@ export function LifeBalance() {
                 {!isCheckInMode ? (
                   <>
                     {/* Check-in banner */}
-                    <section className="rounded-[20px] border border-[rgba(12,94,58,0.18)] bg-[#EDF5EA] p-4 dark:border-[rgba(91,165,144,0.25)] dark:bg-[#1A2218] md:p-6">
+                    <section className="rounded-[var(--app-radius-card-lg)] border border-[rgba(12,94,58,0.18)] bg-[#EDF5EA] p-4 dark:border-[rgba(91,165,144,0.25)] dark:bg-[#1A2218] md:p-6">
                       <p className="text-[11px] font-extrabold uppercase tracking-[0.1em] text-app-accent mb-3">
                         Check-in cân bằng
                       </p>
@@ -645,7 +645,7 @@ export function LifeBalance() {
                     </section>
 
                     {/* Area scores (static) */}
-                    <section className="rounded-[20px] border border-app-line bg-white p-4 dark:bg-app-surface md:p-6">
+                    <section className="rounded-[var(--app-radius-card-lg)] border border-app-line bg-white p-4 dark:bg-app-surface md:p-6">
                       <h3 className="text-[11px] font-extrabold uppercase tracking-[0.1em] text-app-ink mb-4">
                         Điểm số hiện tại của 8 lĩnh vực
                       </h3>
@@ -696,7 +696,7 @@ export function LifeBalance() {
                   </>
                 ) : (
                   /* CHECK-IN EDIT MODE */
-                  <section className="rounded-[20px] border border-[rgba(12,94,58,0.18)] bg-white p-4 shadow-md dark:bg-app-surface md:p-6">
+                  <section className="rounded-[var(--app-radius-card-lg)] border border-[rgba(12,94,58,0.18)] bg-white p-4 shadow-md dark:bg-app-surface md:p-6">
                     <header className="mb-1 border-b border-app-line/60 pb-3.5 sm:pb-4">
                       <div className="flex items-center justify-between mb-2">
                         <h3 className="text-[11px] font-extrabold uppercase tracking-[0.1em] text-app-accent">

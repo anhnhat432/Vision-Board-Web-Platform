@@ -644,7 +644,7 @@ export function Onboarding() {
           </aside>
 
           <div className="order-1 min-w-0 space-y-4 sm:space-y-[18px] lg:order-1">
-            <div className="rounded-card border border-app-line/60 bg-app-surface px-4 py-4 sm:rounded-[20px] sm:px-6 sm:py-[22px]">
+            <div className="rounded-card border border-app-line/60 bg-app-surface px-4 py-4 sm:rounded-[var(--app-radius-card-lg)] sm:px-6 sm:py-[22px]">
               <p className="mb-3 text-[10px] font-extrabold uppercase tracking-[0.1em] text-app-ink-muted sm:mb-[14px]">
                 Chọn lĩnh vực đang rà
               </p>
@@ -693,7 +693,7 @@ export function Onboarding() {
                   initial={prefersReducedMotion ? {} : { opacity: 0, y: 10 }}
                   animate={{ opacity: 1, y: 0 }}
                   transition={{ duration: 0.25, ease: "easeOut" }}
-                  className="rounded-card border border-app-line/60 bg-app-surface px-4 py-5 sm:rounded-[20px] sm:px-[26px] sm:py-6"
+                  className="rounded-card border border-app-line/60 bg-app-surface px-4 py-5 sm:rounded-[var(--app-radius-card-lg)] sm:px-[26px] sm:py-6"
                 >
                   <div className="mb-4 flex items-start justify-between gap-3 sm:mb-5 sm:items-center sm:gap-4">
                     <div className="flex min-w-0 items-center gap-3 sm:gap-[14px]">

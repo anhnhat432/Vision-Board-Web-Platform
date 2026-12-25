@@ -1,20 +1,12 @@
-import type {
-  CoachRecommendation,
-  PersonalCoachContext,
-} from "@shared/personalCoachSchema";
-import {
-  ArrowRight,
-  ChevronDown,
-  Compass,
-  RefreshCw,
-} from "lucide-react";
+import type { CoachRecommendation, PersonalCoachContext } from "@shared/personalCoachSchema";
+import { ChevronDown, RefreshCw } from "lucide-react";
+import { useState } from "react";
 import { Link } from "react-router";
 
-import {
-  Collapsible,
-  CollapsibleContent,
-  CollapsibleTrigger,
-} from "@/app/components/ui/collapsible";
+import { OwlBadge } from "@/app/components/shared/MascotArtwork";
+import { Badge } from "@/app/components/ui/badge";
+import { Button } from "@/app/components/ui/button";
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/app/components/ui/collapsible";
 import { usePersonalCoach, type PersonalCoachState } from "../hooks/usePersonalCoach";
 
 interface PersonalCoachCardProps {
@@ -42,20 +34,16 @@ function getActionLink(action: CoachRecommendation["primaryAction"]): CoachActio
   }
 }
 
-function getStateBadge(state: PersonalCoachState): string {
+function getFallbackBadge(state: PersonalCoachState): { label: string; variant: "neutral" | "warning" } | null {
   switch (state.status) {
-    case "idle":
-      return "Cần dữ liệu";
-    case "loading":
-      return "Đang cân nhắc";
-    case "ready":
-      return state.source === "ai" ? "Theo dữ liệu hiện tại" : "Từ kế hoạch";
     case "offline":
-      return "Ngoại tuyến";
+      return { label: "Ngoại tuyến", variant: "neutral" };
     case "rate_limited":
-      return "Tạm giới hạn";
+      return { label: "Tạm giới hạn", variant: "warning" };
     case "error":
-      return "Gợi ý dự phòng";
+      return { label: "Gợi ý dự phòng", variant: "neutral" };
+    default:
+      return null;
   }
 }
 
@@ -64,11 +52,11 @@ function getStateMessage(state: PersonalCoachState): string | null {
     case "loading":
       return "Coach đang làm mới gợi ý. Bạn vẫn có thể tiếp tục với đề xuất hiện tại.";
     case "offline":
-      return "Đang dùng gợi ý từ kế hoạch trên thiết bị. Kết nối lại để làm mới.";
+      return "Đang dùng gợi ý từ kế hoạch trên thiết bị.";
     case "rate_limited":
-      return "Lượt Coach đang tạm giới hạn. Kế hoạch của bạn vẫn hoạt động bình thường.";
+      return "Lượt gợi ý đang tạm giới hạn.";
     case "error":
-      return "Coach chưa thể tạo gợi ý cá nhân hóa. Kế hoạch và tiến độ vẫn hoạt động bình thường.";
+      return "Chưa tạo được gợi ý mới. Kế hoạch của bạn vẫn hoạt động bình thường.";
     case "idle":
     case "ready":
       return null;
@@ -77,39 +65,33 @@ function getStateMessage(state: PersonalCoachState): string | null {
 
 export function PersonalCoachCard({ context, setupHref }: PersonalCoachCardProps) {
   const { state, retry, isRetrying } = usePersonalCoach(context);
+  const [dismissed, setDismissed] = useState(false);
+
+  if (dismissed) return null;
 
   if (!context || state.status === "idle") {
     return (
       <section
         data-testid="personal-coach-card"
-        className="relative overflow-hidden rounded-card border border-app-line bg-app-surface/85 p-5 shadow-app-sm sm:p-6"
+        className="flex flex-col gap-4 rounded-card border border-app-line bg-app-surface p-[18px] lg:p-6"
         aria-labelledby="personal-coach-empty-title"
       >
-        <div className="flex items-start gap-3">
-          <span
-            className="flex size-10 shrink-0 items-center justify-center rounded-full border border-app-accent/20 bg-app-accent-subtle text-app-accent"
-            aria-hidden="true"
-          >
-            <Compass className="h-5 w-5" />
-          </span>
+        <div className="flex items-start gap-3.5">
+          <OwlBadge size={48} title="Cú" />
           <div className="min-w-0 flex-1">
-            <p className="text-[10px] font-extrabold uppercase tracking-[0.14em] text-app-accent">
-              Coach · Quyết định tiếp theo
-            </p>
-            <h2 id="personal-coach-empty-title" className="mt-2 font-serif text-xl font-bold text-app-ink">
+            <h3 id="personal-coach-empty-title" className="text-[16px] font-semibold text-app-ink">
               Coach cần một mục tiêu 12 tuần
-            </h2>
-            <p className="mt-2 max-w-[60ch] text-sm leading-6 text-app-ink-soft">
-              Bạn chưa có chu kỳ 12 tuần đang hoạt động. Tiếp tục luồng thiết lập để Coach có thể gợi ý dựa trên kế hoạch thật.
+            </h3>
+            <p className="mt-0.5 text-[15px] leading-normal text-app-ink-muted">
+              Bạn chưa có chu kỳ 12 tuần đang hoạt động. Thiết lập xong, Cú sẽ tóm tắt tuần và gợi ý việc ưu tiên mỗi
+              ngày.
             </p>
-            <Link
-              to={setupHref}
-              className="mt-4 inline-flex min-h-11 items-center gap-2 rounded-full border border-app-accent/25 bg-app-accent-subtle px-4 py-2 text-sm font-semibold text-app-accent transition-colors hover:bg-app-accent-soft focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-app-accent/35"
-            >
-              Tiếp tục thiết lập
-              <ArrowRight className="h-4 w-4" aria-hidden="true" />
-            </Link>
           </div>
+        </div>
+        <div className="flex flex-wrap items-center gap-2">
+          <Button variant="outline" size="sm" asChild className="min-h-11">
+            <Link to={setupHref}>Tiếp tục thiết lập</Link>
+          </Button>
         </div>
       </section>
     );
@@ -117,104 +99,90 @@ export function PersonalCoachCard({ context, setupHref }: PersonalCoachCardProps
 
   const recommendation = state.recommendation;
   const action = getActionLink(recommendation.primaryAction);
+  const fallbackBadge = getFallbackBadge(state);
   const stateMessage = getStateMessage(state);
   const canRetry = state.status === "offline" || state.status === "rate_limited" || state.status === "error";
 
   return (
     <section
       data-testid="personal-coach-card"
-      className="relative overflow-hidden rounded-card border border-app-line bg-app-surface/90 p-5 shadow-app-sm sm:p-6"
+      className="flex flex-col gap-4 rounded-card border border-app-line bg-app-surface p-[18px] lg:p-6"
       aria-labelledby="personal-coach-title"
     >
-      <div className="flex flex-col gap-5 sm:flex-row sm:items-start">
-        <div className="flex min-w-0 flex-1 items-start gap-3.5">
-          <span
-            className="mt-0.5 flex size-10 shrink-0 items-center justify-center rounded-full border border-app-accent/20 bg-app-accent-subtle text-app-accent"
-            aria-hidden="true"
-          >
-            <Compass className="h-5 w-5" />
-          </span>
-
-          <div className="min-w-0 flex-1">
-            <div className="flex flex-wrap items-center gap-2">
-              <p className="text-[10px] font-extrabold uppercase tracking-[0.14em] text-app-accent">
-                Coach · Quyết định tiếp theo
-              </p>
-              <span className="rounded-full border border-app-line bg-app-bg-subtle px-2.5 py-1 text-[10px] font-bold text-app-ink-muted">
-                {getStateBadge(state)}
-              </span>
-            </div>
-
-            <h2 id="personal-coach-title" className="mt-2.5 font-serif text-xl font-bold leading-tight text-app-ink">
-              {recommendation.title}
-            </h2>
-            <p className="mt-2 max-w-[62ch] text-[15px] font-medium leading-6 text-app-ink-soft">
-              {recommendation.recommendation}
-            </p>
-            {recommendation.caution ? (
-              <p className="mt-2 text-xs font-semibold leading-5 text-app-status-warning">
-                {recommendation.caution}
-              </p>
-            ) : null}
-
-            {stateMessage ? (
-              <p
-                role={state.status === "loading" ? "status" : undefined}
-                className="mt-3 text-xs font-medium leading-5 text-app-ink-muted"
-              >
-                {stateMessage}
-              </p>
-            ) : null}
-
-            <div className="mt-4 flex flex-wrap items-center gap-2.5">
-              {action ? (
-                <Link
-                  to={action.href}
-                  className="inline-flex min-h-11 items-center gap-2 rounded-full border border-app-accent/25 bg-app-accent-subtle px-4 py-2 text-sm font-semibold text-app-accent transition-colors hover:bg-app-accent-soft focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-app-accent/35"
-                >
-                  {action.label}
-                  <ArrowRight className="h-4 w-4" aria-hidden="true" />
-                </Link>
-              ) : null}
-
-              {canRetry ? (
-                <button
-                  type="button"
-                  onClick={retry}
-                  disabled={isRetrying}
-                  aria-label="Thử lại gợi ý Coach"
-                  className="inline-flex min-h-11 items-center gap-2 rounded-full border border-app-line bg-app-surface px-4 py-2 text-sm font-semibold text-app-ink-soft transition-colors hover:bg-app-bg hover:text-app-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-app-accent/30 disabled:cursor-not-allowed disabled:opacity-60"
-                >
-                  <RefreshCw className={`h-4 w-4 ${isRetrying ? "animate-spin" : ""}`} aria-hidden="true" />
-                  {isRetrying ? "Đang thử lại" : "Thử lại"}
-                </button>
-              ) : null}
-            </div>
-
-            <Collapsible className="mt-3">
-              <CollapsibleTrigger asChild>
-                <button
-                  type="button"
-                  className="group inline-flex min-h-11 items-center gap-1.5 rounded-full px-1 text-xs font-bold text-app-ink-muted transition-colors hover:text-app-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-app-accent/30"
-                >
-                  Vì sao?
-                  <ChevronDown
-                    className="h-4 w-4 transition-transform group-data-[state=open]:rotate-180"
-                    aria-hidden="true"
-                  />
-                </button>
-              </CollapsibleTrigger>
-              <CollapsibleContent>
-                <ul className="mt-1 max-w-[64ch] space-y-2 border-l border-app-accent/25 pl-4 text-sm leading-5 text-app-ink-soft">
-                  {recommendation.rationale.slice(0, 3).map((reason) => (
-                    <li key={reason}>{reason}</li>
-                  ))}
-                </ul>
-              </CollapsibleContent>
-            </Collapsible>
+      <div className="flex items-start gap-3.5">
+        <OwlBadge size={48} title="Cú" />
+        <div className="min-w-0 flex-1">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h3 id="personal-coach-title" className="text-[16px] font-semibold text-app-ink">
+              Cú
+            </h3>
+            {fallbackBadge ? <Badge variant={fallbackBadge.variant}>{fallbackBadge.label}</Badge> : null}
           </div>
+          <p className="mt-0.5 text-[15px] leading-normal text-app-ink">{recommendation.recommendation}</p>
+          {recommendation.caution ? (
+            <p className="mt-1.5 text-[13px] font-medium text-app-status-warning">{recommendation.caution}</p>
+          ) : null}
+          {stateMessage ? (
+            <p role={state.status === "loading" ? "status" : undefined} className="mt-1 text-[13px] text-app-ink-muted">
+              {stateMessage}
+            </p>
+          ) : null}
         </div>
       </div>
+
+      <div className="flex flex-wrap items-center gap-2">
+        {action ? (
+          <Button variant="outline" size="sm" asChild className="min-h-11">
+            <Link to={action.href}>{action.label}</Link>
+          </Button>
+        ) : null}
+        <Button
+          type="button"
+          variant="ghost"
+          size="sm"
+          onClick={() => setDismissed(true)}
+          className="border-0 bg-transparent text-app-accent hover:bg-app-accent-soft/60"
+        >
+          Để sau
+        </Button>
+        {canRetry ? (
+          <Button
+            type="button"
+            variant="ghost"
+            size="sm"
+            onClick={retry}
+            disabled={isRetrying}
+            aria-label="Thử lại gợi ý Coach"
+          >
+            <RefreshCw className={`size-3.5 ${isRetrying ? "animate-spin" : ""}`} aria-hidden="true" />
+            Thử lại
+          </Button>
+        ) : null}
+      </div>
+
+      {recommendation.rationale.length > 0 ? (
+        <Collapsible>
+          <CollapsibleTrigger asChild>
+            <button
+              type="button"
+              className="group inline-flex items-center gap-1 text-[13px] font-semibold text-app-ink-muted hover:text-app-ink"
+            >
+              Vì sao?
+              <ChevronDown
+                className="size-3.5 transition-transform group-data-[state=open]:rotate-180"
+                aria-hidden="true"
+              />
+            </button>
+          </CollapsibleTrigger>
+          <CollapsibleContent>
+            <ul className="mt-2 space-y-1.5 border-l-2 border-app-line pl-3 text-[14px] text-app-ink-muted">
+              {recommendation.rationale.slice(0, 3).map((reason) => (
+                <li key={reason}>{reason}</li>
+              ))}
+            </ul>
+          </CollapsibleContent>
+        </Collapsible>
+      ) : null}
     </section>
   );
 }

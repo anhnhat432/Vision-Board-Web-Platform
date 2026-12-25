@@ -1,6 +1,5 @@
-import { TrendingUp } from "lucide-react";
-import { useId, useMemo } from "react";
-
+import { useMemo } from "react";
+import { Link } from "react-router";
 import type { WeeklyProgressPoint } from "@/features/dashboard/helpers/dashboardInsights";
 
 interface TwelveWeekTrendCardProps {
@@ -15,182 +14,176 @@ interface TrendPoint {
   totalTasks: number;
 }
 
-const TREND_TICKS = [1, 4, 8, 12];
-const CHART_WIDTH = 320;
-const CHART_HEIGHT = 180;
-const CHART_PADDING = { top: 10, right: 12, bottom: 28, left: 12 };
-const EMPTY_POINTS: TrendPoint[] = Array.from({ length: 12 }, (_, index) => ({
-  week: index + 1,
-  percent: 0,
-  completedTasks: 0,
-  totalTasks: 0,
-}));
-
-function buildTrendPoints(points: WeeklyProgressPoint[]): TrendPoint[] {
-  if (points.length === 0) return EMPTY_POINTS;
-
-  const byWeek = new Map(points.map((point) => [point.weekNumber, point]));
-
-  return EMPTY_POINTS.map((emptyPoint) => {
-    const point = byWeek.get(emptyPoint.week);
-    if (!point) return emptyPoint;
-
-    return {
-      week: point.weekNumber,
-      percent: point.executionScore,
-      completedTasks: point.completedTasks,
-      totalTasks: point.totalTasks,
-    };
-  });
-}
+const CHART_WIDTH = 622;
+const CHART_HEIGHT = 240;
+const LEFT = 40;
+const RIGHT = 18;
+const TOP = 24;
+const BOTTOM = 32;
 
 function clampPercent(value: number): number {
-  return Math.max(0, Math.min(100, value));
-}
-
-function getPointCoordinates(point: TrendPoint) {
-  const plotWidth = CHART_WIDTH - CHART_PADDING.left - CHART_PADDING.right;
-  const plotHeight = CHART_HEIGHT - CHART_PADDING.top - CHART_PADDING.bottom;
-  return {
-    x: CHART_PADDING.left + ((point.week - 1) / 11) * plotWidth,
-    y: CHART_PADDING.top + (1 - clampPercent(point.percent) / 100) * plotHeight,
-  };
-}
-
-function buildLinePath(data: TrendPoint[]): string {
-  return data
-    .map((point, index) => {
-      const { x, y } = getPointCoordinates(point);
-      return `${index === 0 ? "M" : "L"} ${x.toFixed(1)} ${y.toFixed(1)}`;
-    })
-    .join(" ");
-}
-
-function buildAreaPath(data: TrendPoint[]): string {
-  if (data.length === 0) return "";
-
-  const linePath = buildLinePath(data);
-  const first = getPointCoordinates(data[0]);
-  const last = getPointCoordinates(data[data.length - 1]);
-  const baselineY = CHART_HEIGHT - CHART_PADDING.bottom;
-  return `${linePath} L ${last.x.toFixed(1)} ${baselineY} L ${first.x.toFixed(1)} ${baselineY} Z`;
+  return Math.max(0, Math.min(100, Math.round(value)));
 }
 
 export function TwelveWeekTrendCard({ points, currentWeek }: TwelveWeekTrendCardProps) {
-  const gradientIdSeed = useId().replace(/:/g, "");
-  const gradientId = `dashboard-trend-fill-${gradientIdSeed}`;
-  const data = useMemo(() => buildTrendPoints(points), [points]);
-  const linePath = useMemo(() => buildLinePath(data), [data]);
-  const areaPath = useMemo(() => buildAreaPath(data), [data]);
-  const activePoint = currentWeek ? data.find((point) => point.week === currentWeek) : null;
-  const activePointPosition = activePoint ? getPointCoordinates(activePoint) : null;
+  const maxWeekToPlot = Math.min(12, Math.max(1, currentWeek ?? points.length ?? 1));
+
+  const plottedPoints: TrendPoint[] = useMemo(() => {
+    const byWeek = new Map(points.map((p) => [p.weekNumber, p]));
+    return Array.from({ length: maxWeekToPlot }, (_, idx) => {
+      const week = idx + 1;
+      const found = byWeek.get(week);
+      return {
+        week,
+        percent: clampPercent(found?.executionScore ?? 0),
+        completedTasks: found?.completedTasks ?? 0,
+        totalTasks: found?.totalTasks ?? 0,
+      };
+    });
+  }, [maxWeekToPlot, points]);
+
+  const xOf = (weekIdx: number) => LEFT + (weekIdx * (CHART_WIDTH - LEFT - RIGHT)) / 11;
+  const yOf = (val: number) => TOP + ((100 - val) * (CHART_HEIGHT - TOP - BOTTOM)) / 100;
+
+  const polylineStr = plottedPoints
+    .map((pt, idx) => `${xOf(idx).toFixed(1)},${yOf(pt.percent).toFixed(1)}`)
+    .join(" ");
 
   return (
     <section
-      className="rounded-card border border-app-line bg-app-surface p-5 md:p-6 transition-all duration-300 hover:-translate-y-0.5 hover:border-app-accent/20 hover:shadow-app-md"
+      className="flex flex-col gap-4 rounded-[16px] border border-app-line bg-app-surface p-[18px] lg:p-6"
       aria-labelledby="dashboard-trend-title"
     >
-      <div className="mb-5 border-b border-app-line pb-4">
-        <h2
-          id="dashboard-trend-title"
-          className="mb-1.5 flex items-center gap-2 text-xs font-extrabold uppercase tracking-[0.14em] text-app-ink"
+      <div className="flex items-end justify-between gap-4">
+        <div>
+          <h2
+            id="dashboard-trend-title"
+            className="font-serif text-[20px] font-bold leading-[1.3] tracking-[-0.01em] text-app-ink lg:text-[22px]"
+          >
+            Đường 12 tuần
+          </h2>
+          <p className="mt-0.5 text-[15px] text-app-ink-muted">Phần trăm việc hoàn thành theo từng tuần</p>
+        </div>
+        <Link
+          to="/12-week-system?tab=progress"
+          className="hidden shrink-0 text-[15px] font-semibold text-app-accent hover:underline sm:inline"
         >
-          <TrendingUp className="h-[15px] w-[15px] text-app-accent" />
-          Đường 12 tuần
-        </h2>
-        <p className="text-[12px] leading-relaxed text-app-ink-soft">Tiến độ % thực thi theo từng tuần</p>
+          Xem tiến độ
+        </Link>
       </div>
 
-      <div className="mt-5 h-[180px] overflow-hidden relative">
-        {currentWeek !== null && currentWeek < 3 ? (
-          <div className="absolute inset-0 bg-app-surface z-10 flex flex-col items-center justify-center text-center p-4 rounded-xl">
-            <span className="text-2xl mb-1 animate-pulse">📈</span>
-            <p className="text-xs font-bold text-app-ink">Đường 12 tuần đang chuẩn bị</p>
-            <p className="text-[10px] text-app-ink-muted leading-relaxed max-w-[28ch] mt-1 font-semibold">
-              Biểu đồ sẽ tự động vẽ từ Tuần 3 khi bạn có đủ dữ liệu hành động tích lũy.
-            </p>
-          </div>
-        ) : null}
+      <div className="w-full overflow-hidden">
         <svg
           role="img"
           aria-label="Biểu đồ tiến độ 12 tuần"
-          className="h-[180px] w-full overflow-visible"
           viewBox={`0 0 ${CHART_WIDTH} ${CHART_HEIGHT}`}
-          preserveAspectRatio="none"
+          className="block h-auto w-full"
         >
           <title>Tiến độ thực thi theo từng tuần</title>
-          <g>
-            <defs>
-              <linearGradient id={gradientId} x1="0" y1="0" x2="0" y2="1">
-                <stop offset="5%" stopColor="var(--app-accent)" stopOpacity={0.02} />
-                <stop offset="95%" stopColor="var(--app-accent)" stopOpacity={0} />
-              </linearGradient>
-            </defs>
-            {[0, 25, 50, 75, 100].map((tick) => {
-              const y = CHART_PADDING.top + (1 - tick / 100) * (CHART_HEIGHT - CHART_PADDING.top - CHART_PADDING.bottom);
-              return (
-                <line
-                  key={tick}
-                  x1={CHART_PADDING.left}
-                  x2={CHART_WIDTH - CHART_PADDING.right}
-                  y1={y}
-                  y2={y}
-                  stroke="var(--app-line)"
-                  strokeDasharray="2 2"
-                  strokeWidth="1"
-                  vectorEffect="non-scaling-stroke"
-                />
-              );
-            })}
-            <path d={areaPath} fill={`url(#${gradientId})`} />
-            <path
-              d={linePath}
+
+          {/* Horizontal reference lines: 0%, 50%, 100% */}
+          {[0, 50, 100].map((v) => {
+            const y = yOf(v);
+            return (
+              <g key={v}>
+                <line x1={LEFT} x2={CHART_WIDTH - RIGHT} y1={y} y2={y} stroke="var(--app-line)" strokeWidth="1" />
+                <text
+                  x={LEFT - 8}
+                  y={y + 4}
+                  textAnchor="end"
+                  fontSize="12"
+                  fill="var(--app-ink-muted)"
+                  fontFamily="var(--app-font-sans)"
+                >
+                  {v}%
+                </text>
+              </g>
+            );
+          })}
+
+          {/* Milestone vertical dashed lines at weeks 4, 8, 12 */}
+          {[3, 7, 11].map((idx) => {
+            const x = xOf(idx);
+            return (
+              <line
+                key={idx}
+                x1={x}
+                x2={x}
+                y1={TOP}
+                y2={CHART_HEIGHT - BOTTOM}
+                stroke="var(--app-ink-muted)"
+                strokeDasharray="3 5"
+                opacity="0.55"
+              />
+            );
+          })}
+
+          {/* Trend polyline */}
+          {plottedPoints.length > 1 ? (
+            <polyline
+              points={polylineStr}
               fill="none"
               stroke="var(--app-accent)"
-              strokeLinecap="round"
+              strokeWidth="3"
               strokeLinejoin="round"
-              strokeWidth="2"
-              vectorEffect="non-scaling-stroke"
+              strokeLinecap="round"
             />
-            {activePointPosition ? (
-              <circle
-                cx={activePointPosition.x}
-                cy={activePointPosition.y}
-                r="5"
-                fill="var(--app-highlight)"
-                stroke="var(--app-accent)"
-                strokeWidth="2"
-                vectorEffect="non-scaling-stroke"
-              />
-            ) : null}
-            {TREND_TICKS.map((week) => {
-              const point = data[week - 1] ?? { week, percent: 0, completedTasks: 0, totalTasks: 0 };
-              const { x } = getPointCoordinates(point);
-              return (
-                <text
-                  key={week}
-                  x={x}
-                  y={CHART_HEIGHT - 8}
-                  fill="var(--app-ink-muted)"
-                  fontSize="11"
-                  fontWeight="700"
-                  textAnchor="middle"
-                >
-                  {week}
-                </text>
-              );
-            })}
-          </g>
-          {data.map((point) => {
-            const { x, y } = getPointCoordinates(point);
+          ) : null}
+
+          {/* Data dots + % labels */}
+          {plottedPoints.map((pt, idx) => {
+            const cx = xOf(idx);
+            const cy = yOf(pt.percent);
+            const isLast = idx === plottedPoints.length - 1;
             return (
-              <circle key={point.week} cx={x} cy={y} r="9" fill="transparent">
-                <title>{`Tuần ${point.week}: ${point.percent}% (${point.completedTasks}/${point.totalTasks} việc)`}</title>
-              </circle>
+              <g key={pt.week}>
+                <circle
+                  cx={cx}
+                  cy={cy}
+                  r={isLast ? 7 : 5}
+                  fill={isLast ? "#C6EE4F" : "var(--app-accent)"}
+                  stroke="var(--app-accent)"
+                  strokeWidth="2"
+                >
+                  <title>{`Tuần ${pt.week}: ${pt.percent}% (${pt.completedTasks}/${pt.totalTasks} việc)`}</title>
+                </circle>
+                <text
+                  x={cx + (idx === 0 ? 4 : 12)}
+                  y={cy + (idx === 0 ? -13 : isLast ? 0 : -6)}
+                  textAnchor="start"
+                  fontSize="13"
+                  fontWeight="600"
+                  fill="var(--app-ink)"
+                  fontFamily="var(--app-font-sans)"
+                >
+                  {pt.percent}%
+                </text>
+              </g>
+            );
+          })}
+
+          {/* Week numbers 1..12 */}
+          {[1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12].map((weekNum) => {
+            const isCurrent = weekNum === maxWeekToPlot;
+            return (
+              <text
+                key={`week-label-${weekNum}`}
+                x={xOf(weekNum - 1)}
+                y={CHART_HEIGHT - 8}
+                textAnchor="middle"
+                fontSize="13"
+                fontWeight={isCurrent ? "700" : "400"}
+                fill={isCurrent ? "var(--app-ink)" : "var(--app-ink-muted)"}
+                fontFamily="var(--app-font-sans)"
+              >
+                {weekNum}
+              </text>
             );
           })}
         </svg>
       </div>
+
+      <p className="text-[14px] text-app-ink-muted">Đường chấm ở tuần 4, 8 và 12 là mốc kiểm tra.</p>
     </section>
   );
 }

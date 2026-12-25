@@ -1,20 +1,19 @@
 import {
   AlertTriangle,
   Check,
+  ChevronRight,
   CreditCard,
-  Crown,
-  LifeBuoy,
+  HelpCircle,
   Loader2,
   LockKeyhole,
-  ReceiptText,
+  Mail,
   RefreshCw,
   Shield,
-  Sparkles,
-  TicketPercent,
 } from "lucide-react";
 import { useCallback, useEffect, useMemo, useState, type MouseEvent } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router";
 import { toast } from "sonner";
+import { MamArtwork, MamSpeechBubble } from "@/app/components/shared/MascotArtwork";
 import { apiClient, toAppError } from "@/lib/api/apiClient";
 import { useOptionalAuthContext } from "@/lib/auth/AuthContext";
 import { ScreenGuide } from "../../app/components/ScreenGuide";
@@ -613,8 +612,21 @@ export function BillingPlan() {
     ? `${couponHelpId} ${couponErrorId}`
     : couponHelpId;
 
+  const freePlan = PLAN_DEFINITIONS.find((p) => p.code === "FREE");
+  const plusPlan = PLAN_DEFINITIONS.find((p) => p.code === "PLUS");
+  const plusDisplayAmount = displayFinalAmount ?? saleFinalAmount ?? PLUS_MONTHLY_PRICE_VND;
+  const plusHasDiscount = plusDisplayAmount < PLUS_MONTHLY_PRICE_VND;
+  const plusBadgeLabel = activeDiscount?.discountName
+    ? activeDiscount.discountName
+    : effectiveSaleEvent
+      ? effectiveSaleEvent.name
+      : isPaidPlan
+        ? "Đang dùng"
+        : "Ưu đãi khởi đầu";
+  const supportEmail = BILLING_SUPPORT_EMAIL || "support@dearourfuture.com";
+
   return (
-    <main className="mx-auto flex max-w-[1000px] flex-col gap-[18px] px-4 pb-16 pt-4 sm:px-6 lg:px-9">
+    <div className="mx-auto flex w-full max-w-[1192px] flex-col gap-6 px-5 pb-12 pt-5 lg:gap-7 lg:px-12 lg:pb-16 lg:pt-8">
       <ScreenGuide {...SCREEN_GUIDES.billingPlan} autoOpen />
 
       {/* ===== DIALOGS (giữ nguyên logic) ===== */}
@@ -628,32 +640,73 @@ export function BillingPlan() {
           </DialogHeader>
           <div className="grid gap-4">
             <div className="grid gap-2">
-              <label htmlFor="refund-order-id" className="text-sm font-medium text-app-ink">Mã đơn hàng</label>
-              <Input id="refund-order-id" value={refundForm.orderId} readOnly className="bg-app-bg" />
+              <label htmlFor="refund-order-id" className="text-sm font-medium text-app-ink">
+                Mã đơn hàng
+              </label>
+              <Input id="refund-order-id" value={refundForm.orderId} readOnly className="bg-app-bg-subtle" />
             </div>
             <div className="grid gap-2">
-              <label htmlFor="refund-contact-email" className="text-sm font-medium text-app-ink">Email liên hệ</label>
-              <Input id="refund-contact-email" type="email" value={refundForm.contactEmail} onChange={(event) => setRefundForm((current) => ({ ...current, contactEmail: event.target.value }))} placeholder="you@example.com" />
+              <label htmlFor="refund-contact-email" className="text-sm font-medium text-app-ink">
+                Email liên hệ
+              </label>
+              <Input
+                id="refund-contact-email"
+                type="email"
+                value={refundForm.contactEmail}
+                onChange={(event) => setRefundForm((current) => ({ ...current, contactEmail: event.target.value }))}
+                placeholder="you@example.com"
+              />
             </div>
             <div className="grid gap-2">
-              <label htmlFor="refund-reason" className="text-sm font-medium text-app-ink">Lý do hoàn tiền</label>
-              <Textarea id="refund-reason" value={refundForm.reason} onChange={(event) => setRefundForm((current) => ({ ...current, reason: event.target.value }))} placeholder="Cho chúng tôi biết lý do bạn muốn hoàn tiền." />
+              <label htmlFor="refund-reason" className="text-sm font-medium text-app-ink">
+                Lý do hoàn tiền
+              </label>
+              <Textarea
+                id="refund-reason"
+                value={refundForm.reason}
+                onChange={(event) => setRefundForm((current) => ({ ...current, reason: event.target.value }))}
+                placeholder="Cho chúng tôi biết lý do bạn muốn hoàn tiền."
+              />
             </div>
             <div className="grid gap-2">
-              <label htmlFor="refund-account" className="text-sm font-medium text-app-ink">Số tài khoản ngân hàng nhận tiền hoàn</label>
-              <Input id="refund-account" value={refundForm.refundAccount} onChange={(event) => setRefundForm((current) => ({ ...current, refundAccount: event.target.value }))} placeholder="Ngân hàng - Số TK - Chủ TK" />
-              <p className="text-xs leading-5 text-app-ink-muted">Đây là thông tin PII, chỉ dùng để support chuyển khoản hoàn tiền thủ công.</p>
+              <label htmlFor="refund-account" className="text-sm font-medium text-app-ink">
+                Số tài khoản ngân hàng nhận tiền hoàn
+              </label>
+              <Input
+                id="refund-account"
+                value={refundForm.refundAccount}
+                onChange={(event) => setRefundForm((current) => ({ ...current, refundAccount: event.target.value }))}
+                placeholder="Ngân hàng - Số TK - Chủ TK"
+              />
+              <p className="text-xs leading-5 text-app-ink-muted">
+                Đây là thông tin PII, chỉ dùng để support chuyển khoản hoàn tiền thủ công.
+              </p>
             </div>
             {refundFormError ? (
-              <div className="rounded-lg border border-app-status-error/20 bg-app-status-error/8 p-3 text-sm text-app-status-error">{refundFormError}</div>
+              <div className="rounded-[12px] bg-[var(--app-status-error-soft)] p-3 text-sm text-app-status-error">
+                {refundFormError}
+              </div>
             ) : null}
             {emailNeedsVerification ? (
-              <div className="rounded-lg border border-app-line bg-app-warm-soft p-3 text-sm text-app-warm">Bạn cần xác minh email tài khoản trước khi yêu cầu hoàn tiền.</div>
+              <div className="rounded-[12px] bg-[var(--app-status-warning-soft)] p-3 text-sm text-app-status-warning">
+                Bạn cần xác minh email tài khoản trước khi yêu cầu hoàn tiền.
+              </div>
             ) : null}
           </div>
           <DialogFooter>
-            <Button type="button" variant="outline" onClick={() => setRefundDialogOrder(null)} disabled={isSubmittingRefund}>Huỷ</Button>
-            <Button type="button" onClick={handleSubmitRefundRequest} disabled={!canSubmitRefundRequest || emailNeedsVerification}>
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => setRefundDialogOrder(null)}
+              disabled={isSubmittingRefund}
+            >
+              Huỷ
+            </Button>
+            <Button
+              type="button"
+              onClick={handleSubmitRefundRequest}
+              disabled={!canSubmitRefundRequest || emailNeedsVerification}
+            >
               {isSubmittingRefund ? "Đang gửi…" : "Gửi yêu cầu hoàn tiền"}
             </Button>
           </DialogFooter>
@@ -671,370 +724,598 @@ export function BillingPlan() {
         onCheckoutComplete={handleCheckoutComplete}
       />
 
-      {/* ===== HERO ===== */}
-      <section className="relative grid items-center gap-7 overflow-hidden rounded-[22px] border border-app-line bg-white px-8 py-8 sm:px-[34px] sm:py-[34px] lg:grid-cols-[1fr_280px]">
-        <div>
-          <div className="mb-[13px] flex items-center gap-2 text-[10px] font-extrabold uppercase tracking-[0.14em] text-app-accent">
-            <span className="inline-block h-[6px] w-[6px] rounded-full bg-app-accent" />
-            Gói &amp; thanh toán
-          </div>
-          <h1 className="font-serif text-[clamp(26px,3vw,38px)] font-extrabold leading-[1.03] tracking-[-0.02em] text-app-ink mb-[13px]">
-            Chọn gói phù hợp với bạn
-          </h1>
-          <p className="max-w-[50ch] text-[14.5px] leading-[1.55] text-app-ink-soft">
-            Nâng cấp, kiểm tra quyền nâng cao và quản lý thanh toán cho tài khoản. Quyền Plus chỉ mở sau khi hệ thống xác nhận giao dịch.
-          </p>
-        </div>
-        <div className="relative flex min-h-[180px] items-center justify-center self-stretch rounded-[18px] border border-[rgba(12,94,58,0.12)] bg-gradient-to-br from-app-accent-subtle to-[#F4ECDD]">
-          <span className="absolute h-[120px] w-[120px] animate-[dof-ring_3s_ease-out_infinite] rounded-full border-2 border-app-accent/30" />
-          <span className="relative flex h-24 w-24 items-center justify-center text-app-accent">
-            <Shield className="h-24 w-24" strokeWidth={1.4} aria-hidden="true" />
-          </span>
-        </div>
-      </section>
+      <AlertDialog
+        open={showStopUsingConfirm}
+        onOpenChange={(open) => {
+          if (!isCancelingSubscription) setShowStopUsingConfirm(open);
+        }}
+      >
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Hủy Plus vào cuối chu kỳ hiện tại?</AlertDialogTitle>
+            <AlertDialogDescription>
+              Gói Plus sẽ được đánh dấu hủy vào cuối chu kỳ hiện tại, dự kiến {cancelEffectiveDate}. Bạn vẫn dùng Plus
+              đến thời điểm đó. Hoàn tiền cho phần chu kỳ chưa dùng là yêu cầu riêng và vẫn đi qua luồng hỗ trợ/hoàn
+              tiền.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel disabled={isCancelingSubscription}>Tiếp tục dùng Plus</AlertDialogCancel>
+            <AlertDialogAction onClick={handleConfirmStopUsing} disabled={isCancelingSubscription}>
+              {isCancelingSubscription ? "Đang hủy..." : "Hủy gói cuối kỳ"}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
 
-      {/* ===== TRUST ===== */}
-      <section className="rounded-[18px] border border-app-line bg-white px-[26px] py-6">
-        <div className="mb-[18px] flex items-start justify-between gap-4">
+      {/* ===== PAGE HEADER ===== */}
+      <div>
+        <h1 className="font-serif text-[29px] font-bold leading-[1.15] tracking-[-0.02em] text-app-ink lg:text-[38px]">
+          Gói và thanh toán
+        </h1>
+        <p className="mt-2 text-[16px] text-app-ink-muted">Đang dùng gói {currentPlanName}</p>
+      </div>
+
+      {/* ===== STATUS BANNERS ===== */}
+      {paidCheckoutDisabled ? (
+        <div
+          data-testid="paid-checkout-disabled-banner"
+          className="flex items-start gap-3 rounded-[12px] bg-[var(--app-status-warning-soft)] p-4 text-[15px] text-app-ink"
+        >
+          <LockKeyhole className="mt-0.5 size-5 shrink-0 text-app-status-warning" aria-hidden="true" />
+          <div className="min-w-0 flex-1">
+            <p className="font-semibold">Thanh toán đang tạm khóa.</p>
+            <p className="mt-1 text-[14px] text-app-ink-muted">
+              Đang hoàn tất tích hợp hệ thống thanh toán mới — sẵn sàng trong tuần tới. Quyền hiện có không bị ảnh
+              hưởng. Nếu bạn muốn nâng cấp ngay, liên hệ{" "}
+              {BILLING_SUPPORT_EMAIL ? (
+                <a href={`mailto:${BILLING_SUPPORT_EMAIL}`} className="font-semibold text-app-accent hover:underline">
+                  {BILLING_SUPPORT_EMAIL}
+                </a>
+              ) : (
+                "đội hỗ trợ"
+              )}{" "}
+              để mở Plus thủ công.
+            </p>
+          </div>
+        </div>
+      ) : null}
+
+      {checkoutReturnStatus === "pending" ? (
+        <div className="flex items-center gap-3 rounded-[12px] bg-[var(--app-status-warning-soft)] p-4 text-[15px]">
+          <Loader2 className="size-5 shrink-0 animate-spin text-app-status-warning" aria-hidden="true" />
           <div>
-            <div className="mb-[5px] text-[10px] font-extrabold uppercase tracking-[0.1em] text-app-accent">Tin cậy khi thanh toán</div>
-            <h2 className="font-serif text-[18px] font-bold tracking-[-0.01em] text-app-ink">Chuyển khoản rõ ràng, hỗ trợ sau thanh toán.</h2>
-          </div>
-          <span className="inline-flex shrink-0 items-center gap-2 rounded-full border border-app-accent/20 bg-app-accent-subtle py-[5px] pl-[5px] pr-[6px]">
-            <span className="rounded-full bg-app-accent px-[6px] py-[3px] font-mono text-[10px] font-bold text-white">VN</span>
-            <span className="pr-[6px] text-xs font-semibold text-app-accent">Bank</span>
-          </span>
-        </div>
-        <div className="grid grid-cols-1 gap-[13px] sm:grid-cols-2">
-          <div className="flex items-start gap-3 rounded-[13px] border border-app-line bg-[#FAF8F3] p-[15px_17px]">
-            <span className="flex h-[30px] w-[30px] shrink-0 items-center justify-center rounded-lg bg-app-accent-subtle text-app-accent">
-              <CreditCard className="h-4 w-4" aria-hidden="true" />
-            </span>
-            <span className="text-[13px] leading-[1.45] text-app-ink-soft">Thanh toán tự động được xác nhận qua nhà cung cấp thanh toán.</span>
-          </div>
-          <div className="flex items-start gap-3 rounded-[13px] border border-app-line bg-[#FAF8F3] p-[15px_17px]">
-            <span className="flex h-[30px] w-[30px] shrink-0 items-center justify-center rounded-lg bg-app-accent-subtle text-app-accent">
-              <ReceiptText className="h-4 w-4" aria-hidden="true" />
-            </span>
-            <span className="text-[13px] leading-[1.45] text-app-ink-soft">Biên nhận điện tử gửi qua email trong 1–2 phút.</span>
-          </div>
-          <div className="flex items-start gap-3 rounded-[13px] border border-app-line bg-[#FAF8F3] p-[15px_17px]">
-            <span className="flex h-[30px] w-[30px] shrink-0 items-center justify-center rounded-lg bg-app-accent-subtle text-app-accent">
-              <Shield className="h-4 w-4" aria-hidden="true" />
-            </span>
-            <span className="text-[13px] leading-[1.45] text-app-ink-soft">Hoàn tiền linh hoạt theo{" "}<strong className="font-semibold text-app-ink">chính sách hoàn tiền</strong>.</span>
-          </div>
-          <div className="flex items-start gap-3 rounded-[13px] border border-app-line bg-[#FAF8F3] p-[15px_17px]">
-            <span className="flex h-[30px] w-[30px] shrink-0 items-center justify-center rounded-lg bg-app-accent-subtle text-app-accent">
-              <LifeBuoy className="h-4 w-4" aria-hidden="true" />
-            </span>
-            <span className="text-[13px] leading-[1.45] text-app-ink-soft">
-              Liên hệ hỗ trợ:{" "}
-              <strong className="font-semibold text-app-ink">
-                {BILLING_SUPPORT_EMAIL ? (
-                  <a href={`mailto:${BILLING_SUPPORT_EMAIL}`} className="hover:underline">{BILLING_SUPPORT_EMAIL}</a>
-                ) : "support@dearourfuture.com"}
-              </strong>{" "}— phản hồi trong 24h.
-            </span>
+            <p className="font-semibold text-app-ink">Đang chờ xác nhận thanh toán</p>
+            <p className="text-[14px] text-app-ink-muted">
+              Thanh toán đang được xử lý. Quyền sẽ được cập nhật khi hệ thống xác nhận.
+            </p>
           </div>
         </div>
-      </section>
+      ) : null}
 
-      {/* ===== BANNERS ===== */}
-      {paidCheckoutDisabled && (
-        <div data-testid="paid-checkout-disabled-banner" className="rounded-card border border-app-warm-border bg-app-warm-soft p-4">
-          <div className="flex items-start gap-3">
-            <LockKeyhole className="mt-0.5 h-5 w-5 text-app-warm" />
-            <div className="flex-1">
-              <p className="font-medium text-app-ink">Thanh toán đang tạm khóa.</p>
-              <p className="mt-1 text-sm leading-6 text-app-ink-soft">
-                Đang hoàn tất tích hợp hệ thống thanh toán mới — sẵn sàng trong tuần tới. Quyền hiện có không bị ảnh hưởng. Nếu bạn muốn nâng cấp ngay, liên hệ{" "}
-                {BILLING_SUPPORT_EMAIL ? (
-                  <a href={`mailto:${BILLING_SUPPORT_EMAIL}`} className="font-medium text-app-ink underline-offset-4 hover:underline">{BILLING_SUPPORT_EMAIL}</a>
-                ) : ("đội hỗ trợ")}{" "}để mở Plus thủ công.
-              </p>
+      {checkoutReturnStatus === "confirmed" ? (
+        <div className="flex flex-wrap items-center gap-3 rounded-[12px] bg-app-accent-soft p-4 text-[15px]">
+          <Shield className="size-5 shrink-0 text-app-accent" aria-hidden="true" />
+          <div className="min-w-[200px] flex-1">
+            <p className="font-semibold text-app-ink">Thanh toán đã xác nhận</p>
+            <p className="text-[14px] text-app-ink-muted">Quyền Plus đã được kích hoạt trên tài khoản của bạn.</p>
+          </div>
+          <Button asChild size="sm">
+            <Link to="/12-week-system">Bắt đầu kế hoạch 12 tuần</Link>
+          </Button>
+        </div>
+      ) : null}
+
+      {checkoutReturnStatus === "failed" ? (
+        <div className="flex flex-wrap items-center gap-3 rounded-[12px] bg-[var(--app-status-error-soft)] p-4 text-[15px]">
+          <Shield className="size-5 shrink-0 text-app-status-error" aria-hidden="true" />
+          <div className="min-w-[200px] flex-1">
+            <p className="font-semibold text-app-status-error">Không thể kiểm tra thanh toán</p>
+            <p className="text-[14px] text-app-ink-muted">
+              Vui lòng nhấn &quot;Kiểm tra quyền nâng cao&quot; bên dưới hoặc thử lại sau.
+            </p>
+          </div>
+          <Button variant="outline" size="sm" onClick={retryCheckoutEntitlement}>
+            Thử lại
+          </Button>
+        </div>
+      ) : null}
+
+      {shouldShowExpiryNotice ? (
+        <div
+          className={`flex flex-wrap items-start gap-3 rounded-[12px] p-4 text-[15px] ${
+            isExpired ? "bg-[var(--app-status-error-soft)]" : "bg-[var(--app-status-warning-soft)]"
+          }`}
+        >
+          <AlertTriangle
+            className={`mt-0.5 size-5 shrink-0 ${isExpired ? "text-app-status-error" : "text-app-status-warning"}`}
+            aria-hidden="true"
+          />
+          <div className="min-w-[200px] flex-1">
+            <p className={`font-semibold ${isExpired ? "text-app-status-error" : "text-app-ink"}`}>
+              {isInRenewalPriority
+                ? `Đang trong giai đoạn ưu tiên gia hạn — còn ${graceState.daysRemaining} ngày`
+                : isExpired
+                  ? "Gói Plus đã hết hạn"
+                  : `Gói Plus còn ${expiryInfo.daysLeft ?? 0} ngày`}
+            </p>
+            <p className="mt-1 text-[14px] text-app-ink-muted">
+              {isInRenewalPriority
+                ? "Quyền Plus vẫn được giữ trong thời gian này. Gia hạn ngay để không bị tạm dừng."
+                : isExpired
+                  ? "Quyền Plus đã được thu hồi. Gia hạn để mở lại mẫu nâng cao, góc nhìn review và thống kê."
+                  : `Chu kỳ hiện tại hết hạn ngày ${formatBillingExpiryDate(expiryInfo.expiresAt)}. Gia hạn sớm để không bị gián đoạn quyền Plus.`}
+            </p>
+          </div>
+          <Button size="sm" onClick={handleRenewPlan} disabled={paidCheckoutDisabled}>
+            <RefreshCw className="size-4" aria-hidden="true" />
+            {paidCheckoutDisabled ? "Tạm khóa thanh toán" : isInRenewalPriority ? "Gia hạn ngay" : "Gia hạn Plus"}
+          </Button>
+        </div>
+      ) : null}
+
+      {/* ===== PLAN CARDS (Miễn phí + Plus with Mầm peeking on top) ===== */}
+      <div className="grid grid-cols-1 items-stretch gap-6 md:grid-cols-2 lg:-mt-[42px]">
+        {/* Miễn phí card */}
+        <div className="order-2 flex flex-col md:order-1 md:pt-[118px]">
+          <section className="flex flex-1 flex-col gap-4 rounded-card border border-app-line bg-app-surface p-[18px] lg:p-6">
+            <div>
+              <h2 className="font-serif text-[20px] font-bold leading-snug text-app-ink lg:text-[22px]">
+                {freePlan?.name ?? "Miễn phí"}
+              </h2>
+              {currentPlanCode === "FREE" ? (
+                <p className="mt-0.5 text-[15px] text-app-ink-muted">Gói bạn đang dùng</p>
+              ) : null}
+            </div>
+            <div className="font-serif text-[34px] font-bold leading-[1.2] text-app-ink">0đ</div>
+            <p className="text-[15px] leading-relaxed text-app-ink">
+              Đủ để chạy trọn một chu kỳ 12 tuần và biết hôm nay cần làm gì.
+            </p>
+            <div className="flex flex-col gap-2.5 text-[15px] text-app-ink">
+              {(
+                freePlan?.highlights ?? [
+                  "1 chu kỳ 12 tuần",
+                  "Tối đa 3 mục tiêu và 1 vision board",
+                  "Danh sách Hôm nay và check-in",
+                  "Đánh giá tuần cơ bản",
+                ]
+              ).map((item) => (
+                <div key={item} className="flex items-start gap-2.5">
+                  <Check className="mt-0.5 size-5 shrink-0 text-app-accent" strokeWidth={2} aria-hidden="true" />
+                  <span>{item}</span>
+                </div>
+              ))}
+            </div>
+          </section>
+        </div>
+
+        {/* Plus card column with Mầm peeking */}
+        <div className="order-1 flex flex-col md:order-2">
+          <div className="flex h-[82px] items-end gap-3 px-4 sm:h-[118px] sm:px-6">
+            <span className="sm:hidden">
+              <MamArtwork width={64} className="-mb-1.5" />
+            </span>
+            <span className="hidden sm:block">
+              <MamArtwork width={92} className="-mb-1.5" />
+            </span>
+            <div className="pb-3.5 sm:pb-[26px]">
+              <MamSpeechBubble message="Gói nào mình cũng đi cùng bạn." tone="tinted" />
             </div>
           </div>
-        </div>
-      )}
 
-      {checkoutReturnStatus === "pending" && (
-        <div className="rounded-card border border-app-line bg-app-warm-soft p-4">
-          <div className="flex items-center gap-3">
-            <Loader2 className="h-5 w-5 animate-spin text-app-warm" />
-            <div><p className="font-medium text-app-ink">Đang chờ xác nhận thanh toán</p><p className="text-sm text-app-ink-soft">Thanh toán đang được xử lý. Quyền sẽ được cập nhật khi hệ thống xác nhận.</p></div>
-          </div>
-        </div>
-      )}
-      {checkoutReturnStatus === "confirmed" && (
-        <div className="rounded-card border border-app-accent-soft bg-app-accent-soft p-4">
-          <div className="flex items-center gap-3">
-            <Shield className="h-5 w-5 text-app-accent" />
-            <div><p className="font-medium text-app-ink">Thanh toán đã xác nhận</p><p className="text-sm text-app-ink-soft">Quyền Plus đã được kích hoạt trên tài khoản của bạn.</p></div>
-            <Button asChild size="sm" className="ml-auto bg-app-accent text-white hover:bg-app-accent"><Link to="/12-week-system">Bắt đầu kế hoạch 12 tuần</Link></Button>
-          </div>
-        </div>
-      )}
-      {checkoutReturnStatus === "failed" && (
-        <div className="rounded-card border border-app-status-error/20 bg-app-status-error/8 p-4">
-          <div className="flex items-center gap-3">
-            <Shield className="h-5 w-5 text-app-status-error" />
-            <div><p className="font-medium text-app-status-error">Không thể kiểm tra thanh toán</p><p className="text-sm text-app-ink-soft">Vui lòng nhấn "Kiểm tra quyền" bên dưới hoặc thử lại sau.</p></div>
-            <Button variant="outline" size="sm" onClick={retryCheckoutEntitlement} className="ml-auto">Thử lại</Button>
-          </div>
-        </div>
-      )}
-
-      {shouldShowExpiryNotice && (
-        <div className={`rounded-card p-4 ${isExpired ? "border-app-status-error/20 bg-app-status-error/8" : "border-app-line bg-app-warm-soft"}`}>
-          <div className="flex items-start gap-3">
-            <AlertTriangle className={`mt-0.5 h-5 w-5 ${isExpired ? "text-app-status-error" : "text-app-warm"}`} />
-            <div className="flex-1">
-              <p className={`font-medium ${isExpired ? "text-app-status-error" : "text-app-ink"}`}>
-                {isInRenewalPriority ? `Đang trong giai đoạn ưu tiên gia hạn — còn ${graceState.daysRemaining} ngày` : isExpired ? "Gói Plus đã hết hạn" : `Gói Plus còn ${expiryInfo.daysLeft ?? 0} ngày`}
-              </p>
-              <p className={`mt-1 text-sm leading-6 ${isExpired ? "text-app-status-error" : "text-app-ink-soft"}`}>
-                {isInRenewalPriority ? "Quyền Plus vẫn được giữ trong thời gian này. Gia hạn ngay để không bị tạm dừng." : isExpired ? "Quyền Plus đã được thu hồi. Gia hạn để mở lại mẫu nâng cao, góc nhìn review và thống kê." : `Chu kỳ hiện tại hết hạn ngày ${formatBillingExpiryDate(expiryInfo.expiresAt)}. Gia hạn sớm để không bị gián đoạn quyền Plus.`}
-              </p>
+          <section className="flex flex-1 flex-col gap-4 rounded-card bg-[var(--app-band)] p-5 text-white lg:p-7">
+            <div className="flex items-center justify-between gap-3">
+              <h2 className="font-serif text-[20px] font-bold leading-[1.3] text-white lg:text-[22px]">
+                {plusPlan?.name ?? "Plus"}
+              </h2>
+              <span className="inline-flex items-center rounded-[6px] bg-[#C6EE4F] px-[9px] py-[2px] text-[13px] font-semibold text-[#10261B]">
+                {plusBadgeLabel}
+              </span>
             </div>
-            <Button onClick={handleRenewPlan} disabled={paidCheckoutDisabled} className="ml-auto bg-app-accent text-white hover:bg-app-accent">
-              <RefreshCw className="mr-2 h-4 w-4" />
-              {paidCheckoutDisabled ? "Tạm khóa thanh toán" : isInRenewalPriority ? "Gia hạn ngay" : "Gia hạn Plus"}
-            </Button>
-          </div>
-        </div>
-      )}
 
-      {/* ===== CURRENT PLAN ===== */}
-      <section className="relative overflow-hidden rounded-[18px] border border-app-line bg-white px-[28px] py-[26px]">
-        <div className="mb-[11px] flex items-center gap-[7px] text-[10px] font-extrabold uppercase tracking-[0.1em] text-app-accent">
-          <Crown className="h-3.5 w-3.5" />
-          Tài khoản
-        </div>
-        <h2 className="mb-[5px] font-serif text-xl font-bold tracking-[-0.01em] text-app-ink">Gói hiện tại</h2>
-        <p className="mb-4 text-[13.5px] text-app-ink-soft">
-          {currentPlanCode === "FREE" ? "Bạn đang dùng gói miễn phí." : `Bạn đang dùng ${currentPlanName} trên tài khoản này và có thể tiếp tục trên thiết bị khác sau khi đăng nhập.`}
-        </p>
-        <div className="mb-5 flex items-center gap-[11px]">
-          <span className={`inline-flex rounded-full border px-[13px] py-[5px] text-[11.5px] font-semibold ${
-            currentPlanCode !== "FREE" ? "border-app-accent-soft bg-app-accent-soft text-app-accent" : "border-app-line bg-app-bg text-app-ink-soft"
-          }`}>{currentPlanName}</span>
-          <span className="font-mono text-sm font-semibold text-app-ink">
-            {currentPlanCode !== "FREE" ? (currentPlanDefinition?.priceLabel ?? getPlanLabel(currentPlanCode)) : "0đ"}
-          </span>
-          {isInRenewalPriority ? (
-            <span className="rounded-full border border-app-line bg-app-warm-soft px-3 py-1 text-xs font-semibold text-app-warm">Còn {graceState.daysRemaining} ngày để gia hạn ưu tiên</span>
-          ) : isExpired ? (
-            <span className="rounded-full border border-app-status-error/20 bg-app-status-error/8 px-3 py-1 text-xs font-semibold text-app-status-error">Đã hết hạn</span>
-          ) : null}
-        </div>
-
-        {isInRenewalPriority && realMode ? (
-          <Button onClick={handleRenewPlan} disabled={paidCheckoutDisabled} className="bg-app-accent text-white hover:bg-app-accent shadow-[0_12px_26px_-14px_rgba(12,94,58,0.8)]">
-            <RefreshCw className="mr-2 h-4 w-4" />
-            {paidCheckoutDisabled ? "Tạm khóa thanh toán" : "Gia hạn ngay"}
-          </Button>
-        ) : currentPlanCode === "FREE" ? (
-          <Button
-            onClick={() => handleOpenUpgrade("plan")}
-            disabled={paidCheckoutDisabled}
-            data-testid="billing-plan-upgrade-cta"
-            className="inline-flex items-center gap-[9px] rounded-[11px] bg-app-accent px-[22px] py-3 text-[13.5px] font-bold text-white shadow-[0_12px_26px_-14px_rgba(12,94,58,0.8)] hover:bg-app-accent-hover"
-          >
-            <Sparkles className="h-[15px] w-[15px]" />
-            {paidCheckoutDisabled ? "Tạm khóa thanh toán" : "Nâng cấp Plus"}
-          </Button>
-        ) : realMode || billingStatus.manageBillingReady ? (
-          <Button
-            variant="outline"
-            onClick={handleOpenPortal}
-            disabled={isOpeningPortal || !billingStatus.manageBillingReady}
-            data-testid="billing-plan-manage-cta"
-          >
-            <CreditCard className="mr-2 h-4 w-4" />
-            {billingStatus.manageBillingReady ? (isOpeningPortal ? "Đang mở…" : "Quản lý gói") : "Đang chuẩn bị"}
-          </Button>
-        ) : null}
-
-        {isPaidPlan && (
-          <>
-            {cancelBannerMessage ? (
-              <div
-                className="mt-5 rounded-card border border-app-line bg-app-warm-soft p-4 text-sm leading-6 text-app-ink"
-                data-testid="billing-cancel-at-period-end-result"
-              >
-                <p className="font-semibold text-app-warm">
-                  {isPendingCancellation ? "Plus sẽ kết thúc vào cuối chu kỳ hiện tại." : "Đã ghi nhận yêu cầu hủy cuối kỳ."}
+            <div>
+              <div className="flex flex-wrap items-baseline gap-2.5">
+                <span className="font-serif text-[34px] font-bold leading-[1.2] text-white">
+                  {formatVndAmount(plusDisplayAmount)}
+                </span>
+                <span className="text-[15px] text-[#C4DACB]">mỗi tháng</span>
+                {effectiveSaleEvent && getSaleBadgeLabel(effectiveSaleEvent) ? (
+                  <span className="rounded-[6px] bg-white/15 px-2 py-0.5 text-[12px] font-semibold text-[#C6EE4F]">
+                    {getSaleBadgeLabel(effectiveSaleEvent)}
+                  </span>
+                ) : null}
+              </div>
+              {plusHasDiscount ? (
+                <p className="mt-1 text-[14px] text-[#C4DACB]">
+                  Giá thường <s>{formatVndAmount(PLUS_MONTHLY_PRICE_VND)}</s>
                 </p>
-                <p className="mt-1">{cancelBannerMessage}</p>
-              </div>
-            ) : null}
-            <div className="mt-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-              <div className="rounded-card border border-app-line bg-app-bg p-4">
-                <p className="text-xs text-app-ink-muted">{scheduleLabel}</p><p className="mt-1 text-sm font-medium text-app-ink">{renewalLabel}</p>
-              </div>
-              <div className="rounded-card border border-app-line bg-app-bg p-4">
-                <p className="text-xs text-app-ink-muted">Đơn vị thanh toán</p><p className="mt-1 flex items-center gap-2 text-sm font-medium text-app-ink"><CreditCard className="h-4 w-4 text-app-ink-muted" />Thanh toán qua {providerLabel}</p>
-              </div>
-              <div className="rounded-card border border-app-line bg-app-bg p-4">
-                <p className="text-xs text-app-ink-muted">Trạng thái</p>
-                <p className="mt-1 text-sm font-medium text-app-ink">
-                  {isPendingCancellation
-                    ? "Sẽ kết thúc cuối kỳ"
-                    : isInRenewalPriority
-                      ? "Đang chờ gia hạn ưu tiên"
-                      : subscription?.status === "active"
-                        ? "Đang hoạt động"
-                        : subscription?.status === "trialing"
-                          ? "Đang trong thời gian ưu đãi"
-                          : subscription?.status === "canceled"
-                            ? "Đã hủy"
-                            : subscription
-                              ? "Không hoạt động"
-                              : "Đang chuẩn bị"}
-                </p>
-              </div>
-              <div className="rounded-card border border-app-line bg-app-bg p-4">
-                <p className="text-xs text-app-ink-muted">Chu kỳ</p>
-                <p className="mt-1 text-sm font-medium text-app-ink">
-                  {subscription?.billingCycle === "monthly" ? "Tháng" : subscription?.billingCycle === "quarterly" ? "Quý" : subscription ? "Trọn chu kỳ" : "Đang chuẩn bị"}
-                </p>
-              </div>
+              ) : null}
             </div>
-            <div className="mt-4 flex flex-wrap gap-3">
-              {realMode && (
-                <Button onClick={handleRenewPlan} disabled={paidCheckoutDisabled} className="bg-app-accent text-white hover:bg-app-accent">
-                  <RefreshCw className="mr-2 h-4 w-4" />
-                  {paidCheckoutDisabled ? "Tạm khóa thanh toán" : isInRenewalPriority ? "Gia hạn ngay" : "Gia hạn Plus"}
+
+            <p className="text-[15px] leading-[1.5] text-white/95">
+              Cho người muốn bắt đầu nhanh, giữ nhịp đều và có gợi ý cho tuần sau.
+            </p>
+
+            <div className="flex flex-col gap-2.5 text-[15px] text-white">
+              {(
+                plusPlan?.highlights ?? [
+                  "Không giới hạn mục tiêu, chu kỳ và vision board",
+                  "5 khung kế hoạch gợi ý theo kiểu mục tiêu",
+                  "Đánh giá tuần kèm gợi ý cho tuần sau",
+                  "Nhắc việc ưu tiên",
+                  "Thống kê nâng cao",
+                ]
+              ).map((item) => (
+                <div key={item} className="flex items-start gap-2.5">
+                  <Check className="mt-0.5 size-5 shrink-0 text-[#C6EE4F]" strokeWidth={2} aria-hidden="true" />
+                  <span>{item}</span>
+                </div>
+              ))}
+            </div>
+
+            <div className="mt-auto pt-2">
+              {isInRenewalPriority && realMode ? (
+                <Button
+                  variant="lime"
+                  size="lg"
+                  className="w-full"
+                  onClick={handleRenewPlan}
+                  disabled={paidCheckoutDisabled}
+                >
+                  <RefreshCw className="size-4" aria-hidden="true" />
+                  {paidCheckoutDisabled ? "Tạm khóa thanh toán" : "Gia hạn ngay"}
+                </Button>
+              ) : currentPlanCode === "FREE" ? (
+                <Button
+                  variant="lime"
+                  size="lg"
+                  className="w-full"
+                  onClick={() => handleOpenUpgrade("plan")}
+                  disabled={paidCheckoutDisabled}
+                  data-testid="billing-plan-upgrade-cta"
+                >
+                  {paidCheckoutDisabled ? "Tạm khóa thanh toán" : "Nâng cấp Plus"}
+                </Button>
+              ) : (
+                <Button
+                  variant="lime"
+                  size="lg"
+                  className="w-full"
+                  onClick={handleOpenPortal}
+                  disabled={isOpeningPortal || !billingStatus.manageBillingReady}
+                  data-testid="billing-plan-manage-cta"
+                >
+                  <CreditCard className="size-4" aria-hidden="true" />
+                  {billingStatus.manageBillingReady ? (isOpeningPortal ? "Đang mở…" : "Quản lý gói") : "Đang dùng Plus"}
                 </Button>
               )}
-              {realMode && !isPendingCancellation && (
-                <Button variant="outline" className="border-app-line text-app-ink hover:bg-app-bg" onClick={() => setShowStopUsingConfirm(true)}>Tôi không muốn dùng nữa</Button>
-              )}
-              {realMode && (
-                <Button variant="outline" className="border-app-line text-app-warm hover:bg-app-warm-soft" onClick={handleRequestUnusedCycleRefund}>Yêu cầu hoàn tiền cho chu kỳ chưa dùng</Button>
-              )}
             </div>
-          </>
-        )}
+          </section>
+        </div>
+      </div>
 
-        <AlertDialog
-          open={showStopUsingConfirm}
-          onOpenChange={(open) => {
-            if (!isCancelingSubscription) setShowStopUsingConfirm(open);
-          }}
-        >
-          <AlertDialogContent>
-            <AlertDialogHeader>
-              <AlertDialogTitle>Hủy Plus vào cuối chu kỳ hiện tại?</AlertDialogTitle>
-              <AlertDialogDescription>
-                Gói Plus sẽ được đánh dấu hủy vào cuối chu kỳ hiện tại, dự kiến{" "}
-                {cancelEffectiveDate}. Bạn vẫn dùng Plus đến thời điểm đó. Hoàn
-                tiền cho phần chu kỳ chưa dùng là yêu cầu riêng và vẫn đi qua
-                luồng hỗ trợ/hoàn tiền.
-              </AlertDialogDescription>
-            </AlertDialogHeader>
-            <AlertDialogFooter>
-              <AlertDialogCancel disabled={isCancelingSubscription}>
-                Tiếp tục dùng Plus
-              </AlertDialogCancel>
-              <AlertDialogAction
-                onClick={handleConfirmStopUsing}
-                disabled={isCancelingSubscription}
+      {/* ===== ACTIVE PLUS MANAGEMENT SECTION (shown when signed in as PLUS) ===== */}
+      {isPaidPlan ? (
+        <section className="flex flex-col gap-4 rounded-[16px] border border-app-line bg-app-surface p-[18px] lg:p-6">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h2 className="font-serif text-[20px] font-bold text-app-ink lg:text-[22px]">Gói hiện tại</h2>
+              <p className="mt-0.5 text-[15px] text-app-ink-muted">
+                Bạn đang dùng {currentPlanName} trên tài khoản này.
+              </p>
+            </div>
+            <Badge variant="success">{currentPlanName}</Badge>
+          </div>
+
+          {cancelBannerMessage ? (
+            <div
+              className="rounded-[12px] bg-[var(--app-status-warning-soft)] p-4 text-[14px] text-app-ink"
+              data-testid="billing-cancel-at-period-end-result"
+            >
+              <p className="font-semibold text-app-status-warning">
+                {isPendingCancellation
+                  ? "Plus sẽ kết thúc vào cuối chu kỳ hiện tại."
+                  : "Đã ghi nhận yêu cầu hủy cuối kỳ."}
+              </p>
+              <p className="mt-1">{cancelBannerMessage}</p>
+            </div>
+          ) : null}
+
+          <div className="divide-y divide-app-line border-t border-app-line text-[15px]">
+            <div className="flex justify-between gap-4 py-2.5">
+              <span className="text-app-ink-muted">{scheduleLabel}</span>
+              <span className="font-medium text-app-ink">{renewalLabel}</span>
+            </div>
+            <div className="flex justify-between gap-4 py-2.5">
+              <span className="text-app-ink-muted">Đơn vị thanh toán</span>
+              <span className="font-medium text-app-ink">Thanh toán qua {providerLabel}</span>
+            </div>
+            <div className="flex justify-between gap-4 py-2.5">
+              <span className="text-app-ink-muted">Trạng thái</span>
+              <span className="font-medium text-app-ink">
+                {isPendingCancellation
+                  ? "Sẽ kết thúc cuối kỳ"
+                  : isInRenewalPriority
+                    ? "Đang chờ gia hạn ưu tiên"
+                    : subscription?.status === "active"
+                      ? "Đang hoạt động"
+                      : subscription?.status === "trialing"
+                        ? "Đang trong thời gian ưu đãi"
+                        : subscription?.status === "canceled"
+                          ? "Đã hủy"
+                          : subscription
+                            ? "Không hoạt động"
+                            : "Đang chuẩn bị"}
+              </span>
+            </div>
+            <div className="flex justify-between gap-4 py-2.5">
+              <span className="text-app-ink-muted">Chu kỳ</span>
+              <span className="font-medium text-app-ink">
+                {subscription?.billingCycle === "monthly"
+                  ? "Tháng"
+                  : subscription?.billingCycle === "quarterly"
+                    ? "Quý"
+                    : subscription
+                      ? "Trọn chu kỳ"
+                      : "Đang chuẩn bị"}
+              </span>
+            </div>
+            <div className="flex justify-between gap-4 py-2.5">
+              <span className="text-app-ink-muted">Quyền Plus đang mở</span>
+              <span className="text-right font-medium text-app-ink">
+                {premiumStatusItems.filter((k) => entitlementKeys.includes(k)).map(getEntitlementLabel).join(", ") ||
+                  `${entitlementKeys.length}/${premiumStatusItems.length}`}
+              </span>
+            </div>
+          </div>
+
+          <div className="flex flex-wrap gap-2.5 pt-1">
+            {realMode ? (
+              <Button size="sm" onClick={handleRenewPlan} disabled={paidCheckoutDisabled}>
+                <RefreshCw className="size-4" aria-hidden="true" />
+                {paidCheckoutDisabled ? "Tạm khóa thanh toán" : isInRenewalPriority ? "Gia hạn ngay" : "Gia hạn Plus"}
+              </Button>
+            ) : null}
+            {realMode && !isPendingCancellation ? (
+              <Button variant="outline" size="sm" onClick={() => setShowStopUsingConfirm(true)}>
+                Tôi không muốn dùng nữa
+              </Button>
+            ) : null}
+            {realMode ? (
+              <Button variant="outline" size="sm" onClick={handleRequestUnusedCycleRefund}>
+                Yêu cầu hoàn tiền cho chu kỳ chưa dùng
+              </Button>
+            ) : null}
+          </div>
+        </section>
+      ) : null}
+
+      {/* ===== ROW 2: Mã giảm giá + Khi bạn thanh toán ===== */}
+      <div className="grid grid-cols-1 items-start gap-6 md:grid-cols-2 lg:gap-8">
+        {/* Mã giảm giá */}
+        <section className="flex flex-col gap-3.5">
+          <h2 className="font-serif text-[20px] font-bold leading-[1.3] tracking-[-0.01em] text-app-ink lg:text-[22px]">
+            Mã giảm giá
+          </h2>
+          <p id={couponHelpId} className="sr-only">
+            Nhập mã giảm giá nếu bạn có ưu đãi.
+          </p>
+          <div className="flex gap-2.5">
+            <label htmlFor={couponInputId} className="sr-only">
+              Nhập mã giảm giá
+            </label>
+            <Input
+              id={couponInputId}
+              name="couponCode"
+              type="text"
+              placeholder="Nhập mã của bạn"
+              value={couponCode}
+              onChange={(e) => setCouponCode(e.target.value)}
+              autoComplete="off"
+              autoCapitalize="characters"
+              aria-invalid={couponStatus === "invalid"}
+              aria-describedby={couponDescribedBy}
+              disabled={paidCheckoutDisabled}
+              className="flex-1"
+            />
+            {couponStatus === "valid" || activeDiscount ? (
+              <Button
+                type="button"
+                variant="outline"
+                className="h-[48px] shrink-0"
+                onClick={() => {
+                  setCouponCode("");
+                  resetCoupon();
+                  handleCouponChange(null);
+                }}
               >
-                {isCancelingSubscription ? "Đang hủy..." : "Hủy gói cuối kỳ"}
-              </AlertDialogAction>
-            </AlertDialogFooter>
-          </AlertDialogContent>
-        </AlertDialog>
-      </section>
+                Xóa
+              </Button>
+            ) : (
+              <Button
+                type="button"
+                variant="outline"
+                className="h-[48px] shrink-0"
+                onClick={() => {
+                  if (couponCode.trim()) validateCoupon(couponCode.trim());
+                }}
+                disabled={paidCheckoutDisabled || couponStatus === "loading" || !couponCode.trim()}
+              >
+                {couponStatus === "loading" ? "Đang kiểm tra…" : "Áp dụng"}
+              </Button>
+            )}
+          </div>
+          {couponStatus === "invalid" && couponError ? (
+            <p id={couponErrorId} className="text-[14px] font-medium text-app-status-error" aria-live="polite">
+              {couponError}
+            </p>
+          ) : null}
+          {hasActiveDiscount ? (
+            <p className="text-[14px] font-medium text-app-accent">
+              {activeDiscount
+                ? `Đã áp dụng ${activeDiscount.discountName ?? activeDiscount.discountCode} — còn ${formatVndAmount(plusDisplayAmount)}.`
+                : effectiveSaleEvent
+                  ? `Đang áp dụng ${effectiveSaleEvent.name} — còn ${formatVndAmount(plusDisplayAmount)}.`
+                  : null}
+            </p>
+          ) : null}
+        </section>
 
-      {/* ===== PAYMENT HISTORY ===== */}
-      {realMode && (
+        {/* Khi bạn thanh toán */}
+        <section className="flex flex-col gap-3.5">
+          <h2 className="font-serif text-[20px] font-bold leading-[1.3] tracking-[-0.01em] text-app-ink lg:text-[22px]">
+            Khi bạn thanh toán
+          </h2>
+          <div className="flex flex-col gap-2.5 text-[15px] text-app-ink">
+            <div className="flex items-start gap-2.5">
+              <Check className="mt-0.5 size-5 shrink-0 text-app-accent" strokeWidth={2} aria-hidden="true" />
+              <span>Plus chỉ mở sau khi giao dịch được xác nhận</span>
+            </div>
+            <div className="flex items-start gap-2.5">
+              <Check className="mt-0.5 size-5 shrink-0 text-app-accent" strokeWidth={2} aria-hidden="true" />
+              <span>Biên nhận gửi qua email</span>
+            </div>
+            <div className="flex items-start gap-2.5">
+              <Check className="mt-0.5 size-5 shrink-0 text-app-accent" strokeWidth={2} aria-hidden="true" />
+              <span>
+                Hoàn tiền trong {getRefundWindowDays()} ngày nếu dùng chưa quá 25% chu kỳ.{" "}
+                <Link to="/refund-policy" className="font-semibold text-app-accent hover:underline">
+                  Xem chính sách
+                </Link>
+              </span>
+            </div>
+          </div>
+        </section>
+      </div>
+
+      {/* ===== LỊCH SỬ THANH TOÁN ===== */}
+      {realMode ? (
         <section
-          className="rounded-[18px] border border-app-line bg-white px-[26px] py-6"
+          className="flex flex-col gap-3.5"
           data-payment-history-state={paymentHistoryState}
           data-testid="billing-payment-history"
         >
-          <div className="mb-[7px] flex items-center gap-[9px]">
-            <ReceiptText className="h-[17px] w-[17px] text-app-ink-soft" aria-hidden="true" />
-            <h2 className="font-serif text-[17px] font-bold tracking-[-0.01em] text-app-ink">Lịch sử thanh toán</h2>
-          </div>
-          <p className="mb-4 text-[13px] text-[#8C887C]">Các giao dịch gần đây của tài khoản này qua đơn vị thanh toán đang cấu hình.</p>
+          <h2 className="font-serif text-[20px] font-bold leading-[1.3] tracking-[-0.01em] text-app-ink lg:text-[22px]">
+            Lịch sử thanh toán
+          </h2>
 
-          {!canLoadPaymentHistory && (
-            <div className="flex flex-col gap-3 rounded-[13px] border border-app-line bg-app-bg p-4 sm:flex-row sm:items-center sm:justify-between">
+          {!canLoadPaymentHistory ? (
+            <div className="flex flex-wrap items-center justify-between gap-3 rounded-[16px] border border-app-line bg-app-surface px-5 py-4 text-[15px] text-app-ink-muted">
               {signedInUserId === null ? (
                 <>
-                  <p className="text-sm text-app-ink-muted">Đăng nhập để xem lịch sử thanh toán gắn với tài khoản này.</p>
+                  <p>Đăng nhập để xem lịch sử thanh toán gắn với tài khoản này.</p>
                   <Button variant="outline" size="sm" asChild>
                     <Link to="/login">Đăng nhập</Link>
                   </Button>
                 </>
               ) : (
-                <p className="text-sm text-app-ink-muted">
-                  Xác thực email để xem lịch sử thanh toán và biên nhận gắn với tài khoản này.
-                </p>
+                <p>Xác thực email để xem lịch sử thanh toán và biên nhận gắn với tài khoản này.</p>
               )}
             </div>
-          )}
-          {canLoadPaymentHistory && isLoadingPaymentHistory && (
-            <div className="flex items-center gap-3 rounded-[13px] border border-app-line bg-app-bg p-4 text-sm text-app-ink-muted">
-              <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+          ) : isLoadingPaymentHistory ? (
+            <div className="flex items-center gap-3 rounded-[16px] border border-app-line bg-app-surface px-5 py-4 text-[15px] text-app-ink-muted">
+              <Loader2 className="size-4 animate-spin" aria-hidden="true" />
               {isRetryingPaymentHistory
                 ? "Đang kết nối lại để tải lịch sử thanh toán..."
                 : "Đang tải lịch sử thanh toán..."}
             </div>
-          )}
-          {canLoadPaymentHistory && !isLoadingPaymentHistory && paymentHistoryError && (
-            <div className="flex flex-col gap-3 rounded-[13px] border border-app-line bg-app-bg p-4 sm:flex-row sm:items-center sm:justify-between">
-              <p className="text-sm text-app-status-error">{paymentHistoryError}</p>
-              <Button variant="outline" size="sm" onClick={loadPaymentHistory}>Thử lại</Button>
+          ) : paymentHistoryError ? (
+            <div className="flex flex-wrap items-center justify-between gap-3 rounded-[16px] border border-app-line bg-app-surface px-5 py-4">
+              <p className="text-[15px] text-app-status-error">{paymentHistoryError}</p>
+              <Button variant="outline" size="sm" onClick={loadPaymentHistory}>
+                Thử lại
+              </Button>
             </div>
-          )}
-          {canLoadPaymentHistory && !isLoadingPaymentHistory && !paymentHistoryError && paymentHistory.length === 0 && (
-            <div className="rounded-[13px] border border-app-line bg-[#FAF8F3] px-5 py-[18px]">
-              <p className="mb-1 text-[13.5px] font-bold text-app-ink">Chưa có giao dịch nào.</p>
-              <p className="text-[12.5px] leading-[1.5] text-[#8C887C]">Khi đơn vị thanh toán gửi lịch sử thanh toán, giao dịch và hóa đơn sẽ xuất hiện tại đây.</p>
+          ) : paymentHistory.length === 0 ? (
+            <div className="rounded-[16px] border border-app-line bg-app-surface px-5 py-4">
+              <p className="text-[16px] font-semibold text-app-ink">Chưa có giao dịch nào.</p>
+              <p className="mt-0.5 text-[14px] text-app-ink-muted">
+                Khi đơn vị thanh toán xác nhận giao dịch, biên nhận sẽ xuất hiện tại đây.
+              </p>
             </div>
-          )}
-          {canLoadPaymentHistory && !isLoadingPaymentHistory && !paymentHistoryError && paymentHistory.length > 0 && (
-            <div className="divide-y divide-app-line overflow-hidden rounded-lg border border-app-line bg-app-surface">
+          ) : (
+            <div className="overflow-hidden rounded-[16px] border border-app-line bg-app-surface divide-y divide-app-line">
               {paymentHistory.map((order) => (
-                <div key={order.orderId} className="grid gap-3 p-4 sm:grid-cols-[1fr_auto] sm:items-center">
-                  <div className="min-w-0">
-                    <div className="flex flex-wrap items-center gap-2">
-                      <p className="font-semibold text-app-ink">{order.orderId}</p>
-                      <Badge variant="outline" className={getPaymentStatusClassName(order.status)}>{getPaymentStatusLabel(order.status)}</Badge>
+                <div
+                  key={order.orderId}
+                  className="flex flex-col justify-between gap-3 px-4 py-3.5 sm:flex-row sm:items-center lg:px-5 lg:py-[15px]"
+                >
+                  <div className="min-w-0 flex-1">
+                    <div className="text-[16px] font-semibold text-app-ink">
+                      {getBillingCycleLabel(order.billingCycle)}, {formatPaymentAmount(order.amount, order.currency)}
                     </div>
-                    <p className="mt-1 text-sm text-app-ink-muted">{getBillingCycleLabel(order.billingCycle)} · {formatPaymentDate(order.createdAt)}</p>
-                    {order.status === "completed" && (
-                      <div className="mt-1 space-y-1 text-xs">
-                        <p className="text-app-accent">Xác nhận lúc {formatPaymentDate(order.completedAt)}</p>
-                        {order.receiptSentAt ? <p className="text-app-accent">✓ Biên nhận đã gửi ngày {formatPaymentDate(order.receiptSentAt)}</p> : <p className="text-app-warm">Biên nhận chưa ghi nhận đã gửi.</p>}
-                        {order.refundRequest ? <p className="text-app-warm">Hoàn tiền: {getRefundStatusLabel(order.refundRequest.status)}{order.refundRequest.createdAt ? ` — gửi lúc ${formatPaymentDate(order.refundRequest.createdAt)}` : ""}</p> : null}
+                    <div className="mt-0.5 text-[14px] text-app-ink-muted">
+                      <span>{order.orderId}</span>
+                      <span>
+                        , {order.status === "completed" ? "trả" : "tạo"}{" "}
+                        {formatPaymentDate(order.completedAt ?? order.createdAt)}
+                      </span>
+                    </div>
+                    {order.status === "completed" && order.refundRequest ? (
+                      <div className="mt-1 text-[13px] font-medium text-app-status-warning">
+                        Hoàn tiền: {getRefundStatusLabel(order.refundRequest.status)}
+                        {order.refundRequest.createdAt ? ` — gửi lúc ${formatPaymentDate(order.refundRequest.createdAt)}` : ""}
                       </div>
-                    )}
+                    ) : null}
                   </div>
-                  <div className="flex flex-wrap items-center gap-3 sm:justify-end">
-                    <p className="font-semibold text-app-ink">{formatPaymentAmount(order.amount, order.currency)}</p>
-                    {order.status === "pending" && (
-                      <Button variant="outline" size="sm" onClick={() => { if (paidCheckoutDisabled) return; navigate(`/billing/checkout/${encodeURIComponent(order.orderId)}`); }} disabled={paidCheckoutDisabled} className="border-app-line hover:bg-app-bg">
-                        {paidCheckoutDisabled ? "Tạm khóa thanh toán" : "Tiếp tục thanh toán"}
+
+                  <div className="flex flex-wrap items-center gap-2.5 sm:justify-end">
+                    <Badge
+                      variant={
+                        order.status === "completed"
+                          ? "success"
+                          : order.status === "pending"
+                            ? "warning"
+                            : order.status === "failed"
+                              ? "danger"
+                              : "neutral"
+                      }
+                      className={getPaymentStatusClassName(order.status)}
+                    >
+                      {getPaymentStatusLabel(order.status)}
+                    </Badge>
+                    {order.status === "pending" ? (
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        onClick={() => {
+                          if (paidCheckoutDisabled) return;
+                          navigate(`/billing/checkout/${encodeURIComponent(order.orderId)}`);
+                        }}
+                        disabled={paidCheckoutDisabled}
+                      >
+                        {paidCheckoutDisabled ? "Tạm khóa thanh toán" : "Thanh toán tiếp"}
                       </Button>
-                    )}
-                    {order.status === "completed" && (
-                      <Button variant="outline" size="sm" onClick={() => handleResendReceipt(order.orderId)} disabled={resendingReceiptOrderId === order.orderId} className="border-app-line hover:bg-app-bg">
+                    ) : null}
+                    {order.status === "completed" ? (
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        onClick={() => handleResendReceipt(order.orderId)}
+                        disabled={resendingReceiptOrderId === order.orderId}
+                      >
                         {resendingReceiptOrderId === order.orderId ? "Đang gửi..." : "Gửi lại biên nhận"}
                       </Button>
-                    )}
-                    {order.status === "completed" && !order.refundRequest && isOrderRefundEligible(order) && (
-                      <Button variant="outline" size="sm" className="border-app-line text-app-warm hover:bg-app-warm-soft" onClick={() => openRefundDialog(order)} disabled={emailNeedsVerification} title={emailNeedsVerification ? "Bạn cần xác minh email trước khi yêu cầu hoàn tiền." : undefined}>
+                    ) : null}
+                    {order.status === "completed" && !order.refundRequest && isOrderRefundEligible(order) ? (
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        onClick={() => openRefundDialog(order)}
+                        disabled={emailNeedsVerification}
+                        title={
+                          emailNeedsVerification ? "Bạn cần xác minh email trước khi yêu cầu hoàn tiền." : undefined
+                        }
+                      >
                         Yêu cầu hoàn tiền
                       </Button>
-                    )}
+                    ) : null}
                     {order.invoiceUrl ? (
-                      <Button variant="outline" size="sm" asChild className="border-app-line hover:bg-app-bg"><a href={order.invoiceUrl} target="_blank" rel="noreferrer">Xem hóa đơn</a></Button>
+                      <Button variant="outline" size="sm" asChild>
+                        <a href={order.invoiceUrl} target="_blank" rel="noreferrer">
+                          Xem hóa đơn
+                        </a>
+                      </Button>
                     ) : null}
                   </div>
                 </div>
@@ -1042,296 +1323,119 @@ export function BillingPlan() {
             </div>
           )}
         </section>
-      )}
+      ) : null}
 
-      {/* ===== PAYMENT SUPPORT ===== */}
-      {realMode && (
-        <section className="rounded-[18px] border border-app-line bg-white px-[26px] py-6">
-          <div className="mb-[7px] flex items-center gap-[9px]">
-            <LifeBuoy className="h-[17px] w-[17px] text-app-accent" aria-hidden="true" />
-            <h2 className="font-serif text-[17px] font-bold tracking-[-0.01em] text-app-ink">Hỗ trợ thanh toán</h2>
-          </div>
-          <p className="mb-4 text-[13px] text-[#8C887C]">Nếu đơn vị thanh toán đã xác nhận nhưng Plus chưa mở sau vài phút, gửi mã đơn để kiểm tra thủ công.</p>
-          <div className="flex items-center gap-[14px] rounded-[13px] border border-app-line bg-[#FAF8F3] px-[18px] py-[15px]">
-            <div className="min-w-0 flex-1">
-              <div className="mb-[3px] text-[11px] font-semibold text-[#8C887C]">Email hỗ trợ</div>
-              <div className="text-[13.5px] font-semibold text-app-ink">
-                {BILLING_SUPPORT_EMAIL ? (
-                  <a href={`mailto:${BILLING_SUPPORT_EMAIL}`} className="hover:underline">{BILLING_SUPPORT_EMAIL}</a>
-                ) : "Chưa cấu hình email hỗ trợ"}
+      {/* ===== CẦN HỖ TRỢ? ===== */}
+      <section className="flex flex-col gap-3.5">
+        <h2 className="font-serif text-[20px] font-bold leading-[1.3] tracking-[-0.01em] text-app-ink lg:text-[22px]">
+          Cần hỗ trợ?
+        </h2>
+
+        <div className="overflow-hidden rounded-[16px] border border-app-line bg-app-surface divide-y divide-app-line">
+          {/* Row 1: Sync / Restore access */}
+          <div className="flex flex-col gap-3 px-4 py-3.5 sm:flex-row sm:items-center lg:px-5 lg:py-[15px]">
+            <div className="flex min-w-0 flex-1 items-center gap-3.5">
+              <RefreshCw
+                className={`size-[22px] shrink-0 text-app-accent ${isSyncing || isRestoring ? "animate-spin" : ""}`}
+                strokeWidth={1.8}
+                aria-hidden="true"
+              />
+              <div className="min-w-0 flex-1">
+                <div className="text-[16px] font-semibold text-app-ink">Đã trả tiền mà chưa có Plus</div>
+                <div className="mt-0.5 text-[14px] text-app-ink-muted">
+                  Kiểm tra lại quyền hoặc khôi phục gói đã mua
+                  {lastEntitlementSync ? ` · Kiểm tra gần nhất ${formatDate(lastEntitlementSync.at)}` : ""}
+                  {lastRestoreAccess ? ` · Khôi phục gần nhất ${formatDate(lastRestoreAccess.at)}` : ""}
+                </div>
               </div>
             </div>
-            <Button variant="outline" onClick={handleCopySupportMessage} className="shrink-0 rounded-[11px] border-app-line px-4 py-[10px] text-[12.5px] font-semibold text-app-ink-soft hover:bg-[#FAF8F3]">Sao chép nội dung hỗ trợ</Button>
-            {BILLING_SUPPORT_EMAIL ? (
-              <Button asChild className="shrink-0 rounded-[11px] bg-app-accent px-[18px] py-[10px] text-[12.5px] font-bold text-white hover:bg-app-accent-hover">
-                <a href={`mailto:${BILLING_SUPPORT_EMAIL}?subject=${encodeURIComponent("Hỗ trợ thanh toán Dear Our Future")}`}>Liên hệ hỗ trợ</a>
+            <div className="flex flex-wrap items-center gap-2 sm:shrink-0">
+              <Button variant="outline" size="sm" onClick={handleSyncEntitlements} disabled={isSyncing}>
+                {isSyncing ? "Đang kiểm tra…" : "Kiểm tra quyền nâng cao"}
               </Button>
-            ) : (
-              <Button variant="outline" disabled className="shrink-0 rounded-[11px] border-app-line px-[18px] py-[10px] text-[12.5px] font-bold text-app-ink-muted">Chưa cấu hình email</Button>
-            )}
-          </div>
-          <p className="mt-[13px] text-[11.5px] leading-[1.55] text-[#8C887C]">
-            Khi tiếp tục thanh toán, bạn đồng ý với{" "}
-            <Link to="/terms" className="font-semibold text-app-ink hover:text-app-accent hover:underline">Điều khoản</Link>,{" "}
-            <Link to="/privacy" className="font-semibold text-app-ink hover:text-app-accent hover:underline">Chính sách bảo mật</Link>{" "}
-            và{" "}
-            <Link to="/refund-policy" className="font-semibold text-app-ink hover:text-app-accent hover:underline">Chính sách hoàn tiền</Link>. Xem thêm{" "}
-            <Link to="/billing/faq" className="font-semibold text-app-ink hover:text-app-accent hover:underline">câu hỏi thanh toán</Link>.
-          </p>
-        </section>
-      )}
-
-      {/* ===== PERMISSIONS / ENTITLEMENTS ===== */}
-      <section className="rounded-[18px] border border-app-line bg-white px-[26px] py-6">
-        <div className="mb-[7px] flex items-center gap-[9px]">
-          <Shield className="h-[17px] w-[17px] text-app-accent" aria-hidden="true" />
-          <h2 className="font-serif text-[17px] font-bold tracking-[-0.01em] text-app-ink">Quyền truy cập</h2>
-        </div>
-        <p className="mb-4 text-[13px] text-[#8C887C]">{realMode ? "Quyền nâng cao được quản lý qua tài khoản của bạn." : "Các quyền Plus đang mở trên trình duyệt này."}</p>
-        <div className="grid gap-[13px] sm:grid-cols-2">
-          {premiumStatusItems.map((key) => {
-            const isActive = entitlementKeys.includes(key);
-            return (
-              <div key={key} className={`flex items-center gap-3 rounded-[13px] border p-[14px_17px] ${isActive ? "border-app-accent-soft bg-app-accent-soft" : "border-app-line bg-[#FAF8F3]"}`}>
-                <span className={`flex h-[30px] w-[30px] shrink-0 items-center justify-center rounded-lg text-base ${isActive ? "bg-app-accent text-white" : "bg-[#ECEAE2] text-[#B0AB9E]"}`}>
-                  {isActive ? <Check className="h-4 w-4" /> : "—"}
-                </span>
-                <div>
-                  <div className={`text-[13px] font-semibold ${isActive ? "text-app-accent" : "text-app-ink"}`}>{getEntitlementLabel(key)}</div>
-                  <div className="mt-[1px] text-[11.5px] text-[#A8A296]">{isActive ? (realMode ? "Đang hoạt động" : "Đang mở") : "Chưa kích hoạt"}</div>
-                </div>
-              </div>
-            );
-          })}
-        </div>
-      </section>
-
-      {/* ===== ACTIONS ===== */}
-      <section className="rounded-[18px] border border-app-line bg-white px-[26px] py-6">
-        <h2 className="mb-[6px] font-serif text-[17px] font-bold tracking-[-0.01em] text-app-ink">Thao tác</h2>
-        <p className="mb-4 text-[13px] text-[#8C887C]">Kiểm tra quyền nâng cao, khôi phục giao dịch đã mua hoặc quay lại trang chính.</p>
-        <div className="flex flex-wrap gap-[11px]">
-          <Button variant="outline" onClick={handleSyncEntitlements} disabled={isSyncing} className="inline-flex items-center gap-[9px] rounded-[11px] border-app-line px-[18px] py-[11px] text-[13px] font-semibold text-app-ink-soft hover:bg-[#FAF8F3]">
-            <RefreshCw className={`h-[15px] w-[15px] ${isSyncing ? "animate-spin" : ""}`} />
-            {isSyncing ? "Đang kiểm tra…" : "Kiểm tra quyền nâng cao"}
-          </Button>
-          <Button variant="outline" onClick={handleRestoreAccess} disabled={isRestoring} className="inline-flex items-center gap-[9px] rounded-[11px] border-app-line px-[18px] py-[11px] text-[13px] font-semibold text-app-ink-soft hover:bg-[#FAF8F3]">
-            {isRestoring ? "Đang khôi phục…" : "Khôi phục quyền đã mua"}
-          </Button>
-          <Button variant="outline" onClick={() => navigate("/")} className="inline-flex items-center gap-[9px] rounded-[11px] border-app-line px-[18px] py-[11px] text-[13px] font-semibold text-app-ink-soft hover:bg-[#FAF8F3]">
-            Quay lại Trang chính
-          </Button>
-        </div>
-        {(lastEntitlementSync || lastRestoreAccess) && (
-          <div className="mt-4 space-y-1 text-xs text-[#8C887C]">
-            {lastEntitlementSync && (
-              <p>Kiểm tra quyền gần nhất: <span className="font-mono">{formatDate(lastEntitlementSync.at)}</span> — {lastEntitlementSync.message}</p>
-            )}
-            {lastRestoreAccess && (
-              <p>Khôi phục gần nhất: <span className="font-mono">{formatDate(lastRestoreAccess.at)}</span> — {lastRestoreAccess.message}</p>
-            )}
-          </div>
-        )}
-      </section>
-
-      {/* ===== DISCOUNT ===== */}
-      {!paidCheckoutDisabled && currentPlanCode === "FREE" && (
-        <section className="rounded-[18px] border border-app-line bg-white px-[26px] py-6">
-          <div className="mb-4 flex items-center gap-[9px]">
-            <TicketPercent className="h-4 w-4 text-app-accent" />
-            <span className="text-[15px] font-bold text-app-ink">Mã giảm giá / Ưu đãi</span>
+              <Button variant="outline" size="sm" onClick={handleRestoreAccess} disabled={isRestoring}>
+                {isRestoring ? "Đang khôi phục…" : "Khôi phục quyền đã mua"}
+              </Button>
+            </div>
           </div>
 
-          {/* Active discount banner */}
-          {hasActiveDiscount && (
-            <div className="mb-[14px] flex items-start gap-[10px] rounded-[13px] border border-app-accent/20 bg-app-accent-subtle px-4 py-[13px]">
-              <Check className="mt-[2px] h-4 w-4 shrink-0 text-app-accent" strokeWidth={2.4} />
-              <div>
-                {activeDiscount ? (
-                  <>
-                    <div className="text-[13.5px] font-bold text-app-ink">{activeDiscount.discountName ?? "Mã giảm giá"}</div>
-                    <div className="mt-[2px] text-xs text-[#5C7A5C]">
-                      Giảm {activeDiscount.discountPercent ? `${activeDiscount.discountPercent}%` : activeDiscount.discountValue ? formatVndAmount(activeDiscount.discountValue) : formatVndAmount(displayDiscountAmount ?? 0)} — còn{" "}
-                      <span className="font-mono font-semibold">{formatVndAmount(displayFinalAmount ?? PLUS_MONTHLY_PRICE_VND)}</span>
-                    </div>
-                  </>
-                ) : effectiveSaleEvent ? (
-                  <>
-                    <div className="text-[13.5px] font-bold text-app-ink">{effectiveSaleEvent.name}</div>
-                    <div className="mt-[2px] text-xs text-[#5C7A5C]">
-                      {effectiveSaleEvent.discountPercent ? `Giảm ${effectiveSaleEvent.discountPercent}%` : effectiveSaleEvent.discountValue ? `Giảm ${formatVndAmount(effectiveSaleEvent.discountValue)}` : ""} — còn{" "}
-                      <span className="font-mono font-semibold">{formatVndAmount(saleFinalAmount ?? PLUS_MONTHLY_PRICE_VND)}</span>
-                    </div>
-                  </>
-                ) : null}
+          {/* Row 2: Billing FAQ */}
+          <Link
+            to="/billing/faq"
+            className="flex min-h-[56px] items-center gap-3.5 px-4 py-3.5 transition-colors hover:bg-app-bg-subtle lg:px-5 lg:py-[15px]"
+          >
+            <HelpCircle className="size-[22px] shrink-0 text-app-accent" strokeWidth={1.8} aria-hidden="true" />
+            <div className="min-w-0 flex-1">
+              <div className="text-[16px] font-semibold text-app-ink">Hỏi đáp thanh toán</div>
+            </div>
+            <ChevronRight className="size-5 shrink-0 text-app-ink-muted" aria-hidden="true" />
+          </Link>
+
+          {/* Row 3: Email support */}
+          <div className="flex flex-col gap-3 px-4 py-3.5 sm:flex-row sm:items-center lg:px-5 lg:py-[15px]">
+            <div className="flex min-w-0 flex-1 items-center gap-3.5">
+              <Mail className="size-[22px] shrink-0 text-app-accent" strokeWidth={1.8} aria-hidden="true" />
+              <div className="min-w-0 flex-1">
+                <div className="text-[16px] font-semibold text-app-ink">Gửi email cho hỗ trợ</div>
+                <a
+                  href={`mailto:${supportEmail}`}
+                  className="mt-0.5 inline-block text-[14px] font-medium text-app-accent hover:underline"
+                >
+                  {supportEmail}
+                </a>
               </div>
             </div>
-          )}
-
-          {/* Coupon input */}
-          <p id={couponHelpId} className="sr-only">
-            Nhập mã giảm giá nếu bạn có ưu đãi.
-          </p>
-          <div className="mb-3 flex gap-[11px]">
-            <label htmlFor={couponInputId} className="sr-only">
-              Nhập mã giảm giá
-            </label>
-            <input
-              id={couponInputId}
-              name="couponCode"
-              type="text"
-              placeholder="NHẬP MÃ GIẢM GIÁ"
-              value={couponCode}
-              onChange={(e) => setCouponCode(e.target.value)}
-              autoComplete="off"
-              autoCapitalize="characters"
-              aria-invalid={couponStatus === "invalid"}
-              aria-describedby={couponDescribedBy}
-              className="h-11 flex-1 rounded-[11px] border border-app-line bg-white px-[14px] font-mono text-base tracking-[0.04em] text-app-ink outline-none transition-[border-color,box-shadow] focus:border-app-accent focus:shadow-[0_0_0_3px_rgba(12,94,58,0.1)] aria-invalid:border-app-status-error aria-invalid:shadow-[0_0_0_3px_rgba(220,38,38,0.1)] sm:text-[12.5px]"
-            />
-            {couponStatus === "valid" || activeDiscount ? (
-              <button type="button" onClick={() => { setCouponCode(""); resetCoupon(); handleCouponChange(null); }} className="shrink-0 rounded-[11px] bg-[#5C7A5C] px-[22px] text-[13px] font-bold text-white">
-                Xóa
-              </button>
-            ) : (
-              <button type="button" onClick={() => { if (couponCode.trim()) { validateCoupon(couponCode.trim()); } }} disabled={couponStatus === "loading" || !couponCode.trim()} className="shrink-0 rounded-[11px] bg-[#5C7A5C] px-[22px] text-[13px] font-bold text-white disabled:opacity-50">
-                {couponStatus === "loading" ? "Đang kiểm tra…" : "Áp dụng"}
-              </button>
-            )}
-          </div>
-          {couponStatus === "invalid" && couponError && (
-            <p id={couponErrorId} className="mb-3 text-xs text-app-status-error" aria-live="polite">
-              {couponError}
-            </p>
-          )}
-
-          {/* Final price display */}
-          {(activeDiscount || effectiveSaleEvent) && (
-            <div className="flex items-baseline gap-[10px]">
-              <span className="font-mono text-[13px] text-[#A8A296] line-through">{formatVndAmount(PLUS_MONTHLY_PRICE_VND)}</span>
-              <span className="font-mono text-base font-bold text-app-ink">{formatVndAmount(displayFinalAmount ?? saleFinalAmount ?? PLUS_MONTHLY_PRICE_VND)}</span>
+            <div className="flex items-center gap-2 sm:shrink-0">
+              <Button variant="outline" size="sm" onClick={handleCopySupportMessage}>
+                Sao chép nội dung hỗ trợ
+              </Button>
+              <ChevronRight className="hidden size-5 shrink-0 text-app-ink-muted sm:block" aria-hidden="true" />
             </div>
-          )}
-        </section>
-      )}
-
-      {/* ===== PLAN COMPARISON ===== */}
-      <section className="rounded-[18px] border border-app-line bg-white px-[28px] py-[26px]">
-        <h2 className="mb-[5px] font-serif text-[18px] font-bold tracking-[-0.01em] text-app-ink">So sánh các gói</h2>
-        <p className="mb-5 text-[13px] text-[#8C887C]">Chọn gói phù hợp với nhu cầu của bạn.</p>
-        <div className="grid gap-4 md:grid-cols-2">
-          {PLAN_DEFINITIONS.map((plan) => {
-            const isPlus = plan.code === "PLUS";
-            const isCurrent = plan.code === currentPlanCode;
-            const isRecommended = isPlus && currentPlanCode === "FREE";
-            return (
-              <div
-                key={plan.code}
-                className={`relative flex flex-col rounded-2xl p-6 ${
-                  isRecommended
-                    ? "border-[1.5px] border-app-accent bg-white shadow-[0_16px_40px_-28px_rgba(12,94,58,0.4)]"
-                    : isCurrent
-                      ? "border-[1.5px] border-app-accent/40 bg-app-accent-soft/60"
-                      : "border border-app-line/10 bg-[#FAF8F3]"
-                }`}
-              >
-                {isRecommended && (
-                  <span className="absolute right-[18px] top-4 rounded-full bg-app-accent px-[11px] py-1 text-[10px] font-bold tracking-[0.04em] text-white">Phổ biến</span>
-                )}
-                {/* Label */}
-                <div className={`mb-[11px] text-[10px] font-bold uppercase tracking-[0.1em] ${isRecommended ? "text-app-accent" : "text-[#8C887C]"}`}>
-                  {plan.shortLabel}
-                </div>
-                {/* Name */}
-                <div className="font-serif text-[22px] font-extrabold tracking-[-0.01em] text-app-ink">{plan.name}</div>
-                {/* Price */}
-                {isPlus && saleEvent ? (
-                  <div className="mt-1.5 space-y-1">
-                    <div className="flex flex-wrap items-baseline gap-[9px]">
-                      <span className="font-mono text-[13px] text-[#A8A296] line-through">{plan.priceLabel}</span>
-                      <span className="font-serif text-[30px] font-extrabold leading-none text-app-ink">{formatVndAmount(saleEvent.finalAmount ?? getPlusSaleFallbackFinalAmount(saleEvent))}</span>
-                      {getSaleBadgeLabel(saleEvent) ? (
-                        <span className="rounded-full bg-app-accent-subtle px-2 py-[2px] text-[11px] font-bold text-app-accent">{getSaleBadgeLabel(saleEvent)}</span>
-                      ) : null}
-                    </div>
-                    <div className="text-[11.5px] font-semibold text-app-accent">Đang áp dụng: {saleEvent.name}</div>
-                  </div>
-                ) : isPlus ? (
-                  <div className="mt-1.5 flex flex-wrap items-baseline gap-[9px]">
-                    <span className="font-mono text-[13px] text-[#A8A296] line-through">{plan.priceLabel}</span>
-                    <span className="text-[11px] text-[#8C887C]">/ tháng</span>
-                    <span className="font-serif text-[30px] font-extrabold leading-none text-app-ink">{plan.priceLabel}</span>
-                  </div>
-                ) : (
-                  <div className="my-[6px]">
-                    <span className="font-serif text-[30px] font-extrabold leading-none text-app-ink">0đ</span>
-                  </div>
-                )}
-                {/* Description */}
-                <p className="mt-2 mb-[18px] text-[12.5px] leading-[1.55] text-app-ink-soft">{plan.description}</p>
-                {/* Highlights */}
-                <div className="mb-[22px] flex flex-col gap-[10px]">
-                  {plan.highlights.map((item) => (
-                    <div key={item} className="flex items-center gap-[9px] text-[12.5px] text-app-ink-soft">
-                      <Check className="h-3.5 w-3.5 shrink-0 text-app-accent" strokeWidth={2.4} aria-hidden="true" />
-                      {item}
-                    </div>
-                  ))}
-                </div>
-                {/* Action button */}
-                <div className="mt-auto">
-                  {isRecommended && (
-                    <Button
-                      className="flex w-full items-center justify-center gap-[9px] rounded-[11px] bg-app-accent py-[14px] text-[14px] font-bold text-white shadow-[0_14px_30px_-14px_rgba(12,94,58,0.85)] hover:bg-app-accent-hover"
-                      onClick={() => handleOpenUpgrade("plan")}
-                      disabled={paidCheckoutDisabled}
-                    >
-                      <Sparkles className="h-4 w-4" />
-                      {paidCheckoutDisabled ? "Tạm khóa thanh toán" : "Nâng cấp Plus"}
-                    </Button>
-                  )}
-                  {isCurrent && !isPlus && (
-                    <button type="button" disabled className="w-full rounded-[11px] border border-app-line bg-white py-[13px] text-[13px] font-semibold text-[#8C887C] cursor-default">Gói hiện tại</button>
-                  )}
-                  {isCurrent && isPlus && (
-                    <button type="button" disabled className="w-full rounded-[11px] border border-app-line bg-white py-[13px] text-[13px] font-semibold text-app-ink cursor-default">Đang dùng</button>
-                  )}
-                  {!isCurrent && !isRecommended && (
-                    <Button className="w-full" onClick={() => handleOpenUpgrade("plan")} disabled={paidCheckoutDisabled}>
-                      {paidCheckoutDisabled ? "Tạm khóa thanh toán" : "Nâng cấp"}
-                    </Button>
-                  )}
-                </div>
-              </div>
-            );
-          })}
+          </div>
         </div>
-      </section>
 
-      {/* ===== FOOTER ===== */}
-      <footer className="mt-[6px] flex flex-wrap items-center justify-end gap-[14px] border-t border-app-line pt-[18px]">
-        <span className="font-mono text-xs text-[#A8A296]">
-          v1.0 ·{" "}
-          {BILLING_SUPPORT_EMAIL ? (
-            <a href={`mailto:${BILLING_SUPPORT_EMAIL}`} className="hover:text-app-accent hover:underline">{BILLING_SUPPORT_EMAIL}</a>
-          ) : "support@dearourfuture.com"}{" "}
-          ·{" "}
-          <Link to="/settings" className="font-semibold text-app-ink-soft hover:text-app-accent hover:underline">Cài đặt</Link>
-        </span>
-      </footer>
+        <p className="text-[13px] text-app-ink-muted">
+          Khi tiếp tục thanh toán, bạn đồng ý với{" "}
+          <Link to="/terms" className="font-semibold text-app-accent hover:underline">
+            Điều khoản
+          </Link>
+          ,{" "}
+          <Link to="/privacy" className="font-semibold text-app-accent hover:underline">
+            Chính sách bảo mật
+          </Link>{" "}
+          và{" "}
+          <Link to="/refund-policy" className="font-semibold text-app-accent hover:underline">
+            Chính sách hoàn tiền
+          </Link>
+          .
+        </p>
+      </section>
 
       {/* ===== DEBUG INFO ===== */}
-      {shouldShowBillingDebugUi() && (
-        <div className="rounded-card-lg border border-app-line bg-app-surface p-5 sm:p-6">
+      {shouldShowBillingDebugUi() ? (
+        <div className="rounded-[16px] border border-app-line bg-app-surface p-5">
           <h2 className="mb-2 text-sm font-semibold text-app-ink">Thông tin nhà cung cấp thanh toán</h2>
           <div className="grid gap-2 text-xs text-app-ink-muted sm:grid-cols-2">
-            <div><span className="text-app-ink-muted">Nhà cung cấp: </span>{getBillingProviderModeLabel(billingStatus.mode)}{billingStatus.providerLabel && ` (${billingStatus.providerLabel})`}</div>
-            <div><span className="text-app-ink-muted">Thanh toán: </span>{getBillingReadinessLabel(billingStatus.checkoutReady)}</div>
-            <div><span className="text-app-ink-muted">Khôi phục: </span>{getBillingReadinessLabel(billingStatus.restoreReady)}</div>
-            <div><span className="text-app-ink-muted">Đồng bộ quyền: </span>{getBillingReadinessLabel(billingStatus.entitlementSyncReady)}</div>
+            <div>
+              <span>Nhà cung cấp: </span>
+              {getBillingProviderModeLabel(billingStatus.mode)}
+              {billingStatus.providerLabel ? ` (${billingStatus.providerLabel})` : ""}
+            </div>
+            <div>
+              <span>Thanh toán: </span>
+              {getBillingReadinessLabel(billingStatus.checkoutReady)}
+            </div>
+            <div>
+              <span>Khôi phục: </span>
+              {getBillingReadinessLabel(billingStatus.restoreReady)}
+            </div>
+            <div>
+              <span>Đồng bộ quyền: </span>
+              {getBillingReadinessLabel(billingStatus.entitlementSyncReady)}
+            </div>
           </div>
         </div>
-      )}
-    </main>
+      ) : null}
+    </div>
   );
 }

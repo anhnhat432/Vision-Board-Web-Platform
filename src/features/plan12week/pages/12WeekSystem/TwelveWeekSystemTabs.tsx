@@ -1,4 +1,3 @@
-import { BarChart3, CalendarDays, ListTodo, type LucideIcon, Settings2 } from "lucide-react";
 import { type ReactNode, Suspense } from "react";
 import type { NavigateFunction } from "react-router";
 import { motion } from "motion/react";
@@ -55,11 +54,11 @@ import { TwelveWeekTabFallback } from "./components";
 import { PlanOverview, WeekEditor, WeeklyReview } from "./lazyTabs";
 
 const TWELVE_WEEK_SECTION_TABS = [
-  { value: "today", label: "Hôm nay", icon: ListTodo },
-  { value: "week", label: "Tuần", icon: CalendarDays },
-  { value: "progress", label: "Tiến độ", icon: BarChart3 },
-  { value: "settings", label: "Cài đặt", icon: Settings2 },
-] satisfies Array<{ value: string; label: string; icon: LucideIcon }>;
+  { value: "today", label: "Hôm nay" },
+  { value: "week", label: "Tuần" },
+  { value: "progress", label: "Tiến độ" },
+  { value: "settings", label: "Cài đặt" },
+] satisfies Array<{ value: string; label: string }>;
 
 type TaskToggleResult = boolean | undefined;
 
@@ -354,17 +353,13 @@ export function TwelveWeekSystemTabs({
 
   return (
     <>
-      <nav
-        id="twelve-week-tabs-nav"
-        className="sticky top-[60px] z-30 rounded-[18px] border border-app-line/70 bg-app-bg/[0.92] p-1 shadow-app-sm backdrop-blur-md lg:top-[58px]"
-        aria-label="Điều hướng hệ 12 tuần"
-      >
+      <nav id="twelve-week-tabs-nav" aria-label="Điều hướng hệ 12 tuần">
         <Tabs value={activeTab} onValueChange={handleTabChange} className="block min-w-0">
           <TabsList
             aria-label="Điều hướng hệ 12 tuần"
-            className="grid w-full grid-cols-4 gap-1 overflow-visible rounded-[14px] border-0 bg-app-surface p-1"
+            className="flex h-auto w-full justify-start gap-0 rounded-none border-0 border-b border-app-line bg-transparent p-0 sm:gap-7"
           >
-            {TWELVE_WEEK_SECTION_TABS.map(({ value, label, icon: Icon }) => {
+            {TWELVE_WEEK_SECTION_TABS.map(({ value, label }) => {
               const hasDot = (value === "today" && showTodayDot) || (value === "week" && showWeekDot);
               return (
                 <TabsTrigger
@@ -374,15 +369,15 @@ export function TwelveWeekSystemTabs({
                   value={value}
                   aria-controls={tabPanelId}
                   aria-label={`Mở tab ${label}`}
-                  className="relative flex min-h-11 min-w-0 cursor-pointer items-center justify-center gap-1 rounded-control px-1 py-2 text-xs font-bold leading-tight text-app-ink-soft transition-[background-color,color,box-shadow] duration-150 data-[state=active]:bg-app-accent data-[state=active]:text-app-ink-on-accent data-[state=active]:shadow-app-sm hover:data-[state=inactive]:bg-app-bg hover:data-[state=inactive]:text-app-ink sm:gap-2 sm:px-4 sm:text-sm"
+                  className="relative -mb-px flex min-h-11 flex-1 cursor-pointer items-center justify-center gap-1.5 rounded-none border-0 border-b-[3px] border-transparent bg-transparent px-1 py-2.5 text-[15px] font-semibold text-app-ink-muted shadow-none transition-colors duration-150 hover:text-app-ink data-[state=active]:border-app-accent data-[state=active]:bg-transparent data-[state=active]:text-app-accent data-[state=active]:shadow-none sm:flex-none sm:px-0.5 sm:text-[16px]"
                 >
-                  <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />
-                  <span className="min-w-0 truncate">{label}</span>
-                  {hasDot && (
-                    <span className="absolute right-1 top-1 flex h-2 w-2 sm:right-1.5 sm:top-1.5">
-                      <span className="relative inline-flex h-2 w-2 rounded-full bg-app-status-warning" />
-                    </span>
-                  )}
+                  <span className="truncate">{label}</span>
+                  {hasDot ? (
+                    <span
+                      aria-hidden="true"
+                      className="inline-flex size-1.5 shrink-0 rounded-full bg-app-status-warning"
+                    />
+                  ) : null}
                 </TabsTrigger>
               );
             })}

@@ -1,14 +1,10 @@
 import type { PersonalCoachContext } from "@shared/personalCoachSchema";
-import {
-  ChevronDown,
-  Gem,
-  Loader2,
-  WifiOff,
-  X,
-} from "lucide-react";
-import { lazy, type ReactNode, Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { useLocation, useNavigate } from "react-router";
+import { Gem, Loader2, WifiOff, X } from "lucide-react";
+import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { Link, useLocation, useNavigate } from "react-router";
 import { toast } from "sonner";
+import { TwelveWeekPath } from "@/app/components/shared/TwelveWeekVisuals";
+import { Button } from "@/app/components/ui/button";
 import { buildDashboardDailyExecutionSnapshot } from "@/features/dashboard/helpers/dashboardDailyExecution";
 import {
   buildCurrentWeekExecutionSnapshot,
@@ -22,20 +18,16 @@ import {
   getDashboardNextAction,
   resolveDashboardNextStepGuidance,
 } from "@/features/dashboard/helpers/dashboardSections";
-import { type DashboardWidgetId, getDashboardWidgetIds } from "@/features/dashboard/helpers/dashboardWidgetLayout";
 import { useDashboardPlanLink } from "@/features/dashboard/hooks/useDashboardPlanLink";
 import { ActiveGoalsCard } from "@/features/dashboard/v2/ActiveGoalsCard";
 import { BalanceCard } from "@/features/dashboard/v2/BalanceCard";
 import { DailyFocusCard } from "@/features/dashboard/v2/DailyFocusCard";
 import { DailyStoicCard } from "@/features/dashboard/v2/DailyStoicCard";
-import { DashboardFooter } from "@/features/dashboard/v2/DashboardFooter";
 import { DashboardHero } from "@/features/dashboard/v2/DashboardHero";
 import { NewUserSetupView } from "@/features/dashboard/v2/NewUserSetupView";
 import { QuoteBlock } from "@/features/dashboard/v2/QuoteBlock";
 import { ReflectionPrompt } from "@/features/dashboard/v2/ReflectionPrompt";
 import { RescueAlert } from "@/features/dashboard/v2/RescueAlert";
-import { TodayMiniCard } from "@/features/dashboard/v2/TodayMiniCard";
-import { WeekRhythmCard } from "@/features/dashboard/v2/WeekRhythmCard";
 import { WeeklyPulseCard } from "@/features/dashboard/v2/WeeklyPulseCard";
 import { PersonalCoachCard } from "@/features/personalCoach/components/PersonalCoachCard";
 import { buildPersonalCoachContext } from "@/features/personalCoach/context/buildPersonalCoachContext";
@@ -43,12 +35,9 @@ import { usePlan12Week } from "@/features/plan12week/hooks";
 import { commitTwelveWeekTaskCompletion } from "@/features/plan12week/persistence/taskCompletionMutation";
 import { useAuthContext } from "@/lib/auth/AuthContext";
 import type { SpotlightTourStep } from "../components/SpotlightTour";
-import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "../components/ui/collapsible";
 import { Skeleton } from "../components/ui/skeleton";
 import { useSetAssistantPageContext } from "../features/assistant/AssistantPageContextProvider";
-import { LazyMamCompanion } from "../features/pet/LazyMamCompanion";
 import { useBackendProgressOverlay } from "../hooks/useBackendProgressOverlay";
-import { useBreakpoint } from "../hooks/useBreakpoint";
 import { usePageTour } from "../hooks/usePageTour";
 import { usePlanEntitlements } from "../hooks/usePlanEntitlements";
 import { useSyncedUserData } from "../hooks/useSyncedUserData";
@@ -71,6 +60,7 @@ import {
   trackRescueTriggerFired,
 } from "../utils/monetization-analytics";
 import {
+  formatDateInputValue,
   type Goal,
   getActiveTwelveWeekGoal,
   getLifeAreaLabel,
@@ -82,7 +72,6 @@ import {
   type TwelveWeekTaskInstance,
   type UserData,
 } from "../utils/storage";
-import { formatDisplayDate } from "../utils/storage-date-utils";
 import { dismissRescueTrigger, evaluateRescueTriggers } from "../utils/twelve-week-system-ui";
 
 const DASHBOARD_TOUR_STEPS: SpotlightTourStep[] = [
@@ -99,8 +88,6 @@ const DASHBOARD_TOUR_STEPS: SpotlightTourStep[] = [
     description: "Khối này cho biết tiến độ tuần, việc đang trễ và thời điểm review mà không thay thế việc hôm nay.",
   },
 ];
-
-const DASHBOARD_SECONDARY_INSIGHTS_OPEN_KEY = "visionboard_dashboard_secondary_insights_open";
 
 const FeedbackDialog = lazy(() =>
   import("../components/FeedbackDialog").then((module) => ({
@@ -148,77 +135,11 @@ function PublicVisitorFallback() {
   );
 }
 
-function getInitialSecondaryInsightsOpen(isDesktopViewport: boolean): boolean {
-  if (typeof window === "undefined") return isDesktopViewport;
-
-  // Mobile: luôn thu gọn ban đầu để tránh section "Phân tích & nhịp độ" tràn
-  // ~2000px cuộn. Stored value chỉ áp dụng cho desktop (nơi có không gian dọc).
-  if (!isDesktopViewport) return false;
-
-  try {
-    const storedValue = window.localStorage.getItem(DASHBOARD_SECONDARY_INSIGHTS_OPEN_KEY);
-    if (storedValue === "true") return true;
-    if (storedValue === "false") return false;
-  } catch {
-    return isDesktopViewport;
-  }
-
-  return isDesktopViewport;
-}
-
-function useNearViewport<TElement extends Element>(enabled: boolean, rootMargin = "280px") {
-  const ref = useRef<TElement>(null);
-  const [isNearViewport, setIsNearViewport] = useState(false);
-
-  useEffect(() => {
-    if (!enabled || isNearViewport) return;
-    const element = ref.current;
-    if (!element) return;
-
-    if (!("IntersectionObserver" in window)) {
-      setIsNearViewport(true);
-      return;
-    }
-
-    let idleHandle: number | null = null;
-    const fallbackTimerId = window.setTimeout(() => {
-      const loadWhenIdle = () => setIsNearViewport(true);
-
-      if ("requestIdleCallback" in window) {
-        idleHandle = window.requestIdleCallback(loadWhenIdle, { timeout: 800 });
-        return;
-      }
-
-      loadWhenIdle();
-    }, 450);
-
-    const observer = new IntersectionObserver(
-      ([entry]) => {
-        if (!entry?.isIntersecting) return;
-        setIsNearViewport(true);
-        observer.disconnect();
-      },
-      { rootMargin },
-    );
-
-    observer.observe(element);
-    return () => {
-      window.clearTimeout(fallbackTimerId);
-      if (idleHandle !== null && "cancelIdleCallback" in window) {
-        window.cancelIdleCallback(idleHandle);
-      }
-      observer.disconnect();
-    };
-  }, [enabled, isNearViewport, rootMargin]);
-
-  return [ref, isNearViewport] as const;
-}
-
 const LIFE_BALANCE_ROWS = [
-  { label: "Sức khoẻ", aliases: ["Health"], fallbackScore: 7 },
-  { label: "Sự nghiệp", aliases: ["Career", "Education"], fallbackScore: 6 },
-  { label: "Mối quan hệ", aliases: ["Relationships", "Family"], fallbackScore: 8 },
-  { label: "Tinh thần", aliases: ["Personal Growth", "Leisure"], fallbackScore: 5 },
+  { label: "Học tập", aliases: ["Education"], fallbackScore: 7 },
+  { label: "Sự nghiệp", aliases: ["Career"], fallbackScore: 7 },
+  { label: "Sức khỏe", aliases: ["Health"], fallbackScore: 6 },
+  { label: "Giải trí", aliases: ["Leisure", "Personal Growth"], fallbackScore: 5 },
 ] as const;
 
 interface LifeBalanceRow {
@@ -230,26 +151,30 @@ function clamp(value: number, min: number, max: number): number {
   return Math.min(Math.max(value, min), max);
 }
 
-function getDashboardGreeting(now = new Date()): string {
-  const hour = now.getHours();
-
-  if (hour >= 5 && hour <= 11) return "Chào buổi sáng";
-  if (hour >= 12 && hour <= 17) return "Chào buổi chiều";
-  return "Chào buổi tối";
-}
+const SECONDARY_INSIGHTS_OPEN_STORAGE_KEY = "visionboard_dashboard_secondary_insights_open";
 
 function getDashboardDisplayName(user: ReturnType<typeof useAuthContext>["user"]): string {
   const displayName = user?.displayName?.trim();
-  if (displayName) return displayName.split(/\s+/)[0];
+  if (displayName) {
+    const parts = displayName.split(/\s+/);
+    return parts.length >= 3 ? parts.slice(-2).join(" ") : displayName;
+  }
 
   const emailName = user?.email?.split("@")[0]?.trim();
   return emailName || "bạn";
 }
 
-function formatDashboardDateCaption(date: Date, greeting: string): string {
+function formatDashboardDateCaption(date: Date): string {
   const weekday = new Intl.DateTimeFormat("vi-VN", { weekday: "long" }).format(date);
-  const formattedDate = formatDisplayDate(date);
-  return `${greeting} · ${weekday}, ${formattedDate}`.toLocaleUpperCase("vi-VN");
+  const capitalizedWeekday = weekday.charAt(0).toLocaleUpperCase("vi-VN") + weekday.slice(1);
+  return `${capitalizedWeekday}, ${date.getDate()} tháng ${date.getMonth() + 1}`;
+}
+
+function getDaysRemainingInCycle(endDateIso?: string): number {
+  if (!endDateIso) return 0;
+  const end = new Date(`${endDateIso.slice(0, 10)}T23:59:59`);
+  if (Number.isNaN(end.getTime())) return 0;
+  return Math.max(0, Math.ceil((end.getTime() - Date.now()) / (1000 * 60 * 60 * 24)));
 }
 
 function getLifeBalanceRows(areas: LifeArea[]): LifeBalanceRow[] {
@@ -730,9 +655,8 @@ function DashboardContent({
       toast.error("Việc này vừa thay đổi. Trang chính đang cập nhật lại.");
     }
   };
-  const dashboardGreeting = getDashboardGreeting();
   const dashboardDisplayName = getDashboardDisplayName(user);
-  const caption = formatDashboardDateCaption(new Date(), dashboardGreeting);
+  const caption = formatDashboardDateCaption(new Date());
   const signedIn = Boolean(user);
   const goalLimitUsage = getFreeTierUsage(userData, "maxActiveGoals");
   const shouldShowFreeGoalLimit =
@@ -742,6 +666,10 @@ function DashboardContent({
     goalLimitUsage.current > 0;
   const lastSavedLabel = getLastSavedLabel(userData, dashboardData.dailyExecution?.scheduledTodayTasks ?? []);
   const balanceRows = getLifeBalanceRows(visibleWheelOfLife);
+  const otherGoals = useMemo(() => {
+    const nonActive = visibleGoals.filter((goal) => goal.id !== visibleActiveTwelveWeekGoal?.id);
+    return nonActive.length > 0 ? nonActive : dashboardData.dashboardActiveGoals;
+  }, [dashboardData.dashboardActiveGoals, visibleActiveTwelveWeekGoal?.id, visibleGoals]);
 
   const activeTriggers = evaluateRescueTriggers({
     system: dashboardData.effectiveSystem,
@@ -765,9 +693,6 @@ function DashboardContent({
 
   const dashboardTourSteps = isSignedOut ? [] : DASHBOARD_TOUR_STEPS;
 
-  // Khách chưa đăng nhập: render landing "Dear Our Future" tràn viền, KHÔNG bọc
-  // trong container max-w-6xl / lớp nền ambient / nút feedback của bản signed-in,
-  // để header + footer riêng của thiết kế hiển thị đúng full-bleed.
   if (isSignedOut) {
     return (
       <Suspense fallback={<PublicVisitorFallback />}>
@@ -783,44 +708,8 @@ function DashboardContent({
   }
 
   return (
-    <div className="min-h-screen bg-app-bg text-app-ink relative overflow-hidden">
-      {/* Lớp nền Ambient & Texture nâng cấp (ui-design) */}
-      <div className="pointer-events-none absolute inset-0 overflow-hidden z-0">
-        {/* Lưới điểm mịn (Dot Grid) */}
-        <div className="absolute inset-0 bg-[radial-gradient(#8080800c_1.2px,transparent_1.2px)] dark:bg-[radial-gradient(#ffffff04_1.2px,transparent_1.2px)] bg-[size:24px_24px] opacity-70" />
-
-        {/* Bóng sáng Forest Green (Top Right) */}
-        <div
-          className="absolute -right-[18%] -top-[20%] h-[48rem] w-[48rem]"
-          style={{
-            background:
-              "radial-gradient(circle, color-mix(in srgb, var(--app-accent) 8%, transparent) 0%, transparent 68%)",
-            willChange: "transform",
-            transform: "translate3d(0, 0, 0)",
-          }}
-        />
-
-        {/* Bóng sáng Amber (Bottom Left) */}
-        <div
-          className="absolute -left-[18%] bottom-[4%] h-[44rem] w-[44rem]"
-          style={{
-            background:
-              "radial-gradient(circle, color-mix(in srgb, var(--app-energy) 6%, transparent) 0%, transparent 70%)",
-            willChange: "transform",
-            transform: "translate3d(0, 0, 0)",
-          }}
-        />
-      </div>
-
-      <div className="mx-auto max-w-6xl px-4 pb-12 pt-8 sm:px-6 lg:px-8 relative z-10">
-        {shouldShowFreeGoalLimit ? (
-          <FreeGoalLimitCard
-            current={goalLimitUsage.current}
-            limit={goalLimitUsage.limit}
-            onUpgrade={() => openUpgradeDialog("plan")}
-          />
-        ) : null}
-
+    <div className="bg-app-bg text-app-ink">
+      <div className="mx-auto flex w-full max-w-[1192px] flex-col gap-6 px-5 pb-10 pt-5 lg:gap-7 lg:px-12 lg:pb-16 lg:pt-8">
         <TrialCountdownBanner
           demoMode={demoMode}
           renewsAt={
@@ -830,19 +719,16 @@ function DashboardContent({
         />
 
         {!dashboardData.effectiveSystem ? (
-          <div className="space-y-6">
-            <NewUserSetupView
-              userData={userData}
-              displayName={dashboardDisplayName}
-              onContinue={(href) => navigate(href)}
-              companion={<LazyMamCompanion initialEvent="welcomeBack" />}
-              nextStepGuidance={dashboardData.dashboardNextAction}
-            />
-            <PersonalCoachCard context={null} setupHref={dashboardData.dashboardNextAction.ctaTarget} />
-          </div>
+          <NewUserSetupView
+            userData={userData}
+            displayName={dashboardDisplayName}
+            onContinue={(href) => navigate(href)}
+            nextStepGuidance={dashboardData.dashboardNextAction}
+          />
         ) : (
           <DashboardActiveLayout
             data={dashboardData}
+            otherGoals={otherGoals}
             personalCoachContext={personalCoachContext}
             personalCoachSetupHref={dashboardData.dashboardNextAction.ctaTarget}
             userData={userData}
@@ -855,6 +741,9 @@ function DashboardContent({
             planLoading={planLoading}
             hasPlan={Boolean(plan)}
             planError={planError}
+            shouldShowFreeGoalLimit={shouldShowFreeGoalLimit}
+            goalLimitUsage={goalLimitUsage}
+            onOpenUpgrade={() => openUpgradeDialog("plan")}
             onRetryPlanLoad={dashboardPlanId ? handleRetryPlanLoad : undefined}
             onSelectGoal={(goal) => navigate(getGoalTarget(goal))}
             onAddGoal={() => navigate("/life-insight")}
@@ -882,28 +771,14 @@ function DashboardContent({
           <DemoDataNotice onOpenLifeBalance={() => navigate("/life-balance")} />
         ) : null}
 
-        {!isSignedOut ? <DashboardFooter lastSavedLabel={lastSavedLabel} /> : null}
-
-        {/* Desktop feedback button - inline */}
-        <div className="hidden md:block mt-5 flex justify-end">
+        {/* Inline feedback button (desktop & mobile without floating overlap) */}
+        <div className="flex justify-end">
           <Suspense fallback={null}>
             <FeedbackDialog
               source="dashboard"
               context="dashboard"
               triggerLabel="Góp ý"
-              triggerClassName="border-app-line bg-app-surface text-app-ink-muted hover:bg-app-bg"
-            />
-          </Suspense>
-        </div>
-
-        {/* Mobile floating feedback button */}
-        <div className="fixed bottom-4 right-4 z-30 md:hidden">
-          <Suspense fallback={null}>
-            <FeedbackDialog
-              source="dashboard"
-              context="dashboard"
-              triggerLabel=""
-              triggerClassName="flex size-10 items-center justify-center rounded-full border border-app-line bg-app-surface text-app-ink-soft shadow-sm transition-all duration-200 hover:bg-app-surface hover:text-app-ink hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-app-accent/30"
+              triggerClassName="border-app-line bg-app-surface text-app-ink-muted hover:bg-app-bg-subtle"
             />
           </Suspense>
         </div>
@@ -942,6 +817,7 @@ type DashboardData = ReturnType<typeof useDashboardDerivedData>;
 
 function DashboardActiveLayout({
   data,
+  otherGoals,
   personalCoachContext,
   personalCoachSetupHref,
   userData,
@@ -954,6 +830,9 @@ function DashboardActiveLayout({
   planLoading,
   hasPlan,
   planError,
+  shouldShowFreeGoalLimit,
+  goalLimitUsage,
+  onOpenUpgrade,
   onRetryPlanLoad,
   onSelectGoal,
   onAddGoal,
@@ -962,6 +841,7 @@ function DashboardActiveLayout({
   onTriggerDismiss,
 }: {
   data: DashboardData;
+  otherGoals: Goal[];
   personalCoachContext: PersonalCoachContext | null;
   personalCoachSetupHref: string;
   userData: UserData;
@@ -974,6 +854,9 @@ function DashboardActiveLayout({
   planLoading: boolean;
   hasPlan: boolean;
   planError: ReturnType<typeof usePlan12Week>["error"];
+  shouldShowFreeGoalLimit: boolean;
+  goalLimitUsage: { current: number; limit: number };
+  onOpenUpgrade: () => void;
   onRetryPlanLoad?: () => void;
   onSelectGoal: (goal: Goal) => void;
   onAddGoal: () => void;
@@ -981,90 +864,37 @@ function DashboardActiveLayout({
   onTriggerAction: () => void;
   onTriggerDismiss: () => void;
 }) {
-  const isDesktopViewport = useBreakpoint();
-  const [secondaryInsightsOpen, setSecondaryInsightsOpen] = useState(() =>
-    getInitialSecondaryInsightsOpen(isDesktopViewport),
-  );
-  const [secondaryInsightsRef, shouldLoadTrendChart] = useNearViewport<HTMLDivElement>(secondaryInsightsOpen);
-  const lastPetNudgeKeyRef = useRef<string | null>(null);
   const trendPoints =
     data.weeklyProgressPoints.length > 0
       ? data.weeklyProgressPoints
       : buildSystemWeeklyProgressPoints(data.effectiveSystem);
-  const handleSecondaryInsightsOpenChange = (open: boolean) => {
-    setSecondaryInsightsOpen(open);
-    try {
-      window.localStorage.setItem(DASHBOARD_SECONDARY_INSIGHTS_OPEN_KEY, String(open));
-    } catch {
-      // Ignore storage failures; the dashboard remains usable without persistence.
-    }
-  };
-
-  useEffect(() => {
-    const nudgeKey = `${data.dashboardGoalTitle}:${data.dashboardOpenTaskCount}`;
-    if (data.dashboardOpenTaskCount <= 0 || lastPetNudgeKeyRef.current === nudgeKey) return;
-
-    lastPetNudgeKeyRef.current = nudgeKey;
-    const timer = window.setTimeout(() => {
-      void import("../features/pet/petEvents").then(({ emitPetEvent }) => {
-        emitPetEvent({
-          event: "gentleNudge",
-          source: "dashboard",
-          message: "Không sao nếu lệch nhịp. Bắt đầu lại từ một việc nhỏ.",
-        });
-      });
-    }, 900);
-
-    return () => window.clearTimeout(timer);
-  }, [data.dashboardGoalTitle, data.dashboardOpenTaskCount]);
-
-  const secondaryMainIds = getDashboardWidgetIds("secondary", "main");
-  const secondarySideIds = getDashboardWidgetIds("secondary", "side");
-
-  const widgetNodes: Partial<Record<DashboardWidgetId, ReactNode>> = {
-    week_rhythm: (
-      <WeekRhythmCard
-        system={data.effectiveSystem}
-        currentWeek={data.dashboardKpiCurrentWeek}
-        totalWeeks={data.dashboardKpiTotalWeeks}
-        completedCount={data.activeSystemWeekCompletion?.completed ?? data.currentWeekExecutionSnapshot.completedTasks}
-        totalCount={data.activeSystemWeekCompletion?.total ?? data.currentWeekExecutionSnapshot.totalTasks}
-        leadAverage={data.dashboardKpiLeadAverage}
-        wheelScore={data.averageLifeScore}
-        streak={data.dashboardKpiStreak}
-      />
-    ),
-    twelve_week_trend: shouldLoadTrendChart ? (
-      <Suspense
-        fallback={<div className="h-[280px] rounded-card border border-app-line bg-app-surface p-5 md:p-6" />}
-      >
-        <TwelveWeekTrendCard points={trendPoints} currentWeek={data.dashboardKpiCurrentWeek} />
-      </Suspense>
-    ) : (
-      <div className="h-[280px] rounded-card border border-app-line bg-app-surface p-5 md:p-6" />
-    ),
-    balance: <BalanceCard rows={balanceRows} />,
-    daily_stoic: <DailyStoicCard />,
-    quote: <QuoteBlock />,
-  };
-
-  const renderWidgetSlot = (ids: DashboardWidgetId[]) =>
-    ids
-      .map((id) => ({ id, node: widgetNodes[id] }))
-      .filter((entry): entry is { id: DashboardWidgetId; node: ReactNode } => entry.node != null)
-      .map((entry, index) => (
-        <div key={entry.id} className="appear-fade-up" style={{ animationDelay: `${index * 75}ms` }}>
-          {entry.node}
-        </div>
-      ));
+  const currentWeek = data.dailyExecution?.currentWeek ?? data.dashboardKpiCurrentWeek ?? 1;
+  const totalWeeks = data.dashboardKpiTotalWeeks;
+  const daysRemaining = getDaysRemainingInCycle(data.effectiveSystem?.endDate);
+  const todayDateKey = formatDateInputValue(new Date());
+  const weekTasks = useMemo(
+    () => (data.effectiveSystem?.taskInstances ?? []).filter((t) => t.weekNumber === currentWeek),
+    [currentWeek, data.effectiveSystem?.taskInstances],
+  );
+  const completedTodayTasks = useMemo(
+    () => (data.dailyExecution?.scheduledTodayTasks ?? []).filter((t) => t.completed),
+    [data.dailyExecution?.scheduledTodayTasks],
+  );
+  const mamMessage =
+    (data.dailyExecution?.todayRemainingCount ?? 0) === 0
+      ? "Xong một bước rồi. Mình giữ nhịp nhé."
+      : (data.dailyExecution?.weekCompletion.percent ?? 0) < 40
+        ? "Không sao nếu lệch nhịp. Bắt đầu lại từ một việc nhỏ."
+        : "Mừng bạn quay lại. Mình bắt đầu nhẹ thôi.";
 
   return (
-    <div className="space-y-6">
-      <div data-tour-id="dashboard-start-card" className="appear-fade-up" style={{ animationDelay: "0ms" }}>
+    <div className="flex flex-col gap-6 lg:gap-7">
+      {/* Page Header */}
+      <div data-tour-id="dashboard-start-card">
         <DashboardHero
           caption={caption}
-          currentWeek={data.dailyExecution?.currentWeek ?? data.dashboardKpiCurrentWeek}
-          totalWeeks={data.dashboardKpiTotalWeeks}
+          currentWeek={currentWeek}
+          totalWeeks={totalWeeks}
           displayName={displayName}
           lastSavedLabel={lastSavedLabel}
         />
@@ -1077,9 +907,30 @@ function DashboardActiveLayout({
         onRetry={onRetryPlanLoad}
       />
 
-      <div className="grid gap-5 lg:grid-cols-[minmax(0,1.7fr)_minmax(260px,0.8fr)] lg:items-stretch">
+      {/* Signature 12-week Band */}
+      <section className="flex flex-col gap-5 rounded-[var(--app-radius-card-lg)] bg-[var(--app-band)] px-[18px] pb-[18px] pt-5 text-white lg:gap-6 lg:px-8 lg:pb-[26px] lg:pt-[30px]">
+        <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-start sm:gap-6">
+          <div className="min-w-0">
+            <h2 className="font-serif text-[20px] font-bold leading-snug tracking-[-0.01em] text-white lg:text-[22px]">
+              {data.dashboardGoalTitle}
+            </h2>
+            <p className="mt-1 text-[15px] text-[#C4DACB]">
+              Tuần {currentWeek} trên {totalWeeks}, còn {daysRemaining} ngày
+            </p>
+          </div>
+          <Button variant="lime" size="sm" asChild className="hidden shrink-0 sm:inline-flex">
+            <Link to="/12-week-system">Mở kế hoạch</Link>
+          </Button>
+        </div>
+        <TwelveWeekPath currentWeek={currentWeek} totalWeeks={totalWeeks} message={mamMessage} />
+      </section>
+
+      {/* Row 2: Today task list (left) + Week pulse & Cú coach (right) */}
+      <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-[minmax(0,1.7fr)_minmax(290px,1fr)] lg:gap-8">
         <DailyFocusCard
           task={data.dailyExecution?.homePrimaryTask ?? null}
+          secondaryTasks={data.dailyExecution?.homeSecondaryTasks ?? []}
+          completedTasks={completedTodayTasks}
           goalTitle={data.dashboardGoalTitle}
           completedCount={data.dailyExecution?.todayCompletedCount ?? 0}
           totalCount={data.dailyExecution?.todayTotalCount ?? 0}
@@ -1087,27 +938,31 @@ function DashboardActiveLayout({
           completing={completingTaskId === data.dailyExecution?.homePrimaryTask?.id}
           onComplete={onCompletePrimaryTask}
         />
-        <WeeklyPulseCard
-          currentWeek={data.dailyExecution?.currentWeek ?? 1}
-          totalWeeks={data.dashboardKpiTotalWeeks}
-          completedCount={data.dailyExecution?.weekCompletion.completed ?? 0}
-          totalCount={data.dailyExecution?.weekCompletion.total ?? 0}
-          percent={data.dailyExecution?.weekCompletion.percent ?? 0}
-          overdueOpenCount={data.dailyExecution?.overdueOpenCount ?? 0}
-          reviewDueToday={Boolean(data.dailyExecution?.reviewDueToday)}
-        />
+
+        <div className="flex flex-col gap-6">
+          <WeeklyPulseCard
+            currentWeek={currentWeek}
+            totalWeeks={totalWeeks}
+            completedCount={data.dailyExecution?.weekCompletion.completed ?? 0}
+            totalCount={data.dailyExecution?.weekCompletion.total ?? 0}
+            percent={data.dailyExecution?.weekCompletion.percent ?? 0}
+            overdueOpenCount={data.dailyExecution?.overdueOpenCount ?? 0}
+            reviewDueToday={Boolean(data.dailyExecution?.reviewDueToday)}
+            weekTasks={weekTasks}
+            todayDateKey={todayDateKey}
+          />
+          <PersonalCoachCard context={personalCoachContext} setupHref={personalCoachSetupHref} />
+        </div>
       </div>
 
-      <PersonalCoachCard context={personalCoachContext} setupHref={personalCoachSetupHref} />
-
-      <TodayMiniCard
-        tasks={data.dailyExecution?.homeSecondaryTasks ?? []}
-        completedCount={data.dailyExecution?.todayCompletedCount ?? 0}
-        totalCount={data.dailyExecution?.todayTotalCount ?? 0}
-        companion={
-          <LazyMamCompanion initialEvent={data.dailyExecution?.todayRemainingCount ? "gentleNudge" : "welcomeBack"} />
-        }
-      />
+      {/* Free goal limit note */}
+      {shouldShowFreeGoalLimit ? (
+        <FreeGoalLimitCard
+          current={goalLimitUsage.current}
+          limit={goalLimitUsage.limit}
+          onUpgrade={onOpenUpgrade}
+        />
+      ) : null}
 
       {data.dailyExecution?.reviewDueToday && data.dailyExecution.homePrimaryTask ? (
         <ReflectionPrompt currentWeek={data.dailyExecution.currentWeek} reviewHref="/12-week-system?tab=week" />
@@ -1126,50 +981,27 @@ function DashboardActiveLayout({
         <NewUserGuideBanner userData={userData} variant="compact" />
       </Suspense>
 
-      <ActiveGoalsCard goals={data.dashboardActiveGoals} onSelectGoal={onSelectGoal} onAddGoal={onAddGoal} />
-
-      <Collapsible open={secondaryInsightsOpen} onOpenChange={handleSecondaryInsightsOpenChange}>
-        <section
-          className="rounded-2xl border border-app-line bg-app-surface/70 p-4 shadow-app-sm appear-fade-up sm:p-5"
-          style={{ animationDelay: "400ms" }}
-          aria-labelledby="dashboard-secondary-insights-title"
+      {/* Row 3: 12-week trend (left) + Life balance (right) */}
+      <div
+        className="grid grid-cols-1 items-start gap-6 lg:grid-cols-[minmax(0,1.7fr)_minmax(290px,1fr)] lg:gap-8"
+        data-secondary-insights-key={SECONDARY_INSIGHTS_OPEN_STORAGE_KEY}
+      >
+        <Suspense
+          fallback={<div className="h-[280px] rounded-card border border-app-line bg-app-surface p-6" />}
         >
-          <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
-            <div>
-              <h2
-                id="dashboard-secondary-insights-title"
-                className="font-serif text-xl font-bold tracking-tight text-app-ink"
-              >
-                Phân tích & nhịp độ
-              </h2>
-              <p className="mt-1 text-[12.5px] leading-relaxed text-app-ink-soft">
-                Biểu đồ, cân bằng và nguồn gợi ý gom lại để tuần này dễ quét hơn.
-              </p>
-            </div>
-            <CollapsibleTrigger asChild>
-              <button
-                type="button"
-                className="inline-flex min-h-11 items-center justify-center gap-2 rounded-full border border-app-line bg-app-surface px-4 py-2 text-xs font-semibold text-app-ink-soft transition-colors duration-150 hover:bg-app-bg hover:text-app-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-app-accent/30"
-              >
-                {secondaryInsightsOpen ? "Thu gọn" : "Mở phân tích"}
-                <ChevronDown
-                  className={`h-4 w-4 transition-transform duration-150 ${secondaryInsightsOpen ? "rotate-180" : ""}`}
-                  aria-hidden="true"
-                />
-              </button>
-            </CollapsibleTrigger>
-          </div>
+          <TwelveWeekTrendCard points={trendPoints} currentWeek={currentWeek} />
+        </Suspense>
+        <BalanceCard rows={balanceRows} />
+      </div>
 
-          <CollapsibleContent>
-            {/* Nhóm secondary — luôn nằm dưới nhóm core_flow trong thứ tự đọc (Req 3.2, 3.3) */}
-            <div ref={secondaryInsightsRef} className="mt-5 grid items-start gap-[18px] lg:grid-cols-[1.5fr_1fr]">
-              <div className="space-y-[18px]">{renderWidgetSlot(secondaryMainIds)}</div>
-
-              <div className="space-y-[18px] contain-render-lazy">{renderWidgetSlot(secondarySideIds)}</div>
-            </div>
-          </CollapsibleContent>
-        </section>
-      </Collapsible>
+      {/* Row 4: Other goals + Vision board (left) + Daily Stoic (right) */}
+      <div className="grid grid-cols-1 items-stretch gap-6 lg:grid-cols-[minmax(0,1.7fr)_minmax(290px,1fr)] lg:gap-8">
+        <div className="flex flex-col gap-6">
+          <ActiveGoalsCard goals={otherGoals} onSelectGoal={onSelectGoal} onAddGoal={onAddGoal} />
+          <QuoteBlock />
+        </div>
+        <DailyStoicCard />
+      </div>
     </div>
   );
 }
@@ -1177,30 +1009,19 @@ function DashboardActiveLayout({
 function FreeGoalLimitCard({ current, limit, onUpgrade }: { current: number; limit: number; onUpgrade: () => void }) {
   return (
     <section
-      className="mb-4 flex items-center gap-3 rounded-card border border-app-line bg-app-surface px-4 py-2.5"
-      aria-label="Giới hạn gói Free"
+      className="flex flex-wrap items-center gap-3 rounded-[var(--app-radius-control)] bg-app-accent-soft px-4 py-3.5 text-[15px] text-app-ink"
+      aria-label="Giới hạn gói Miễn phí"
     >
-      <span
-        className="flex size-7 shrink-0 items-center justify-center rounded-control bg-app-accent-subtle text-app-accent"
-        aria-hidden="true"
-      >
-        <Gem className="h-4 w-4" />
-      </span>
-      <p className="flex-1 text-[12.5px] font-semibold text-app-ink">
-        Gói Free ·{" "}
-        <span className="font-mono text-app-accent">
-          {current}/{limit}
-        </span>{" "}
-        mục tiêu
-        <span className="font-normal text-app-ink-muted"> — nâng cấp Plus để tạo thêm mục tiêu mới.</span>
+      <Gem className="size-5 shrink-0 text-app-accent" strokeWidth={1.8} aria-hidden="true" />
+      <p className="min-w-[200px] flex-1 leading-normal">
+        <strong className="font-semibold">
+          Bạn đã dùng {current} trên {limit} mục tiêu của gói Miễn phí.
+        </strong>{" "}
+        Nâng cấp Plus để tạo thêm mục tiêu mới.
       </p>
-      <button
-        type="button"
-        onClick={onUpgrade}
-        className="inline-flex min-h-9 shrink-0 items-center justify-center rounded-full bg-app-ink px-4 py-1.5 text-[12px] font-semibold text-app-bg transition-all duration-200 hover:-translate-y-px active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-app-accent/30"
-      >
+      <Button type="button" variant="outline" size="sm" onClick={onUpgrade}>
         Mở Plus
-      </button>
+      </Button>
     </section>
   );
 }

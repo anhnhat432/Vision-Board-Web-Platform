@@ -53,7 +53,7 @@ export const VisionBoardCanvas = memo(function VisionBoardCanvas({
     <div
       ref={exportRef}
       className={`relative h-[450px] min-w-0 overflow-hidden sm:h-[580px] lg:h-[620px] xl:h-[600px] ${className ?? ""}`}
-      style={{ background: theme.canvasBackground, borderRadius: "20px" }}
+      style={{ background: theme.canvasBackground, borderRadius: "var(--app-radius-card-lg)" }}
       data-theme-id={theme.id}
     >
       <div

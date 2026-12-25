@@ -927,7 +927,7 @@ export function VisionBoardEditor() {
           </DialogContent>
         </Dialog>
 
-        <Card className="overflow-hidden rounded-[20px] border-app-line/60 bg-app-surface shadow-app-lg">
+        <Card className="overflow-hidden rounded-[var(--app-radius-card-lg)] border-app-line/60 bg-app-surface shadow-app-lg">
           <CardContent className="relative p-6 sm:p-7 lg:p-8">
             <div className="relative z-10 grid gap-6 xl:grid-cols-[minmax(0,1.15fr)_312px]">
               <div className="flex flex-col gap-5">
@@ -1535,7 +1535,7 @@ export function VisionBoardEditor() {
         </Dialog>
 
         <div className="grid min-w-0 items-start gap-5 xl:grid-cols-[minmax(0,1fr)_312px]">
-          <Card className="min-w-0 overflow-hidden rounded-[20px] border-app-line/10 bg-transparent shadow-app-lg">
+          <Card className="min-w-0 overflow-hidden rounded-[var(--app-radius-card-lg)] border-app-line/10 bg-transparent shadow-app-lg">
             <CardContent className="p-0">
               <VisionBoardCanvas
                 items={board.items}
@@ -1552,7 +1552,7 @@ export function VisionBoardEditor() {
                   board.items.length === 0 ? (
                     <div className="absolute inset-0 flex items-center justify-center p-4 sm:p-8">
                       <div className="relative z-10 w-full max-w-[380px] rounded-card dark:border-app-line bg-white dark:bg-app-surface px-9 py-10 text-center shadow-[0_30px_60px_-30px_rgba(0,0,0,0.5)] dark:shadow-[0_30px_60px_-30px_rgba(0,0,0,0.8)]">
-                        <div className="mx-auto mb-5 flex h-[78px] w-[78px] items-center justify-center rounded-[20px] bg-app-accent-subtle text-app-accent animate-[dof-float_5s_ease-in-out_infinite]">
+                        <div className="mx-auto mb-5 flex h-[78px] w-[78px] items-center justify-center rounded-[var(--app-radius-card-lg)] bg-app-accent-subtle text-app-accent animate-[dof-float_5s_ease-in-out_infinite]">
                           <MapIcon className="h-[38px] w-[38px]" strokeWidth={1.6} aria-hidden="true" />
                         </div>
                         <h2 className="font-serif text-[21px] font-bold leading-tight text-app-ink">

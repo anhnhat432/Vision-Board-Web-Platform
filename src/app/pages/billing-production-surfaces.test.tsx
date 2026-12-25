@@ -457,7 +457,7 @@ describe("production billing surfaces", () => {
       );
       render(<RouterProvider router={router} />);
 
-      await screen.findByRole("heading", { name: "Gói hiện tại" });
+      await screen.findByRole("heading", { name: "Gói và thanh toán" });
       await user.click(
         screen.getByRole("button", { name: "Tôi không muốn dùng nữa" }),
       );
@@ -694,7 +694,7 @@ describe("production billing surfaces", () => {
       );
       render(<RouterProvider router={router} />);
 
-      await screen.findByRole("heading", { name: "Chọn gói phù hợp với bạn" });
+      await screen.findByRole("heading", { name: "Gói và thanh toán" });
       expect(screen.getByTestId("billing-payment-history")).toHaveAttribute(
         "data-payment-history-state",
         "signed-out",
@@ -735,7 +735,7 @@ describe("production billing surfaces", () => {
       );
       render(<RouterProvider router={router} />);
 
-      await screen.findByRole("heading", { name: "Chọn gói phù hợp với bạn" });
+      await screen.findByRole("heading", { name: "Gói và thanh toán" });
       expect(screen.queryByRole("button", { name: "Cách dùng màn này" })).not.toBeInTheDocument();
 
       const couponInput = screen.getByLabelText("Nhập mã giảm giá");
@@ -1219,7 +1219,7 @@ describe("production billing surfaces", () => {
       );
       render(<RouterProvider router={router} />);
 
-      await screen.findByRole("heading", { name: "Gói hiện tại" });
+      await screen.findByRole("heading", { name: "Gói và thanh toán" });
       await user.click(
         screen.getAllByRole("button", { name: "Nâng cấp Plus" })[0],
       );

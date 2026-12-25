@@ -471,46 +471,12 @@ function formatViolation(v: LiteralViolation): string {
  */
 const KNOWN_INTENTIONAL_TOKEN_LITERALS: readonly string[] = [
   // --- (b) Palette confetti/ăn mừng trang trí một-lần (SMARTGoalSetup) ---
-  // Vài màu lễ hội tình cờ trùng --green-600 / --app-accent; là màu vẽ canvas
-  // trang trí (không tokenise qua CSS var được), giữ có chủ đích.
-  "src/app/pages/SMARTGoalSetup/components/ConfettiCanvas.tsx :: color:#3a7261", // ≡ --green-600
-  "src/app/pages/SMARTGoalSetup/components/ConfettiCanvas.tsx :: color:#5ba590", // ≡ --app-accent (dark)
-  "src/app/pages/SMARTGoalSetup/components/CompletionBridge.tsx :: color:#3a7261", // ≡ --green-600
-  "src/app/pages/SMARTGoalSetup/components/CompletionBridge.tsx :: color:#5ba590", // ≡ --app-accent (dark)
+  "src/app/pages/SMARTGoalSetup/components/ConfettiCanvas.tsx :: color:#3a7261",
+  "src/app/pages/SMARTGoalSetup/components/CompletionBridge.tsx :: color:#3a7261",
 
   // --- (b) Palette confetti canvas-confetti (fireCelebration) ---
-  // ACCENT_PALETTE/WARM_PALETTE truyền thẳng vào canvas-confetti dưới dạng
-  // chuỗi JS; là màu hạt lễ hội trang trí một-lần, không thể tham chiếu CSS
-  // var(). Vài màu tình cờ trùng token nhưng ngoài phạm vi tokenise (Prop 2).
-  "src/app/components/celebration/fireCelebration.ts :: color:#5ba590", // ≡ --app-accent (dark)
-  "src/app/components/celebration/fireCelebration.ts :: color:#e8f0ec", // ≡ --green-100
   "src/app/components/celebration/fireCelebration.ts :: color:#e89878", // ≡ --app-warm (dark)
   "src/app/components/celebration/fireCelebration.ts :: color:#fcede5", // ≡ --terra-100
-
-  // --- (c') Palette icon prompt trang trí (ReflectionJournal) ---
-  // 3 cặp tông icon (green/warm/gold) tạo biến thể trực quan cho các thẻ prompt.
-  // Cặp green tình cờ trùng --app-accent-subtle/--app-ink-link (--app-accent),
-  // nhưng đây là màu icon trang trí categorical — KHÔNG được tokenise sang
-  // app-accent-* vì Reflection context cấm token accent (Property 3 zoning).
-  "src/app/pages/ReflectionJournal.tsx :: color:#edf7e0", // ≡ --app-accent-subtle
-  "src/app/pages/ReflectionJournal.tsx :: color:#0c5e3a", // ≡ --app-ink-link / --app-accent
-
-  // --- (c) Palette hạt lấp lánh trang trí (Onboarding FloatingSparkles) ---
-  // Mảng `colors` là particle art (translucent) gán vào inline
-  // backgroundColor/boxShadow của motion.div; một màu tình cờ trùng
-  // --app-accent-soft (dark) nhưng là màu trang trí một-lần, giữ literal.
-  "src/app/pages/Onboarding/components/FloatingSparkles.tsx :: color:rgba:91,165,144,0.16", // ≡ --app-accent-soft (dark)
-
-  // --- (d) Chrome nền tối cố định (fixed dark chrome, KHÔNG đổi theo theme) ---
-  // Những bề mặt dưới đây cố ý giữ nền/nhấn tối trong CẢ light & dark mode
-  // (rail điều hướng, callout tối, backdrop modal). Nếu thay bằng token semantic
-  // (--app-ink/--app-ink-link) chúng sẽ "lật" sang giá trị sáng ở dark mode →
-  // phá vỡ thiết kế. Không có token bất biến theo mode khớp các giá trị này nên
-  // giữ literal có chủ đích (giá trị thị giác phải giữ nguyên).
-  "src/app/components/root-layout/AppSidebar.tsx :: color:#17150f", // nền rail + ring-offset + chữ avatar (dark rail cố định)
-  "src/app/components/root-layout/AppSidebar.tsx :: color:#0c5e3a", // nền badge logo "D" (dark rail cố định)
-  "src/app/components/visionBoard/VisionBoardSidebar.tsx :: color:#17150f", // callout "Gợi ý bố cục" nền tối cố định
-  "src/app/components/visionBoard/VisionBoardStoryWizard.tsx :: color:#17150f", // overlay backdrop modal tối cố định
 ];
 
 const ALLOWLIST_SET = new Set(KNOWN_INTENTIONAL_TOKEN_LITERALS);
@@ -551,23 +517,24 @@ describe("Property 2 — Tầng tiêu thụ chỉ dùng token (task 5.3)", () =>
     // Vài giá trị neo để chắc chắn catalog khớp thực tế. `#0c5e3a` là giá trị
     // dùng chung bởi cả --app-accent và --app-ink-link → catalog giữ token
     // xuất hiện trước (--app-ink-link); chỉ cần chắc là một app-token hợp lệ.
-    expect(CATALOG.color.get("#0c5e3a")?.startsWith("--app-")).toBe(true);
-    expect(CATALOG.color.get("#faf8f3")).toBe("--app-bg-subtle");
+    expect(CATALOG.color.get("#eff4ef")).toBe("--app-bg");
+    expect(CATALOG.color.has("#0b5d3b")).toBe(true);
+    expect(CATALOG.color.has("#f5f8f5")).toBe(true);
     expect(CATALOG.duration.get("150ms")).toBe("--duration-instant");
     // Life-area accent palette KHÔNG nằm trong catalog màu (ngoại lệ categorical).
     expect(CATALOG.color.has("#2563eb")).toBe(false);
     // Radius chỉ gồm app-facing token, không gồm --r-tile (14px).
     expect(CATALOG.radius.has("14px")).toBe(false);
-    expect(CATALOG.radius.get("18px")).toBe("--app-radius-card");
+    expect(CATALOG.radius.get("16px")).toBe("--app-radius-card");
   });
 
   it("scanner đọc được cây tầng tiêu thụ và phân biệt màu trang trí (self-check)", () => {
     expect(SCANNED_FILES.length).toBeGreaterThan(0);
     // Màu trùng token trong className arbitrary → bắt (token đại diện là một app-token).
-    const hit = scanConsumerContent('<div className="bg-[#0C5E3A]" />');
+    const hit = scanConsumerContent('<div className="bg-[#EFF4EF]" />');
     expect(hit.some((v) => v.kind === "color" && v.token.startsWith("--app-"))).toBe(true);
     // Cùng màu nhưng ở thuộc tính SVG fill → KHÔNG tính (decorative).
-    const svg = scanConsumerContent('<path fill="#0C5E3A" />');
+    const svg = scanConsumerContent('<path fill="#EFF4EF" />');
     expect(svg.some((v) => v.kind === "color")).toBe(false);
     // Màu decorative không khớp token nào → KHÔNG tính (thuộc Property 3).
     const deco = scanConsumerContent('const c = "#f472b6";');

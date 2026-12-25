@@ -532,7 +532,7 @@ export function LoginPage() {
                 </div>
 
                 <div
-                  className="rounded-[20px] border border-app-line bg-app-surface p-6 shadow-[0_24px_70px_-38px_rgba(15,23,42,0.30)] ring-1 ring-black/[0.02] md:p-8"
+                  className="rounded-[var(--app-radius-card-lg)] border border-app-line bg-app-surface p-6 shadow-[0_24px_70px_-38px_rgba(15,23,42,0.30)] ring-1 ring-black/[0.02] md:p-8"
                   style={reveal(180)}
                 >
                   {/* Form header */}

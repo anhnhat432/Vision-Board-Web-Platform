@@ -74,7 +74,7 @@ export function QualityFeedbackPanel({
 
   return (
     <section
-      className="space-y-4 rounded-[16px] border border-app-line bg-app-surface p-4 sm:p-5"
+      className="space-y-4 rounded-card border border-app-line bg-app-surface p-4 sm:p-5"
       aria-label="Mức độ rõ ràng mục tiêu"
     >
       <div className="flex flex-wrap items-center justify-between gap-3 select-none">

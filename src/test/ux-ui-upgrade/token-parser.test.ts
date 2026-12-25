@@ -58,10 +58,10 @@ describe("token-parser — parseTokens (tokens.css thật)", () => {
   });
 
   it("override giá trị :root bằng html.dark ở mode dark", () => {
-    expect(lightSet.get("--app-bg")?.rawValue).toBe("#f2efe6");
-    expect(darkSet.get("--app-bg")?.rawValue).toBe("#1c1a15");
-    expect(lightSet.get("--app-accent")?.rawValue).toBe("#0c5e3a");
-    expect(darkSet.get("--app-accent")?.rawValue).toBe("#5ba590");
+    expect(lightSet.get("--app-bg")?.rawValue).toBe("#eff4ef");
+    expect(darkSet.get("--app-bg")?.rawValue).toBe("#0d1612");
+    expect(lightSet.get("--app-accent")?.rawValue).toBe("#0b5d3b");
+    expect(darkSet.get("--app-accent")?.rawValue).toBe("#7fd6a4");
   });
 });
 
@@ -69,14 +69,14 @@ describe("token-parser — resolveToken", () => {
   const set = loadTokenSet({ mode: "light" });
 
   it("đi hết chuỗi var() tới literal Primitive, non-empty đúng kiểu", () => {
-    // --btn-primary-bg → --app-accent → #0c5e3a
+    // --btn-primary-bg → --app-accent → #0b5d3b
     const btn = resolveToken("--btn-primary-bg", set);
-    expect(btn.resolvedValue).toBe("#0c5e3a");
+    expect(btn.resolvedValue).toBe("#0b5d3b");
     expect(btn.isNonEmpty).toBe(true);
     expect(btn.kindValid).toBe(true);
 
     const radius = resolveToken("--card-radius", set);
-    expect(radius.resolvedValue).toBe("18px");
+    expect(radius.resolvedValue).toBe("16px");
     expect(radius.kindValid).toBe(true);
 
     const shadow = resolveToken("--input-focus-ring", set);

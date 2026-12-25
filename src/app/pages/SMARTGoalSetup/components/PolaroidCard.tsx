@@ -148,7 +148,7 @@ export function PolaroidCard({
         ))}
       </ul>
 
-      <p className="mt-3 rounded-[16px] border border-app-line bg-app-surface/80 px-3 py-2 text-xs font-bold leading-5 text-app-ink-soft">
+      <p className="mt-3 rounded-card border border-app-line bg-app-surface/80 px-3 py-2 text-xs font-bold leading-5 text-app-ink-soft">
         {nextMissing ? `Thiếu tiếp theo: ${nextMissing}. Preview cập nhật khi bạn nhập.` : "Đã đủ 5 mảnh để chuyển sang kế hoạch."}
       </p>
     </section>

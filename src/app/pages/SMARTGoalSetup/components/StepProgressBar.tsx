@@ -64,7 +64,7 @@ export function StepProgressBar({ steps, stepIndex, onJump }: StepProgressBarPro
                 }
                 transition={{ duration: 0.35, ease: "easeOut" }}
                 className={cn(
-                  "flex h-full w-full flex-col items-center gap-1 rounded-[16px] px-1 py-1.5 text-center transition-all duration-200 outline-none focus-visible:ring-2 focus-visible:ring-app-accent/30 enabled:cursor-pointer enabled:hover:bg-app-bg-subtle disabled:cursor-not-allowed disabled:opacity-65 sm:px-2 sm:py-2",
+                  "flex h-full w-full flex-col items-center gap-1 rounded-card px-1 py-1.5 text-center transition-all duration-200 outline-none focus-visible:ring-2 focus-visible:ring-app-accent/30 enabled:cursor-pointer enabled:hover:bg-app-bg-subtle disabled:cursor-not-allowed disabled:opacity-65 sm:px-2 sm:py-2",
                   isActive
                     ? "bg-app-accent-subtle text-app-accent"
                     : isDone

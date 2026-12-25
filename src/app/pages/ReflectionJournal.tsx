@@ -706,7 +706,7 @@ function ReflectionJournalContent() {
           errorDescription="Chưa tải được nhật ký. Dữ liệu cục bộ của bạn vẫn được giữ nguyên. Hãy thử lại."
           loadingFallback={<ReflectionListSkeleton />}
           empty={
-            <section className="flex flex-col items-center text-center bg-app-surface border border-app-line rounded-[20px] p-10 sm:p-11 sm:pt-12">
+            <section className="flex flex-col items-center text-center bg-app-surface border border-app-line rounded-[var(--app-radius-card-lg)] p-10 sm:p-11 sm:pt-12">
               <div className="relative w-[150px] h-[108px] rounded-2xl overflow-hidden border-[3px] border-app-surface shadow-[0_16px_34px_-20px_rgba(23,21,15,0.55)] mb-5">
                 <img
                   src="/reflection_journal.png"
@@ -953,7 +953,7 @@ function ReflectionJournalContent() {
         </header>
 
         {weekCompletion && (
-          <div className="relative flex flex-col items-start gap-7 overflow-hidden rounded-[20px] border border-app-warm/20 bg-[#F4ECE2] p-6 dark:bg-app-warm-soft/20 sm:flex-row sm:p-7">
+          <div className="relative flex flex-col items-start gap-7 overflow-hidden rounded-[var(--app-radius-card-lg)] border border-app-warm/20 bg-[#F4ECE2] p-6 dark:bg-app-warm-soft/20 sm:flex-row sm:p-7">
             <div className="relative flex h-[74px] w-[74px] shrink-0 items-center justify-center rounded-2xl border border-app-warm/20 bg-app-surface text-app-warm">
               <CalendarCheck className="h-[34px] w-[34px]" strokeWidth={1.8} aria-hidden="true" />
             </div>

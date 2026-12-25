@@ -12,7 +12,7 @@ interface ReviewStepProps {
 export function ReviewStep({ clarityDoneCount, clarityItemCount, summaryRows, onJumpToStep }: ReviewStepProps) {
   return (
     <section
-      className="rounded-[16px] border border-app-line bg-app-surface p-4 sm:p-5"
+      className="rounded-card border border-app-line bg-app-surface p-4 sm:p-5"
       aria-labelledby="smart-review-title"
     >
       <div className="flex flex-wrap items-start justify-between gap-3 border-b border-app-line pb-3">

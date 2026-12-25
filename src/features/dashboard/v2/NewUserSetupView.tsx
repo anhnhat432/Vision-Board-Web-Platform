@@ -1,7 +1,8 @@
-import { BookOpen, Check, ChevronDown, ChevronUp, Sparkles, Target } from "lucide-react";
+import { CalendarDays, Check, ChevronRight, Compass, Eye, Focus, Target } from "lucide-react";
 import type { ReactNode } from "react";
 import { useState } from "react";
-import { VisionMapIllustration } from "@/app/components/illustrations";
+import { TwelveWeekPath } from "@/app/components/shared/TwelveWeekVisuals";
+import { Button } from "@/app/components/ui/button";
 import { hasScoredLifeBalance } from "@/app/utils/core-flow-guard";
 import { APP_STORAGE_KEYS, type UserData } from "@/app/utils/storage";
 import { capitalizeVietnameseName } from "@/app/utils/text";
@@ -13,20 +14,15 @@ interface NewUserSetupViewProps {
   displayName: string;
   onContinue: (href: string) => void;
   companion?: ReactNode;
-  /**
-   * Next_Step_Guidance đã phân giải từ Dashboard (`getDashboardNextAction` +
-   * `resolveCoreFlowPosition`, đã guard route đăng ký). Khi có, Primary_CTA
-   * chính điều hướng theo `ctaTarget` này để trỏ đúng bước Core_Flow chưa hoàn
-   * tất đầu tiên (Req 2.1, 2.6). Không có thì dùng route theo bước setup nội bộ.
-   */
   nextStepGuidance?: DashboardNextAction;
 }
 
 interface SetupStep {
   title: string;
-  description: string;
+  duration: string;
   completed: boolean;
   href: string;
+  icon: typeof Compass;
 }
 
 function hasLocalDraft(key: string): boolean {
@@ -44,338 +40,183 @@ function buildSetupSteps(userData: UserData): SetupStep[] {
 
   return [
     {
-      title: "Cân bằng cuộc sống",
-      description: "Chấm điểm 8 lĩnh vực cuộc sống để tìm ra nơi lệch nhịp cần ưu tiên nhất.",
+      title: "Chấm 8 mảng cuộc sống",
+      duration: "Khoảng 3 phút",
       completed: hasLifeBalance,
       href: "/onboarding",
+      icon: Compass,
     },
     {
-      title: "Trọng tâm chu kỳ",
-      description: "Chọn duy nhất một lĩnh vực cốt lõi để tập trung thay đổi trong 12 tuần tới.",
+      title: "Chọn một trọng tâm",
+      duration: "1 phút",
       completed: hasInsight,
       href: hasLifeBalance ? "/life-insight" : "/onboarding",
+      icon: Focus,
     },
     {
-      title: "Mục tiêu SMART",
-      description: "Đóng gói ý định thành mục tiêu SMART rõ nét kết quả, thời gian và lý do.",
+      title: "Viết mục tiêu",
+      duration: "5 phút",
       completed: hasSmartGoal,
       href: hasInsight ? "/smart-goal-setup" : "/life-insight",
+      icon: Target,
     },
     {
-      title: "Kế hoạch 12 tuần",
-      description: "Xây dựng các tactics việc lặp lại, mốc checkpoint tuần và ngày khóa review.",
+      title: "Xếp kế hoạch 12 tuần",
+      duration: "5 phút",
       completed: false,
       href: canCreatePlan ? "/12-week-setup" : "/smart-goal-setup",
+      icon: CalendarDays,
     },
   ];
 }
-
-interface CardStepTheme {
-  border: string;
-  hoverBg: string;
-  iconBgPending: string;
-  iconTextPending: string;
-  badgeText: string;
-  rotate: string;
-}
-
-const getStepTheme = (index: number): CardStepTheme => {
-  const stepsMeta = [
-    { stage: "Nhìn nhận" },
-    { stage: "Định vị" },
-    { stage: "Thiết lập" },
-    { stage: "Hành động" },
-  ];
-  const meta = stepsMeta[index] || { stage: "Thiết lập" };
-
-  return {
-    border: "border-app-line/80",
-    hoverBg: "hover:bg-app-bg-subtle/50 hover:border-app-accent/30",
-    iconBgPending: "bg-app-bg-subtle",
-    iconTextPending: "text-app-ink-muted",
-    badgeText: `Bước ${index + 1} · ${meta.stage}`,
-    rotate: "",
-  };
-};
 
 export function NewUserSetupView({
   userData,
   displayName,
   onContinue,
-  companion,
   nextStepGuidance,
 }: NewUserSetupViewProps) {
   const [showSamplePlan, setShowSamplePlan] = useState(false);
   const steps = buildSetupSteps(userData);
-  const nextStep = steps.find((step) => !step.completed) ?? steps[steps.length - 1];
-  // Primary_CTA chính ưu tiên target đã guard từ Dashboard (bước Core_Flow chưa
-  // hoàn tất đầu tiên, chỉ route đã đăng ký); fallback route theo bước setup.
+  const nextStepIndex = steps.findIndex((step) => !step.completed);
+  const activeStepIndex = nextStepIndex === -1 ? steps.length - 1 : nextStepIndex;
+  const nextStep = steps[activeStepIndex];
   const primaryCtaTarget = nextStepGuidance?.ctaTarget ?? nextStep.href;
-  const hasLifeBalance = hasScoredLifeBalance(userData);
-
-  const translateArea = (name: string) => {
-    const map: Record<string, string> = {
-      Career: "Sự nghiệp",
-      Health: "Sức khỏe",
-      Relationships: "Mối quan hệ",
-      "Personal Growth": "Tinh thần",
-      Leisure: "Giải trí",
-      Family: "Gia đình",
-      Education: "Học tập",
-    };
-    return map[name] || name;
-  };
+  const primaryCtaLabel =
+    activeStepIndex === 0 ? "Bắt đầu với 8 mảng cuộc sống" : `Tiếp tục: ${nextStep.title}`;
 
   return (
-    <div className="space-y-6 max-w-6xl mx-auto w-full">
-      {/* 1. Editorial Greeting Banner - Premium Light-first Studio style */}
-      <section className="relative overflow-hidden rounded-3xl border border-app-line/70 bg-gradient-to-br from-app-accent-soft/40 via-app-surface to-app-status-warning/10 p-6 md:p-10 shadow-3xs">
+    <div className="flex w-full flex-col gap-6 lg:gap-7">
+      {/* Greeting header */}
+      <div>
+        <h1 className="font-serif text-[29px] font-bold leading-[1.15] tracking-[-0.02em] text-app-ink lg:text-[38px]">
+          Chào {capitalizeVietnameseName(displayName)}
+        </h1>
+      </div>
 
-        {/* Ambient background Vision Map Illustration */}
-        <div
-          className="pointer-events-none absolute right-4 bottom-0 w-48 h-36 opacity-[0.06] dark:opacity-[0.02] select-none z-0 hidden sm:block"
-          aria-hidden="true"
-        >
-          <VisionMapIllustration className="w-full h-full object-contain" />
+      {/* Signature 12-week hero band */}
+      <section className="flex flex-col gap-5 rounded-[20px] bg-[var(--app-band)] px-[18px] pb-[18px] pt-5 text-white lg:gap-6 lg:px-8 lg:pb-[26px] lg:pt-[30px]">
+        <div>
+          <h2 className="font-serif text-[24px] font-bold leading-[1.2] tracking-[-0.015em] text-white lg:text-[30px]">
+            12 tuần của bạn bắt đầu từ đây
+          </h2>
+          <p className="mt-1.5 max-w-[620px] text-[15px] text-[#C4DACB] lg:text-[16px]">
+            Trả lời vài câu hỏi ngắn, khoảng 15 phút. Bạn có thể dừng và quay lại bất cứ lúc nào.
+          </p>
         </div>
 
-        <div className="relative z-10 flex flex-col gap-5 lg:flex-row lg:items-start lg:justify-between">
-          <div className="space-y-4 max-w-3xl">
-            <span className="inline-flex items-center gap-1.5 rounded-full border border-app-status-warning/30 bg-app-status-warning/5 px-3 py-0.5 text-[9px] font-bold uppercase tracking-wide text-app-status-warning shadow-sm">
-              Studio Ước Mơ & Thực Thi
-            </span>
+        <TwelveWeekPath currentWeek={1} message="Chào bạn, mình là Mầm. Mình sẽ đi cùng bạn 12 tuần này." />
 
-            <h1 className="font-serif text-3xl font-semibold leading-[1.25] tracking-tight text-app-ink sm:text-[2.5rem]">
-              Chào {capitalizeVietnameseName(displayName)}, hãy thiết lập <br className="hidden sm:inline" />{" "}
-              <span className="underline decoration-app-accent/55 underline-offset-4">
-                chu kỳ 12 tuần
-              </span>{" "}
-              đầu tiên
-            </h1>
-
-            <p className="text-xs sm:text-sm font-medium leading-relaxed text-app-ink-soft font-serif italic max-w-2xl">
-              Biến mục tiêu lớn thành kế hoạch 12 tuần và việc cần làm mỗi ngày, để bạn biết bắt đầu từ đâu.
-            </p>
-
-            <div className="pt-2 flex items-center">
-              <div className="inline-flex items-center gap-2 rounded-full border border-app-line bg-app-surface/90 px-3.5 py-1 text-[11px] font-semibold text-app-ink-soft shadow-sm">
-                <Sparkles className="h-3.5 w-3.5 text-app-accent" />
-                <span>Cần xem hướng dẫn nhanh?</span>
-                <button
-                  type="button"
-                  onClick={() => window.dispatchEvent(new Event("visionboard:open-guide"))}
-                  className="ml-1 font-bold text-app-accent hover:text-app-accent-hover underline underline-offset-2 transition-colors cursor-pointer"
-                >
-                  Mở cẩm nang →
-                </button>
-              </div>
-            </div>
-          </div>
-
-          {companion ? <div className="flex justify-end lg:pt-1">{companion}</div> : null}
+        <div>
+          <Button
+            type="button"
+            variant="lime"
+            size="lg"
+            onClick={() => onContinue(primaryCtaTarget)}
+            className="w-full sm:w-auto"
+          >
+            {primaryCtaLabel}
+          </Button>
         </div>
       </section>
 
-      {/* 2. Setup Steps Panel - Guided studio layout */}
+      {/* 4 setup steps list */}
       <section
         data-testid="fresh-workspace-empty-state"
-        className="rounded-3xl border border-app-line/80 bg-app-surface/40 p-6 md:p-8 shadow-3xs w-full"
         aria-labelledby="dashboard-new-user-title"
+        className="flex flex-col gap-3.5"
       >
-        <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between border-b border-app-line/80 pb-6 mb-8">
-          <div className="space-y-1">
-            <h2
-              id="dashboard-new-user-title"
-              className="text-xs font-bold uppercase tracking-wide text-app-ink flex items-center gap-2.5"
-            >
-              <BookOpen className="h-4.5 w-4.5 text-app-accent" />
-              Bản đồ ghim chu kỳ
-            </h2>
-            <p className="text-[10px] font-semibold text-app-ink-muted">
-              Hoàn thành 4 chặng cốt lõi để chuẩn hóa mục tiêu và kích hoạt nhịp Today.
-            </p>
-          </div>
-
+        <div className="flex items-end justify-between gap-4">
+          <h2
+            id="dashboard-new-user-title"
+            className="font-serif text-[20px] font-bold leading-[1.3] tracking-[-0.01em] text-app-ink lg:text-[22px]"
+          >
+            Bốn bước để có kế hoạch
+          </h2>
           <button
             type="button"
-            onClick={() => onContinue(primaryCtaTarget)}
-            className="inline-flex min-h-11 items-center justify-center gap-2 rounded-full bg-app-accent hover:bg-app-accent-hover px-6 py-2.5 text-xs font-bold text-app-ink-on-accent shadow-md transition-all duration-200 hover:-translate-y-px active:translate-y-0 active:scale-[0.99] cursor-pointer"
+            onClick={() => window.dispatchEvent(new Event("visionboard:open-guide"))}
+            className="text-[14px] font-semibold text-app-accent hover:underline"
           >
-            Bắt đầu: {nextStep.title} →
+            Mở cẩm nang
           </button>
         </div>
 
-        <div className="grid gap-6 lg:grid-cols-3">
-          <div className="lg:col-span-2 grid gap-4 relative select-none">
-            {steps.map((step, index) => {
-              const theme = getStepTheme(index);
-              const isNextStep = step.title === nextStep.title;
+        <div className="overflow-hidden rounded-[16px] border border-app-line bg-app-surface divide-y divide-app-line">
+          {steps.map((step, index) => {
+            const Icon = step.icon;
+            const isCurrent = index === activeStepIndex && !step.completed;
+            const isLocked = index > activeStepIndex && !step.completed;
 
-              return (
-                <button
-                  key={step.title}
-                  type="button"
-                  onClick={() => onContinue(step.href)}
-                  className={`group flex text-left gap-4 rounded-2xl border p-5 transition-all duration-300 active:scale-[0.99] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-app-accent/30 relative ${
-                    step.completed
-                      ? "border-app-line bg-app-bg-subtle/20 opacity-55 hover:opacity-85 hover:border-app-line-strong"
-                      : isNextStep
-                        ? "bg-app-surface border-app-accent/65 shadow-[0_8px_30px_rgba(47,93,80,0.06)] ring-1 ring-app-accent/15"
-                        : `bg-app-surface/40 ${theme.border} ${theme.hoverBg} ${theme.rotate}`
-                  }`}
-                >
-                  {/* Index / Check bubble */}
-                  <div className="relative shrink-0 pt-0.5">
-                    <span
-                      className={`flex h-8 w-8 items-center justify-center rounded-full text-xs font-bold transition-all duration-300 ${
-                        step.completed
-                          ? "bg-app-accent text-app-ink-on-accent shadow-sm"
-                          : isNextStep
-                            ? "border border-app-accent bg-app-accent-soft text-app-accent font-extrabold"
-                            : `border border-app-line-strong bg-app-surface text-app-ink-muted`
-                      }`}
-                    >
-                      {step.completed ? <Check className="h-4 w-4" strokeWidth={3} /> : index + 1}
-                    </span>
-                  </div>
-
-                  {/* Text Content */}
-                  <div className="min-w-0 flex-1 space-y-1.5 pt-0.5">
-                    <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-                      <h3
-                        className={`text-xs font-bold leading-none ${step.completed ? "text-app-ink-muted line-through" : "text-app-ink"}`}
-                      >
-                        {step.title}
-                      </h3>
-
-                      <span
-                        className={`inline-block rounded-full px-2 py-0.5 text-[9px] font-bold tracking-wide ${
-                          isNextStep && !step.completed
-                            ? "bg-app-accent/10 text-app-accent border border-app-accent/10"
-                            : "bg-app-bg-subtle text-app-ink-muted"
-                        }`}
-                      >
-                        {theme.badgeText}
-                      </span>
-
-                      {isNextStep && !step.completed && (
-                        <span className="inline-block rounded-full bg-app-accent/10 text-app-accent px-2 py-0.5 text-[9px] font-bold uppercase tracking-wide border border-app-accent/10">
-                          Đề xuất
-                        </span>
-                      )}
-                    </div>
-
-                    <p
-                      className="text-xs font-semibold leading-relaxed text-app-ink-muted"
-                    >
-                      {step.description}
-                    </p>
-                  </div>
-                </button>
-              );
-            })}
-
-            {/* 💡 Accordion: First Week Plan Mockup */}
-            <div className="mt-4 rounded-2xl border border-app-line/60 bg-app-surface/30 shadow-3xs overflow-hidden">
+            return (
               <button
+                key={step.title}
                 type="button"
-                onClick={() => setShowSamplePlan(!showSamplePlan)}
-                className="w-full flex items-center justify-between px-5 py-4 text-xs font-bold text-app-ink-soft hover:bg-app-bg-subtle/50 transition-colors cursor-pointer select-none"
+                onClick={() => onContinue(step.href)}
+                className={`flex min-h-[56px] w-full items-center gap-3.5 px-4 py-3.5 text-left transition-colors lg:px-5 lg:py-[15px] ${
+                  isCurrent
+                    ? "bg-app-accent-soft hover:bg-app-accent-soft/85"
+                    : "hover:bg-app-bg-subtle"
+                }`}
               >
-                <span className="flex items-center gap-2">
-                  <Sparkles className="h-4 w-4 text-app-accent" /> Xem cách một chu kỳ 12 tuần vận hành mẫu
+                <span
+                  className={`shrink-0 ${
+                    step.completed
+                      ? "text-app-accent"
+                      : isCurrent
+                        ? "text-app-accent"
+                        : "text-app-ink-muted"
+                  }`}
+                  aria-hidden="true"
+                >
+                  {step.completed ? <Check className="size-6" strokeWidth={2.2} /> : <Icon className="size-6" strokeWidth={1.8} />}
                 </span>
-                {showSamplePlan ? <ChevronUp className="h-4 w-4" /> : <ChevronDown className="h-4 w-4" />}
-              </button>
 
-              {showSamplePlan && (
-                <div className="px-5 pb-5 border-t border-app-line pt-4 bg-app-surface/30 overflow-hidden">
-                  <DreamToPlanPreview />
-                </div>
-              )}
-            </div>
-          </div>
-
-          {/* Mini Wheel of Life Visual Anchor & Study Corner Image */}
-          <div className="space-y-4">
-            {hasLifeBalance && userData.currentWheelOfLife && userData.currentWheelOfLife.length > 0 ? (
-              <div className="rounded-3xl border border-app-line/80 bg-app-surface/60 p-5 shadow-xs relative">
-                <p className="text-[10px] font-extrabold uppercase tracking-wide text-app-accent mb-4">
-                  Kết quả chấm điểm của bạn
-                </p>
-                <div className="space-y-3">
-                  {userData.currentWheelOfLife.map((area) => (
-                    <div key={area.name} className="space-y-1">
-                      <div className="flex justify-between items-center text-xs font-bold">
-                        <span className="text-app-ink-soft">{translateArea(area.name)}</span>
-                        <span className="text-app-accent">{area.score}/10</span>
-                      </div>
-                      <div
-                        className="h-1.5 overflow-hidden rounded-full bg-app-bg-subtle"
-                        aria-hidden="true"
-                      >
-                        <div
-                          className="h-full rounded-full bg-app-accent transition-all duration-500 ease-out"
-                          style={{ width: `${area.score * 10}%` }}
-                        />
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              </div>
-            ) : (
-              <div className="space-y-4">
-                <div className="relative rounded-3xl border border-app-line/80 overflow-hidden shadow-3xs aspect-square w-full group select-none transition-all duration-300 hover:shadow-md">
-                  <img
-                    src="/vision_board_detail.png"
-                    alt="Bảng tầm nhìn chi tiết mẫu"
-                    loading="lazy"
-                    decoding="async"
-                    className="w-full h-full object-cover dark:brightness-[0.85] dark:contrast-[1.05]"
-                  />
-                  <div className="absolute inset-0 bg-gradient-to-t from-black/55 via-transparent to-transparent flex items-end p-4">
-                    <p className="text-[10px] font-medium text-app-ink-on-accent/90 italic font-serif leading-relaxed">
-                      "Có tầm nhìn rõ ràng là bước đầu tiên."
-                    </p>
+                <div className="min-w-0 flex-1">
+                  <div
+                    className={`text-[16px] font-semibold ${
+                      step.completed
+                        ? "text-app-ink-muted line-through"
+                        : isLocked
+                          ? "text-app-ink-muted"
+                          : "text-app-ink"
+                    }`}
+                  >
+                    {step.title}
                   </div>
+                  <div className="mt-0.5 text-[14px] text-app-ink-muted">{step.duration}</div>
                 </div>
 
-                <div className="rounded-2xl border border-dashed border-app-line/80 p-5 text-center space-y-2.5 bg-app-surface/30">
-                  <Target className="h-5 w-5 mx-auto text-app-accent" />
-                  <h4 className="text-xs font-bold text-app-ink">
-                    Định hình cuộc sống bạn muốn
-                  </h4>
-                  <p className="text-[10px] leading-relaxed text-app-ink-muted font-semibold">
-                    Dành 3 phút chấm Bánh xe cuộc sống để nhìn rõ các khía cạnh cần ưu tiên trước khi bước vào lập kế
-                    hoạch hành động.
-                  </p>
-                </div>
-              </div>
-            )}
-
-            {/* 🎨 Cozy planning corner generated image asset */}
-            <div className="relative rounded-3xl border border-app-line/80 overflow-hidden shadow-3xs aspect-video w-full group select-none">
-              <picture>
-                <source srcSet="/study_desk_hero.webp" type="image/webp" />
-                <img
-                  src="/study_desk_hero.png"
-                  alt="Góc học tập & lập kế hoạch ấm áp"
-                  className="w-full h-full object-cover"
-                  width={320}
-                  height={180}
-                  loading="lazy"
-                  decoding="async"
-                />
-              </picture>
-              <div className="absolute inset-0 bg-gradient-to-t from-black/50 via-transparent to-transparent flex items-end p-4">
-                <p className="text-[10px] font-medium text-app-ink-on-accent/90 italic font-serif">
-                  "Một góc nhỏ để giữ nhịp mỗi ngày."
-                </p>
-              </div>
-            </div>
-          </div>
+                {isCurrent ? <ChevronRight className="size-5 shrink-0 text-app-ink-muted" aria-hidden="true" /> : null}
+              </button>
+            );
+          })}
         </div>
       </section>
+
+      {/* Sample plan preview note */}
+      <div className="flex flex-col gap-3">
+        <div className="flex flex-wrap items-center gap-3 rounded-[12px] bg-app-accent-soft px-4 py-3.5 text-[15px] text-app-ink">
+          <Eye className="size-5 shrink-0 text-app-accent" strokeWidth={1.8} aria-hidden="true" />
+          <p className="min-w-[200px] flex-1 leading-[1.45]">
+            Muốn xem trước? Mở một kế hoạch mẫu đang chạy ở tuần 4.
+          </p>
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            onClick={() => setShowSamplePlan((open) => !open)}
+          >
+            {showSamplePlan ? "Ẩn mẫu" : "Xem mẫu"}
+          </Button>
+        </div>
+
+        {showSamplePlan ? (
+          <div className="overflow-hidden rounded-[16px] border border-app-line bg-app-surface p-5">
+            <DreamToPlanPreview />
+          </div>
+        ) : null}
+      </div>
     </div>
   );
 }

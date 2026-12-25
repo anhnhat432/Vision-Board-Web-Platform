@@ -184,7 +184,7 @@ export function SpecificStep({
             }))
           }
           onBlur={() => setHasBlurredGoalStatement(true)}
-          className={`${textareaClass} min-h-[170px] rounded-[20px] border-app-line bg-app-bg px-4 py-4 text-[15px] leading-7 shadow-none transition-all focus:ring-2 focus:ring-app-accent/20 sm:min-h-[190px]`}
+          className={`${textareaClass} min-h-[170px] rounded-[var(--app-radius-card-lg)] border-app-line bg-app-bg px-4 py-4 text-[15px] leading-7 shadow-none transition-all focus:ring-2 focus:ring-app-accent/20 sm:min-h-[190px]`}
           aria-invalid={showInlineError}
           aria-describedby={specificDescribedBy}
         />
@@ -220,7 +220,7 @@ export function SpecificStep({
                 }));
                 setHasBlurredGoalStatement(true);
               }}
-              className="inline-flex min-h-11 max-w-full items-center justify-center rounded-[16px] border border-app-accent/20 bg-app-surface px-3.5 py-2.5 text-left text-xs font-bold leading-5 text-app-ink transition-all duration-150 hover:border-app-accent/35 hover:bg-app-accent-subtle focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-app-accent/35 sm:max-w-[320px]"
+              className="inline-flex min-h-11 max-w-full items-center justify-center rounded-card border border-app-accent/20 bg-app-surface px-3.5 py-2.5 text-left text-xs font-bold leading-5 text-app-ink transition-all duration-150 hover:border-app-accent/35 hover:bg-app-accent-subtle focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-app-accent/35 sm:max-w-[320px]"
             >
               <span className="line-clamp-2">{primarySuggestion}</span>
             </button>
@@ -267,7 +267,7 @@ export function SpecificStep({
 
           {showTips && (
             <div className="mt-3 grid gap-2.5 sm:grid-cols-2">
-              <div className="rounded-[16px] border border-app-accent/15 bg-app-accent-soft/30 p-3 flex items-start gap-2.5 text-xs leading-relaxed">
+              <div className="rounded-card border border-app-accent/15 bg-app-accent-soft/30 p-3 flex items-start gap-2.5 text-xs leading-relaxed">
                 <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-app-accent-soft text-app-accent mt-0.5">
                   <Lightbulb className="h-3.5 w-3.5" aria-hidden="true" />
                 </span>
@@ -278,7 +278,7 @@ export function SpecificStep({
                   </p>
                 </div>
               </div>
-              <div className="rounded-[16px] border border-rose-500/15 bg-rose-50/30 dark:bg-rose-950/10 p-3 flex items-start gap-2.5 text-xs leading-relaxed">
+              <div className="rounded-card border border-rose-500/15 bg-rose-50/30 dark:bg-rose-950/10 p-3 flex items-start gap-2.5 text-xs leading-relaxed">
                 <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-rose-500/15 text-rose-600 mt-0.5">
                   <X className="h-3.5 w-3.5" strokeWidth={3} aria-hidden="true" />
                 </span>

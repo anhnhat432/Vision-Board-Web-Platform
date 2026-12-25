@@ -1,5 +1,7 @@
 import { useEffect, useId, useRef, useState } from "react";
 import { useNavigate } from "react-router";
+import { MamArtwork } from "@/app/components/shared/MascotArtwork";
+import { Button } from "@/app/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/app/components/ui/dialog";
 import { Skeleton } from "@/app/components/ui/skeleton";
 import { ScreenGuide } from "@/app/components/ScreenGuide";
@@ -52,7 +54,7 @@ import { useAuthContext } from "@/lib/auth/AuthContext";
 import { useCelebration } from "@/app/components/celebration/useCelebration";
 import { claimCelebrationOnce, getCycleCelebrationStorageKey } from "@/lib/effects/celebrationTriggers";
 import { TwelveWeekCommandBar } from "./12WeekSystem/TwelveWeekCommandBar";
-import { TwelveWeekDashboardState, TwelveWeekGoalSwitcher } from "./12WeekSystem/components";
+import { TwelveWeekGoalSwitcher } from "./12WeekSystem/components";
 import { buildBackendSyncKey, getLatestCheckIn, getSyncBadgeClass, getSyncBadgeLabel } from "./12WeekSystem/helpers";
 // Import refactored subcomponents
 import { TwelveWeekSystemDialogs } from "./12WeekSystem/TwelveWeekSystemDialogs";
@@ -973,51 +975,42 @@ export function TwelveWeekSystem() {
 
   if (!activeGoal || !system) {
     return (
-      <TwelveWeekDashboardState
-        kind="empty"
-        eyebrow="Chưa có chu kỳ đang chạy"
-        title="Bạn chưa có hệ thống 12 tuần"
-        description="Tạo một chu kỳ 12 tuần để web trả lời rõ hôm nay nên làm gì, tuần này đang ở đâu và khi nào cần review."
-      >
-        <div className="mx-auto mt-8 grid max-w-3xl gap-3 text-left sm:grid-cols-3">
-          {[
-            "Chọn lĩnh vực ưu tiên từ Góc nhìn cuộc sống.",
-            "Viết mục tiêu SMART và kiểm tra tính thực tế.",
-            "Chốt việc giữ nhịp, chỉ số và ngày review tuần.",
-          ].map((item, index) => (
-            <div
-              key={item}
-              className="rounded-lg border border-app-line bg-app-bg px-4 py-3 text-sm leading-5 text-app-ink-soft"
-            >
-              <span className="mr-2 font-medium text-app-ink">0{index + 1}</span>
-              {item}
-            </div>
-          ))}
+      <div className="mx-auto flex w-full max-w-[1192px] flex-col gap-6 px-5 pb-12 pt-5 lg:gap-7 lg:px-12 lg:pb-16 lg:pt-8">
+        <h1 className="font-serif text-[29px] font-bold leading-[1.15] tracking-[-0.02em] text-app-ink lg:text-[38px]">
+          Kế hoạch 12 tuần
+        </h1>
+        <div className="flex flex-col items-start gap-5 rounded-[16px] border border-app-line bg-app-surface px-5 py-7 lg:p-12">
+          <span className="sm:hidden">
+            <MamArtwork width={72} title="Mầm" />
+          </span>
+          <span className="hidden sm:block">
+            <MamArtwork width={92} title="Mầm" />
+          </span>
+          <div>
+            <h2 className="font-serif text-[20px] font-bold leading-[1.3] text-app-ink lg:text-[22px]">
+              Bạn chưa có kế hoạch nào đang chạy
+            </h2>
+            <p className="mt-1.5 max-w-[480px] text-[16px] text-app-ink-muted">
+              Một kế hoạch cho bạn biết hôm nay làm gì, tuần này đang ở đâu và khi nào cần nhìn lại.
+            </p>
+          </div>
+          <div className="flex w-full flex-col gap-2.5 sm:w-auto sm:flex-row">
+            <Button size="lg" onClick={() => navigate("/life-insight")}>
+              Tạo kế hoạch
+            </Button>
+            <Button variant="outline" size="lg" onClick={() => navigate("/goals")}>
+              Dùng mục tiêu đã có
+            </Button>
+          </div>
         </div>
-        <div className="mt-6 flex flex-col justify-center gap-3 sm:flex-row">
-          <button
-            type="button"
-            className="inline-flex min-h-11 w-full items-center justify-center rounded-lg bg-app-accent px-5 py-2.5 text-sm font-medium text-white transition-colors duration-150 hover:bg-app-accent/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-app-accent/30 sm:w-auto"
-            onClick={() => navigate("/life-insight")}
-          >
-            Tạo mục tiêu 12 tuần
-          </button>
-          <button
-            type="button"
-            className="inline-flex min-h-11 w-full items-center justify-center rounded-lg border border-app-line bg-app-surface px-5 py-2.5 text-sm font-medium text-app-ink transition-colors duration-150 hover:bg-app-bg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-app-accent/30 sm:w-auto"
-            onClick={() => navigate("/goals")}
-          >
-            Mở mục tiêu đã có
-          </button>
-        </div>
-      </TwelveWeekDashboardState>
+      </div>
     );
   }
 
   return (
     <div
       data-testid="twelve-week-system-page"
-      className="mx-auto flex w-full max-w-[1180px] min-w-0 flex-col gap-4 px-4 pb-16 pt-4 sm:px-6 lg:px-8"
+      className="mx-auto flex w-full max-w-[1192px] min-w-0 flex-col gap-6 px-5 pb-12 pt-5 lg:gap-7 lg:px-12 lg:pb-16 lg:pt-8"
     >
       {/* 1. Subcomponent Dialogs Container */}
       <TwelveWeekSystemDialogs
@@ -1053,6 +1046,7 @@ export function TwelveWeekSystem() {
         system={system}
         activePlanCode={activePlanCode}
         currentWeek={currentWeek}
+        currentWeekRange={currentWeekRange}
         syncBadgeClassName={syncBadgeClass}
         syncBadgeLabel={syncBadgeLabel}
         reviewDueToday={reviewDueToday && activeTab !== "week"}
