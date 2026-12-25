@@ -21,7 +21,7 @@ describe("smart goal starters", () => {
   it("builds a short preview for the active step", () => {
     const starter = getSmartGoalStarter("Career");
 
-    expect(getSmartGoalStarterPreview("measurable", starter)).toContain("Số tuần review công việc hoàn thành");
+    expect(getSmartGoalStarterPreview("measurable", starter)).toContain("Số tuần đánh giá công việc hoàn thành");
     expect(getSmartGoalStarterPreview("timeBound", starter)).toContain("12 tuần");
   });
 });

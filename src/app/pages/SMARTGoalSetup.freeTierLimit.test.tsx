@@ -111,18 +111,18 @@ describe("SMARTGoalSetup free tier limit", () => {
     renderSmartSetup();
     const user = userEvent.setup();
 
-    await screen.findByText("Bạn muốn đạt được điều gì?");
+    await screen.findByText("Sau 12 tuần, bạn muốn có gì trong tay?");
 
-    const specificAction = await findMobileActionButton(/Lưu mục tiêu cụ thể/i);
+    const specificAction = await findMobileActionButton(/Tiếp: chọn con số/i);
     await user.click(specificAction);
 
-    const measurableAction = await findMobileActionButton(/Xác nhận chỉ số đo/i);
+    const measurableAction = await findMobileActionButton(/Tiếp: thời gian/i);
     await user.click(measurableAction);
 
-    const achievableAction = await findMobileActionButton(/Thiết lập thời gian cam kết/i);
+    const achievableAction = await findMobileActionButton(/Tiếp: lý do/i);
     await user.click(achievableAction);
 
-    const relevantAction = await findMobileActionButton(/Xác nhận động lực này/i);
+    const relevantAction = await findMobileActionButton(/Tiếp: thời hạn/i);
     await user.click(relevantAction);
 
     const finalAction = await findMobileActionButton(/Tạo kế hoạch nhanh/i);

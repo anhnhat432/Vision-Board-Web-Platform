@@ -61,9 +61,9 @@ describe("SMARTGoalSetup aspirational vision banner", () => {
     renderSmartSetup();
 
     expect(
-      await screen.findByText("Bạn đang đặt mục tiêu 12 tuần. Hãy nghĩ thêm về tầm nhìn 3 năm trước."),
+      await screen.findByText("Muốn neo mục tiêu vào bức tranh 3 năm của bạn?"),
     ).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Bỏ qua" })).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "Điền 2 phút →" })).toHaveAttribute("href", "/vision");
+    expect(screen.getByRole("link", { name: "Mở tầm nhìn" })).toHaveAttribute("href", "/vision");
   });
 });

@@ -305,7 +305,6 @@ const WARM_AS_STATUS_ALLOWLIST: readonly string[] = [
   // ── Billing / order / settings: trạng thái giao dịch & cảnh báo ──
   "src/app/pages/BillingCheckoutQR.tsx",
   "src/app/pages/BillingConfirm.tsx",
-  "src/app/pages/BillingFAQPage.tsx",
   "src/app/pages/OrderStatusPage.tsx",
   "src/app/pages/SettingsPage.tsx",
   "src/app/pages/VisionBoardEditor.tsx",

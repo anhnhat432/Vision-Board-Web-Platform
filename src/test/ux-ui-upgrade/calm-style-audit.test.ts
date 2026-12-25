@@ -42,7 +42,6 @@ const KNOWN_PREEXISTING_ALLOWLIST: readonly string[] = [
   // --- Progress-bar / transition dài trong hero, preview, card (marketing/animation) ---
   "src/app/components/twelve-week/ZenJourneyMap.tsx :: motion-duration :: duration-500",
   "src/app/components/ui/input-otp.tsx :: motion-duration :: duration-1000",
-  "src/app/pages/FeasibilityCheck/components/ResultStep.tsx :: motion-duration :: duration-500",
   "src/app/pages/GoalTracker/components/GoalCard.tsx :: motion-duration :: duration-500",
   "src/app/pages/LifeInsight/components/FocusLantern.tsx :: motion-duration :: duration-500",
   "src/app/pages/Onboarding/components/ZenBreathingGate.tsx :: motion-duration :: duration-1000",
@@ -54,7 +53,6 @@ const KNOWN_PREEXISTING_ALLOWLIST: readonly string[] = [
   "src/features/dashboard/v2/DreamToPlanPreview.tsx :: motion-duration :: duration-500",
   "src/features/dashboard/v2/HeroMockupAnimated.tsx :: motion-duration :: duration-1000",
   "src/features/dashboard/v2/HeroMockupAnimated.tsx :: motion-duration :: duration-500",
-  "src/features/plan12week/pages/12WeekSetup/components/ScheduleStepLab.tsx :: motion-duration :: duration-400",
   // --- Hiệu ứng 3D pre-existing (flip card / coin / balance scale — ngoài phạm vi task) ---
   "src/app/pages/Achievements/components/Stoic3DCoin.tsx :: transform-3d :: perspective",
   "src/app/pages/Achievements/components/Stoic3DCoin.tsx :: transform-3d :: preserve-3d",

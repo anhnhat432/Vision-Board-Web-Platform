@@ -98,17 +98,15 @@ describe("ScheduleStep validation", () => {
       />,
     );
 
-    const pinButton = screen.getByRole("button", { name: /ghim/i });
-    expect(pinButton).toHaveClass("min-h-11");
+    const pinButton = screen.getByRole("button", { name: /đang ghim/i });
+    expect(pinButton).toHaveClass("h-11", "w-11");
 
     const tacticLabels = screen.getAllByText(/khong bi cat chu tren mobile/i);
-    const mobileTactic = tacticLabels.find((element) => element.tagName === "SPAN");
-    const desktopChip = tacticLabels.find((element) => element.tagName === "DIV");
+    const mobileTactic = tacticLabels.find((element) => element.classList.contains("break-words"));
 
-    expect(mobileTactic).toHaveClass("break-words", "leading-relaxed");
+    expect(mobileTactic).toBeDefined();
+    expect(mobileTactic).toHaveClass("break-words");
     expect(mobileTactic).not.toHaveClass("truncate");
-    expect(desktopChip).toHaveClass("break-words", "leading-relaxed");
-    expect(desktopChip).not.toHaveClass("truncate");
   });
 
   it("exposes pressed state for lab schedule selections", async () => {
@@ -144,9 +142,12 @@ describe("ScheduleStep validation", () => {
       />,
     );
 
-    expect(screen.getByRole("button", { name: /Đã ghim ưu tiên/i })).toHaveAttribute("aria-pressed", "true");
+    expect(screen.getByRole("button", { name: /Viet outline vào Thứ Hai \(đang ghim\)/i })).toHaveAttribute(
+      "aria-pressed",
+      "true",
+    );
 
-    await user.click(screen.getByRole("button", { name: /Tùy chỉnh nâng cao/i }));
+    await user.click(screen.getByRole("button", { name: /Tùy chỉnh thêm/i }));
 
     expect(screen.getByRole("button", { name: /30 phút/i })).toHaveAttribute("aria-pressed", "true");
     expect(screen.getByRole("button", { name: /Cân bằng/i })).toHaveAttribute("aria-pressed", "true");

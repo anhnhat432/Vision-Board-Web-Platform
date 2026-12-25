@@ -138,7 +138,7 @@ export function CompletionBridge({
                   >
                     <Sparkles className="h-8 w-8" aria-hidden="true" />
                   </motion.div>
-                  <div className="absolute -right-2 -top-2 flex h-8 w-8 items-center justify-center rounded-full bg-app-accent text-white shadow-sm">
+                  <div className="absolute -right-2 -top-2 flex h-8 w-8 items-center justify-center rounded-full bg-app-accent text-[var(--app-ink-on-accent)] shadow-sm">
                     <Target className="h-4 w-4" aria-hidden="true" />
                   </div>
                 </div>
@@ -251,7 +251,7 @@ export function CompletionBridge({
                   <button
                     type="button"
                     onClick={onContinue}
-                    className="inline-flex min-h-12 flex-1 items-center justify-center gap-2 rounded-control bg-app-accent px-5 py-2.5 text-sm font-bold text-white shadow-[0_4px_14px_rgba(12,94,58,0.3)] transition-all duration-200 hover:shadow-[0_8px_24px_rgba(12,94,58,0.35)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-app-accent/40"
+                    className="inline-flex min-h-12 flex-1 items-center justify-center gap-2 rounded-control bg-app-accent px-5 py-2.5 text-sm font-bold text-[var(--app-ink-on-accent)] transition-colors hover:bg-app-accent-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-app-accent/40"
                   >
                     Tiếp tục tạo kế hoạch 12 tuần
                     <ArrowRight className="h-4 w-4" aria-hidden="true" />

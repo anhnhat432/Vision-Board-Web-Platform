@@ -57,6 +57,7 @@ import { GracePeriodBanner } from "../billing/GracePeriodBanner";
 import { AppPublicFooter } from "../layout/AppPublicFooter";
 import { startScreenGuide, ScreenGuideContext } from "../ScreenGuide";
 import { HeaderAssistantButton } from "@/app/features/assistant/HeaderAssistantButton";
+import { GuidedGuideContext } from "../shared/GuidedFlowShell";
 import { BrandLogo } from "../shared/MascotArtwork";
 import { OfflineBanner } from "../states/OfflineBanner";
 import { Button } from "../ui/button";
@@ -239,6 +240,7 @@ export function RootLayout() {
   useCommandPaletteHotkey(setCommandPaletteOpen);
   const [guideUserData, setGuideUserData] = useState(() => getUserData());
   const [isGuideOpen, setIsGuideOpen] = useState(false);
+  const [hasGuidedHeaderSlot, setHasGuidedHeaderSlot] = useState(false);
   const welcomeGuideOpenedThisSessionRef = useRef(false);
   const [isSigningOut, setIsSigningOut] = useState(false);
   const [localDataMigrationCandidate, setLocalDataMigrationCandidate] = useState<LocalDataMigrationCandidate | null>(
@@ -886,6 +888,13 @@ export function RootLayout() {
       <AutoCloudSyncProvider>
         <AssistantPageContextProvider>
           <ScreenGuideContext.Provider value={true}>
+          <GuidedGuideContext.Provider
+            value={{
+              openGuide: handleOpenGuide,
+              hasUnseen: hasUnseenContextualGuide,
+              registerGuideSlot: setHasGuidedHeaderSlot,
+            }}
+          >
           <div className="app-shell min-h-screen bg-app-bg">
             <OfflineBanner />
             <a href="#main-content" className="skip-to-content">
@@ -903,6 +912,7 @@ export function RootLayout() {
               </div>
             ) : null}
             <main id="main-content" className="relative" aria-label="Nội dung trang">
+              {hasGuidedHeaderSlot ? null : (
               <div className="pointer-events-none sticky top-3 z-40 mx-auto flex w-full max-w-6xl justify-end px-3 pt-3 sm:px-6">
                 <Tooltip>
                   <TooltipTrigger asChild>
@@ -929,6 +939,7 @@ export function RootLayout() {
                   </TooltipContent>
                 </Tooltip>
               </div>
+              )}
               {pageTransitionContent}
               {localDataMigrationPrompt}
 
@@ -940,6 +951,7 @@ export function RootLayout() {
               </Suspense>
             ) : null}
           </div>
+          </GuidedGuideContext.Provider>
           </ScreenGuideContext.Provider>
         </AssistantPageContextProvider>
       </AutoCloudSyncProvider>

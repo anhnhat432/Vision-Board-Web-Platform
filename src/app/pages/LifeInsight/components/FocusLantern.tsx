@@ -92,7 +92,7 @@ const getLanternColorConfig = (areaName: string): FocusLanternColor => {
       };
     default:
       return {
-        accentBg: "bg-app-accent text-white",
+        accentBg: "bg-app-accent text-[var(--app-ink-on-accent)]",
         glowBg: "bg-app-accent/20",
         activeBg: "bg-app-accent",
         activeRing: "ring-app-accent/30",

@@ -5,7 +5,7 @@ import { renderAppRoute, resetTestStorage, updateUserData } from "../../test/app
 import { APP_STORAGE_KEYS, LIFE_AREAS } from "../utils/storage";
 
 async function findLifeInsightPrimaryCta() {
-  const buttons = await screen.findAllByRole("button", { name: /Tiếp → Viết mục tiêu/i });
+  const buttons = await screen.findAllByRole("button", { name: /Viết mục tiêu/i });
   const [primaryCta] = buttons;
   if (!primaryCta) {
     throw new Error("Missing LifeInsight primary CTA");

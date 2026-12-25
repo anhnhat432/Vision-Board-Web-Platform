@@ -32,7 +32,7 @@ const SMART_GOAL_STARTERS_BY_AREA: Record<string, SmartGoalStarter> = {
   Career: {
     specificGoalStatement:
       "Hoàn thành một dự án nổi bật trong 12 tuần để có bằng chứng rõ ràng khi trao đổi về bước tiến nghề nghiệp.",
-    metricName: "Số tuần review công việc hoàn thành",
+    metricName: "Số tuần đánh giá công việc hoàn thành",
     baselineValue: "0",
     targetValue: "12",
     weeklyHours: "4",
@@ -51,7 +51,7 @@ const SMART_GOAL_STARTERS_BY_AREA: Record<string, SmartGoalStarter> = {
     targetValue: "3000000",
     weeklyHours: "2",
     requiredSkills: "Theo dõi chi tiêu\nChốt ngân sách tuần\nRa quyết định mua sắm chậm lại",
-    supportResources: "Bảng theo dõi chi tiêu\nTài khoản tiết kiệm riêng\nLịch review tài chính cuối tuần",
+    supportResources: "Bảng theo dõi chi tiêu\nTài khoản tiết kiệm riêng\nLịch kiểm tra tài chính cuối tuần",
     motivationReason:
       "Tôi muốn mục tiêu này vì tài chính ổn hơn sẽ giúp tôi bớt căng thẳng, chủ động hơn và không bị động trước các khoản phát sinh.",
     lifeDimensionAlignment: "Tài chính",
@@ -121,7 +121,7 @@ const SMART_GOAL_STARTERS_BY_AREA: Record<string, SmartGoalStarter> = {
     targetValue: "12",
     weeklyHours: "3",
     requiredSkills: "Tự quan sát\nGhi chép ngắn\nGiữ cam kết nhỏ",
-    supportResources: "Sổ ghi chép\nKhung giờ tĩnh\nMột câu hỏi review mỗi tuần",
+    supportResources: "Sổ ghi chép\nKhung giờ tĩnh\nMột câu hỏi nhìn lại mỗi tuần",
     motivationReason:
       "Tôi muốn mục tiêu này vì phát triển bản thân chỉ có tác dụng khi được duy trì đều và có điểm nhìn lại rõ ràng.",
     lifeDimensionAlignment: "Phát triển bản thân",

@@ -183,14 +183,14 @@ describe("core funnel guards", () => {
   it("treats the default zero-score wheel as missing Life Balance data", async () => {
     renderCoreFunnel("/life-insight");
 
-    expect(await screen.findByRole("heading", { name: "Hoàn thành bước cân bằng trước" })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Bắt đầu cân bằng" })).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { name: "Chấm điểm 8 mảng trước đã" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Bắt đầu chấm điểm" })).toBeInTheDocument();
   });
 
   it("blocks direct SMART Goal access when Life Balance has not been completed", async () => {
     renderCoreFunnel("/smart-goal-setup");
 
-    expect(await screen.findByRole("heading", { name: "Hoàn thành bước cân bằng trước" })).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { name: "Bắt đầu từ bức tranh hiện tại" })).toBeInTheDocument();
     expect(screen.queryByLabelText("Câu trả lời của bạn")).not.toBeInTheDocument();
   });
 
@@ -200,7 +200,7 @@ describe("core funnel guards", () => {
     const { router } = renderCoreFunnel("/smart-goal-setup");
 
     expect(await screen.findByRole("heading", { name: "Chọn trọng tâm trước" })).toBeInTheDocument();
-    await user.click(screen.getByRole("button", { name: "Mở bước chọn trọng tâm" }));
+    await user.click(screen.getByRole("button", { name: "Chọn trọng tâm" }));
 
     expect(router.state.location.pathname).toBe("/life-insight");
   });
@@ -210,8 +210,8 @@ describe("core funnel guards", () => {
 
     renderCoreFunnel("/feasibility");
 
-    expect(await screen.findByRole("heading", { name: "Hoàn thành bước cân bằng trước" })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Bắt đầu cân bằng" })).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { name: "Cần một mục tiêu để kiểm tra" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Bắt đầu chấm điểm" })).toBeInTheDocument();
   });
 
   it("loads 12-week setup with quick default feasibility when feasibility is missing", async () => {
@@ -250,11 +250,11 @@ describe("core funnel guards", () => {
     seedReadyFeasibilityFlow();
     const { router } = renderCoreFunnel("/feasibility");
 
-    expect(await screen.findByText(/Mặc định 3 câu cốt lõi/i)).toBeInTheDocument();
+    expect(await screen.findByText(/Muốn kết quả sát hơn/i)).toBeInTheDocument();
     expect(screen.getByRole("button", { name: /Mở nâng cao/i })).toHaveAttribute("aria-expanded", "false");
     expect(screen.getByRole("button", { name: /Mở nâng cao/i })).toHaveClass("min-h-11", "leading-tight");
-    expect(screen.getByRole("link", { name: /Sửa mục tiêu/i })).toHaveClass("min-h-11", "leading-tight");
-    expect(screen.getByText(/^3\s+câu cốt lõi$/i)).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: /^Sửa$/i })).toBeInTheDocument();
+    expect(screen.getByText(/Câu 1 trên 3/i)).toBeInTheDocument();
 
     await screen.findByRole("heading", { name: /Mỗi tuần bạn có mấy giờ/i });
     clickWithoutPointer(screen.getByLabelText(/Từ 3-5 giờ/i));
@@ -268,8 +268,8 @@ describe("core funnel guards", () => {
     clickWithoutPointer(screen.getByRole("radio", { name: /Tự tin \(nếu tuần đầu vừa sức\)/i }));
     clickWithoutPointer(await findFeasibilityMobileActionButton(/Xem phân tích/i));
 
-    expect(await screen.findByText(/Kết quả đánh giá khả thi/i)).toBeInTheDocument();
-    clickWithoutPointer(screen.getByRole("button", { name: /Bắt đầu lập Kế hoạch 12 tuần/i }));
+    expect(await screen.findByRole("heading", { level: 1, name: /Mục tiêu rất khả thi|Làm được|Nên thu gọn/i })).toBeInTheDocument();
+    clickWithoutPointer(screen.getByRole("button", { name: /^Lập kế hoạch$/i }));
 
     expect(router.state.location.pathname).toBe("/12-week-setup");
     const savedResult = JSON.parse(localStorage.getItem(APP_STORAGE_KEYS.pendingFeasibilityResult) ?? "{}");

@@ -176,7 +176,7 @@ export function TimeBoundStep({
                 className={cn(
                   "inline-flex min-h-9 items-center justify-center text-xs px-3 py-1.5 rounded-full border transition-all duration-150 active:scale-[0.97] font-medium shadow-sm cursor-pointer focus-visible:ring-2 focus-visible:ring-app-accent focus-visible:outline-none",
                   parsedTargetWeeks === Number(weeks)
-                    ? "bg-app-accent text-white border-app-accent shadow-app-md shadow-app-accent/20"
+                    ? "bg-app-accent text-[var(--app-ink-on-accent)] border-app-accent"
                     : "bg-app-accent-soft/30 hover:bg-app-accent-soft/60 text-app-accent border-app-accent/10"
                 )}
               >
@@ -247,7 +247,7 @@ export function TimeBoundStep({
                   className={cn(
                     "inline-flex min-h-9 items-center justify-center text-xs px-3 py-1.5 rounded-full border transition-all duration-150 active:scale-[0.97] font-medium shadow-sm cursor-pointer focus-visible:ring-2 focus-visible:ring-app-accent focus-visible:outline-none",
                     isSelected
-                      ? "bg-app-accent text-white border-app-accent shadow-app-md shadow-app-accent/20"
+                      ? "bg-app-accent text-[var(--app-ink-on-accent)] border-app-accent"
                       : "bg-app-accent-soft/30 hover:bg-app-accent-soft/60 text-app-accent border-app-accent/10"
                   )}
                 >

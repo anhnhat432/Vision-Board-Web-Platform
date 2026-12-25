@@ -39,7 +39,7 @@ describe("SMARTGoalSetup handoff", () => {
     );
 
     // Wait for the Specific step to be ready.
-    await screen.findByRole("heading", { name: /Bạn muốn đạt được điều gì/i });
+    await screen.findByRole("heading", { name: /Sau 12 tuần, bạn muốn có gì trong tay/i });
 
     // Type a goal statement into the Specific step textarea
     const goalInput = await screen.findByRole("textbox");
@@ -68,10 +68,10 @@ describe("SMARTGoalSetup handoff", () => {
     );
 
     const handoffCard = await screen.findByTestId("smart-goal-handoff-card");
-    expect(handoffCard).toHaveTextContent("Lĩnh vực: Sức khỏe");
+    expect(handoffCard).toHaveTextContent("Mảng: Sức khỏe");
     expect(handoffCard).toHaveTextContent("Số buổi vận động mỗi tuần");
     expect(handoffCard).toHaveTextContent("12 tuần");
-    expect(await screen.findByRole("heading", { name: /Bạn muốn đạt được điều gì/i })).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { name: /Sau 12 tuần, bạn muốn có gì trong tay/i })).toBeInTheDocument();
     expect(screen.queryByText(/Bu\?c/)).not.toBeInTheDocument();
   });
 });

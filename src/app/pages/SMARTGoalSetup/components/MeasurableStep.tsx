@@ -306,7 +306,7 @@ export function MeasurableStep({
                 className={cn(
                   "inline-flex min-h-8 items-center justify-center text-[11px] px-2.5 py-1 rounded-full border transition-all duration-150 active:scale-[0.97] font-medium cursor-pointer focus-visible:ring-2 focus-visible:ring-app-accent focus-visible:outline-none",
                   metricUnitInput === unitItem
-                    ? "bg-app-accent text-white border-app-accent"
+                    ? "bg-app-accent text-[var(--app-ink-on-accent)] border-app-accent"
                     : "bg-app-accent-soft/30 hover:bg-app-accent-soft/60 text-app-accent border-app-accent/15",
                 )}
               >

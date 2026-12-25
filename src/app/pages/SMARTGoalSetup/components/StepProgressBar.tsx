@@ -78,7 +78,7 @@ export function StepProgressBar({ steps, stepIndex, onJump }: StepProgressBarPro
                     isActive
                       ? "border-app-accent bg-app-surface text-app-accent ring-4 ring-app-accent/10"
                       : isDone
-                        ? "border-app-accent bg-app-accent text-white"
+                        ? "border-app-accent bg-app-accent text-[var(--app-ink-on-accent)]"
                         : "border-app-line bg-app-surface text-app-ink-muted"
                   )}
                   animate={

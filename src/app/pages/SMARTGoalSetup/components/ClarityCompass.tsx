@@ -94,7 +94,7 @@ export function ClarityCompass({
               <span
                 className={cn(
                   "flex h-5 w-5 shrink-0 items-center justify-center rounded-full border",
-                  item.done ? "border-app-accent bg-app-accent text-white" : "border-app-line bg-app-surface text-transparent",
+                  item.done ? "border-app-accent bg-app-accent text-[var(--app-ink-on-accent)]" : "border-app-line bg-app-surface text-transparent",
                 )}
               >
                 {item.done ? <Check className="h-3 w-3" aria-hidden="true" /> : null}

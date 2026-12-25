@@ -80,14 +80,14 @@ export function AppErrorBoundary() {
 
   return (
     <div className="flex min-h-screen flex-col bg-app-bg">
-      {/* Top public bar (matches mockup 10) */}
-      <header className="flex h-16 items-center justify-between border-b border-app-line bg-app-surface px-5 lg:h-[76px] lg:px-12">
+      {/* Top public bar */}
+      <header className="flex h-16 items-center justify-between gap-2 border-b border-app-line bg-app-surface px-4 sm:px-5 lg:h-[76px] lg:px-12">
         <Link
           to="/"
           aria-label="Về trang chủ Dear Our Future"
-          className="inline-flex items-center rounded-[10px] py-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-app-accent/40"
+          className="inline-flex shrink-0 items-center rounded-[10px] py-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-app-accent/40"
         >
-          <BrandLogo />
+          <BrandLogo compact />
         </Link>
 
         <nav className="hidden items-center gap-7 text-[15px] font-semibold text-app-ink-soft lg:flex" aria-label="Điều hướng nhanh">
@@ -102,16 +102,16 @@ export function AppErrorBoundary() {
           </Link>
         </nav>
 
-        <div className="flex items-center gap-2">
+        <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
           <Link
             to="/login"
-            className="inline-flex h-10 items-center justify-center rounded-[var(--app-radius-control)] border border-app-line bg-app-surface px-3.5 text-[14px] font-semibold text-app-accent transition-colors hover:bg-app-bg-subtle focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-app-accent/40"
+            className="inline-flex h-10 shrink-0 items-center justify-center whitespace-nowrap rounded-[var(--app-radius-control)] border border-app-line bg-app-surface px-2.5 text-[13px] font-semibold text-app-accent transition-colors hover:bg-app-bg-subtle focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-app-accent/40 sm:px-3.5 sm:text-[14px]"
           >
             Đăng nhập
           </Link>
           <Link
             to="/login?mode=signup"
-            className="inline-flex h-10 items-center justify-center rounded-[var(--app-radius-control)] bg-app-accent px-4 text-[14px] font-semibold text-[var(--app-ink-on-accent)] transition-colors hover:bg-app-accent-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-app-accent/40"
+            className="inline-flex h-10 shrink-0 items-center justify-center whitespace-nowrap rounded-[var(--app-radius-control)] bg-app-accent px-3 text-[13px] font-semibold text-[var(--app-ink-on-accent)] transition-colors hover:bg-app-accent-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-app-accent/40 sm:px-4 sm:text-[14px]"
           >
             Bắt đầu
           </Link>

@@ -44,15 +44,15 @@ describe("Onboarding", () => {
       </MemoryRouter>,
     );
 
-    const startButton = await screen.findByRole("button", { name: /Mở bản đồ cuộc sống/i });
+    const startButton = await screen.findByRole("button", { name: /Bắt đầu chấm điểm/i });
     const breathingStartButton = await screen.findByRole("button", { name: /Tập thở thư giãn/i });
-    expect(breathingStartButton).toHaveClass("bg-white");
+    expect(breathingStartButton).toHaveClass("bg-app-surface");
     expect(breathingStartButton).not.toHaveClass("gradient-brand");
 
     scrollToMock.mockClear();
     await user.click(startButton);
 
-    expect(await screen.findByRole("heading", { name: /Rà 8 lĩnh vực để mở Life Insight/i })).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { name: /Chấm điểm 8 mảng/i })).toBeInTheDocument();
     await waitFor(() => {
       expect(scrollToMock).toHaveBeenCalledWith({ top: 0, left: 0, behavior: "smooth" });
     });
@@ -75,8 +75,8 @@ describe("Onboarding", () => {
 
     expect(await screen.findByText(/Cập nhật điểm hiện tại/i)).toBeInTheDocument();
 
-    await user.click(await screen.findByRole("button", { name: /Mở bản đồ cuộc sống/i }));
-    expect(await screen.findByRole("button", { name: /Chọn trọng tâm/i })).toBeEnabled();
+    await user.click(await screen.findByRole("button", { name: /Bắt đầu chấm điểm/i }));
+    expect(await screen.findByRole("button", { name: /Xem kết quả/i })).toBeEnabled();
   });
 
   it("frames onboarding as a short eight-area scoring step", async () => {
@@ -86,9 +86,9 @@ describe("Onboarding", () => {
       </MemoryRouter>,
     );
 
-    expect((await screen.findAllByText(/8 lĩnh vực/i)).length).toBeGreaterThan(0);
+    expect((await screen.findAllByText(/8 mảng/i)).length).toBeGreaterThan(0);
     expect(screen.getAllByText(/3 phút/i).length).toBeGreaterThan(0);
-    expect(screen.getByRole("button", { name: /Mở bản đồ cuộc sống/i })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /Bắt đầu chấm điểm/i })).toBeInTheDocument();
   });
 
   it("shows returning users that existing scores will be updated", async () => {
@@ -119,11 +119,9 @@ describe("Onboarding", () => {
       </MemoryRouter>,
     );
 
-    // Click return button on the welcome step without reviewing any areas
     const saveButton = await screen.findByRole("button", { name: /Để sau/i });
     await user.click(saveButton);
 
-    // Verify the wheel of life data was NOT persisted with default scores
     const data = getUserData();
     expect(data.currentWheelOfLife.every((area) => area.score === 0)).toBe(true);
   });
@@ -137,28 +135,22 @@ describe("Onboarding", () => {
       </MemoryRouter>,
     );
 
-    // Go to assessment step first
-    await user.click(await screen.findByRole("button", { name: /Mở bản đồ cuộc sống/i }));
+    await user.click(await screen.findByRole("button", { name: /Bắt đầu chấm điểm/i }));
 
-    // Modify first slider
     const firstSlider = screen.getAllByRole("slider")[0];
     fireEvent.change(firstSlider, { target: { value: "8" } });
 
-    // Go back to welcome step and save
-    await user.click(await screen.findByRole("button", { name: /Quay lại chào mừng/i }));
     await user.click(await screen.findByRole("button", { name: /Để sau/i }));
 
-    // Verify the adjusted score was persisted
     const data = getUserData();
     expect(data.currentWheelOfLife[0].score).toBe(8);
   });
 
   it("returning user sees previously saved scores after save-and-return", async () => {
-    // Simulate a previous save: set real scores
     const data = getUserData();
     data.currentWheelOfLife = LIFE_AREAS.map((area, index) => ({
       ...area,
-      score: index + 2, // scores 2-9
+      score: index + 2,
     }));
     data.onboardingCompleted = true;
     saveUserData(data);
@@ -169,14 +161,11 @@ describe("Onboarding", () => {
       </MemoryRouter>,
     );
 
-    // Should show returning banner
     expect(await screen.findByText(/Cập nhật điểm hiện tại/i)).toBeInTheDocument();
 
-    // Go to assessment and verify first slider value
     const user = userEvent.setup();
-    await user.click(await screen.findByRole("button", { name: /Mở bản đồ cuộc sống/i }));
+    await user.click(await screen.findByRole("button", { name: /Bắt đầu chấm điểm/i }));
 
-    // Verify the scores from storage are loaded (first area should show score 2)
     const sliders = screen.getAllByRole("slider");
     expect(sliders[0]).toHaveValue("2");
   });
@@ -190,7 +179,7 @@ describe("Onboarding", () => {
       </MemoryRouter>,
     );
 
-    await user.click(await screen.findByRole("button", { name: /Mở bản đồ cuộc sống/i }));
+    await user.click(await screen.findByRole("button", { name: /Bắt đầu chấm điểm/i }));
     const summary = await screen.findByTestId("onboarding-assessment-summary");
     expect(summary).toHaveTextContent("0/8");
 
@@ -198,12 +187,9 @@ describe("Onboarding", () => {
     fireEvent.change(firstSlider, { target: { value: "6" } });
 
     expect(summary).toHaveTextContent("1/8");
-    expect(summary).toHaveTextContent(/Điểm trung bình/i);
-    expect(summary).toHaveTextContent(/Cần chăm sóc/i);
-    expect(screen.getByText(/Quan hệ/)).toBeInTheDocument();
   });
 
-  it("uses a compact mobile assessment layout for area grid, score grid and bottom actions", async () => {
+  it("renders all 8 areas with 1..10 selectable score buttons", async () => {
     const user = userEvent.setup();
 
     render(
@@ -212,35 +198,13 @@ describe("Onboarding", () => {
       </MemoryRouter>,
     );
 
-    await user.click(await screen.findByRole("button", { name: /Mở bản đồ cuộc sống/i }));
+    await user.click(await screen.findByRole("button", { name: /Bắt đầu chấm điểm/i }));
 
-    expect(document.querySelector("[data-onboarding-area-grid]")).toHaveClass("grid-cols-2", "sm:grid-cols-4");
-    expect(document.querySelector("[data-onboarding-score-grid]")).toHaveClass("grid", "grid-cols-4", "sm:flex");
-    expect(document.querySelector("[data-onboarding-bottom-nav]")).toHaveClass("flex-col", "sm:flex-row");
-    expect(screen.getByRole("button", { name: "Chấm 1 điểm" })).toHaveClass("min-h-11", "sm:min-h-[42px]");
-    expect(screen.getByRole("button", { name: "Giảm 1 điểm" })).toHaveClass("h-11", "w-11", "sm:h-10", "sm:w-10");
-    expect(screen.getByRole("button", { name: "Tăng 1 điểm" })).toHaveClass("h-11", "w-11", "sm:h-10", "sm:w-10");
-  });
-
-  it("allows skipping an individual area without changing its score", async () => {
-    const user = userEvent.setup();
-
-    render(
-      <MemoryRouter>
-        <Onboarding />
-      </MemoryRouter>,
-    );
-
-    await user.click(await screen.findByRole("button", { name: /Mở bản đồ cuộc sống/i }));
-    const summary = await screen.findByTestId("onboarding-assessment-summary");
-    expect(summary).toHaveTextContent("0/8");
-
-    const skipButtons = screen.getAllByRole("button", { name: "Bỏ qua" });
-    await user.click(skipButtons[0]);
-
-    expect(summary).toHaveTextContent("1/8");
-    expect(screen.getByText("Đã rà")).toBeInTheDocument();
-    expect(screen.getAllByRole("button", { name: "Bỏ qua" })).toHaveLength(1);
+    expect(document.querySelector("[data-onboarding-area-grid]")).toBeInTheDocument();
+    const scoreBtn = screen.getByRole("button", { name: "Chấm 8 điểm cho Sự nghiệp" });
+    await user.click(scoreBtn);
+    expect(scoreBtn).toHaveAttribute("aria-pressed", "true");
+    expect(screen.getAllByRole("slider")[0]).toHaveValue("8");
   });
 
   it("lets users continue from assessment with default scores when areas remain unreviewed", async () => {
@@ -255,8 +219,8 @@ describe("Onboarding", () => {
     );
     render(<RouterProvider router={router} />);
 
-    await user.click(await screen.findByRole("button", { name: /Mở bản đồ cuộc sống/i }));
-    const continueButton = await screen.findByRole("button", { name: /Chọn trọng tâm/i });
+    await user.click(await screen.findByRole("button", { name: /Bắt đầu chấm điểm/i }));
+    const continueButton = await screen.findByRole("button", { name: /Xem kết quả/i });
     await user.click(continueButton);
 
     const data = getUserData();

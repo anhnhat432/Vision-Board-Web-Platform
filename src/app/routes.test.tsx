@@ -231,7 +231,7 @@ describe("app routes", () => {
     expect(
       await screen.findByRole("heading", {
         level: 1,
-        name: /Trung tâm trợ giúp/i,
+        name: /Trợ giúp/i,
       }),
     ).toBeInTheDocument();
     expectNoDemoOnlyCopy();
@@ -269,10 +269,10 @@ describe("app routes", () => {
     await route.waitForIdle();
 
     expect(
-      await screen.findByRole("heading", { name: /Câu hỏi thường gặp/i }),
+      await screen.findByRole("heading", { name: /Hỏi đáp thanh toán/i }),
     ).toBeInTheDocument();
     expect(
-      screen.getByText("Làm sao tôi biết đã thanh toán thành công?"),
+      screen.getByText("Làm sao biết đã thanh toán thành công?"),
     ).toBeInTheDocument();
     expect(
       screen.getByText(/Bạn nhận biên nhận qua email/),
@@ -478,7 +478,7 @@ describe("app routes", () => {
     expect(
       await screen.findByRole("heading", {
         level: 1,
-        name: /Tầm nhìn 3 năm của bạn/i,
+        name: /Tầm nhìn 3 năm/i,
       }),
     ).toBeInTheDocument();
     expectNoDemoOnlyCopy();

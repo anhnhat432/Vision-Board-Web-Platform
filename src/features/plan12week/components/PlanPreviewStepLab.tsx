@@ -1,6 +1,7 @@
-import { CalendarDays, CheckCircle2, ChevronDown, Flag, Sparkles, Target } from "lucide-react";
+import { ChevronDown, RefreshCw } from "lucide-react";
 import { useMemo, useState } from "react";
-import { formatDateInputValue } from "@/app/utils/storage-date-utils";
+import { TwelveWeekPath } from "@/app/components/shared/TwelveWeekVisuals";
+import { formatDateInputValue, formatDisplayDate } from "@/app/utils/storage-date-utils";
 import { getArchetypeForIntent, getUserIntentId, hasActionableArchetypeHint } from "@/app/utils/user-intent";
 import { buildLeadIndicatorSchedules } from "@/features/plan12week/pages/12WeekSetup/helpers";
 import type { PendingFeasibilityResult, TwelveWeekSetupDraft } from "@/features/plan12week/pages/12WeekSetup/types";
@@ -9,12 +10,38 @@ import { isLowFeasibility } from "../logic/generatePlan";
 import { getArchetypeFirstAction, getArchetypePlanFullDefaults } from "../logic/planArchetypeDefaults";
 import { PlanPreviewLab } from "./PlanPreviewLab";
 
+const REVIEW_DAY_LABELS: Record<string, string> = {
+  Monday: "Thứ Hai",
+  Tuesday: "Thứ Ba",
+  Wednesday: "Thứ Tư",
+  Thursday: "Thứ Năm",
+  Friday: "Thứ Sáu",
+  Saturday: "Thứ Bảy",
+  Sunday: "Chủ nhật",
+};
+
+const DAY_NAMES = ["Thứ Hai", "Thứ Ba", "Thứ Tư", "Thứ Năm", "Thứ Sáu", "Thứ Bảy", "Chủ nhật"];
+
+function formatScheduleSummary(days: number[]): string {
+  if (days.length === 0) return "Linh hoạt trong tuần";
+  const sorted = [...days].sort((a, b) => a - b);
+  const isContiguous =
+    sorted.length >= 3 && sorted.every((day, idx) => idx === 0 || day === sorted[idx - 1] + 1);
+  if (isContiguous) {
+    return `${DAY_NAMES[sorted[0]]} đến ${DAY_NAMES[sorted[sorted.length - 1]]}`;
+  }
+  return sorted.map((d) => DAY_NAMES[d] ?? "").filter(Boolean).join(", ");
+}
+
 interface PlanPreviewStepLabProps {
   draft: TwelveWeekSetupDraft;
   smartGoal: PendingSMARTGoal;
   feasibility: PendingFeasibilityResult;
   focusArea: string;
   selectedTemplate: { id: string; name: string } | null;
+  cycleStartDate?: string;
+  cycleEndDate?: string;
+  onEditWeekOne?: () => void;
 }
 
 export function PlanPreviewStepLab({
@@ -23,6 +50,9 @@ export function PlanPreviewStepLab({
   feasibility: _feasibility,
   focusArea: _focusArea,
   selectedTemplate: _selectedTemplate,
+  cycleStartDate,
+  cycleEndDate,
+  onEditWeekOne,
 }: PlanPreviewStepLabProps) {
   const [showFullRoadmap, setShowFullRoadmap] = useState(false);
   const archetype = useMemo((): GoalArchetype | null => {
@@ -30,6 +60,19 @@ export function PlanPreviewStepLab({
     if (!intent || !hasActionableArchetypeHint(intent)) return null;
     return getArchetypeForIntent(intent);
   }, []);
+
+  const scheduledIndicators = useMemo(
+    () =>
+      buildLeadIndicatorSchedules(
+        draft.leadIndicators.filter((ind) => ind.name.trim().length > 0),
+        {
+          tacticLoadPreference: draft.tacticLoadPreference,
+          dailyTimeBudget: draft.dailyTimeBudget,
+          preferredDays: draft.preferredDays,
+        },
+      ),
+    [draft.leadIndicators, draft.tacticLoadPreference, draft.dailyTimeBudget, draft.preferredDays],
+  );
 
   const previewPlan = useMemo(() => {
     const lowFeasibility = isLowFeasibility({
@@ -50,12 +93,6 @@ export function PlanPreviewStepLab({
 
     const weekStart = new Date();
     weekStart.setHours(0, 0, 0, 0);
-    const planLoadOptions = {
-      tacticLoadPreference: draft.tacticLoadPreference,
-      dailyTimeBudget: draft.dailyTimeBudget,
-      preferredDays: draft.preferredDays,
-    };
-    const scheduledIndicators = buildLeadIndicatorSchedules(draft.leadIndicators, planLoadOptions);
 
     const weekOneTasks: Array<{ id: string; title: string; scheduledDate: string; isCore: boolean }> = [];
     scheduledIndicators.forEach((indicator) => {
@@ -115,78 +152,96 @@ export function PlanPreviewStepLab({
     draft.week8Milestone,
     draft.week12Outcome,
     draft.leadIndicators,
-    draft.preferredDays,
-    draft.dailyTimeBudget,
     draft.tacticLoadPreference,
+    scheduledIndicators,
     archetype,
     _feasibility,
   ]);
 
-  const firstTwoTasks = useMemo(() => {
-    return draft.leadIndicators.filter((ind) => ind.name.trim().length > 0).slice(0, 2);
-  }, [draft.leadIndicators]);
+  const startLabel = formatDisplayDate(cycleStartDate || draft.startDate);
+  const endLabel = cycleEndDate ? formatDisplayDate(cycleEndDate) : "";
+  const reviewDayLabel = REVIEW_DAY_LABELS[draft.reviewDay] ?? "Chủ nhật";
 
   return (
-    <div className="space-y-4 animate-in fade-in duration-300">
-      <section className="rounded-[1.75rem] border border-app-accent/20 bg-[radial-gradient(circle_at_top_right,rgba(175,124,65,0.16),transparent_45%),linear-gradient(135deg,var(--color-app-bg-subtle),var(--color-app-surface))] px-5 py-5 shadow-app-sm sm:px-6">
-        <p className="text-xs font-bold uppercase tracking-[0.16em] text-app-accent">Sẵn sàng bắt đầu</p>
-        <div className="mt-3 flex gap-3">
-          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-app-accent-soft text-app-accent">
-            <Sparkles className="h-5 w-5" aria-hidden="true" />
-          </div>
-          <div>
-            <h3 className="font-serif text-xl font-semibold leading-snug text-app-ink">Tuần đầu của bạn đã có nhịp.</h3>
-            <p className="mt-1.5 text-sm leading-relaxed text-app-ink-soft">
-              Sau khi kích hoạt, bạn sẽ vào màn Hôm nay để bắt đầu việc đầu tiên.
-            </p>
-          </div>
+    <div className="space-y-5">
+      {/* Dark green hero card matching mockup 27 */}
+      <section className="space-y-4 rounded-card bg-[var(--app-band)] p-5 text-[#F5F8F6] sm:p-6">
+        <p className="break-words font-serif text-[20px] font-bold leading-snug text-[#FFFFFF] sm:text-[22px]">
+          “{draft.week12Outcome || "Bạn sẽ tạo nên một kết quả đáng tự hào."}”
+        </p>
+
+        <TwelveWeekPath currentWeek={1} message="Tuần đầu của bạn đã có nhịp." />
+
+        <div className="space-y-1 text-[13px] text-white/80">
+          <p>
+            {startLabel}
+            {endLabel ? ` đến ${endLabel}` : ""}, nhìn lại mỗi {reviewDayLabel}
+          </p>
+          <p className="text-white/75">
+            Sau khi kích hoạt, bạn sẽ vào màn Hôm nay để bắt đầu việc đầu tiên.
+          </p>
         </div>
       </section>
 
-      <section className="rounded-card border border-app-line bg-app-surface p-4 shadow-app-sm sm:p-5">
-        <div className="flex gap-3">
-          <Target className="mt-0.5 h-5 w-5 shrink-0 text-app-accent" aria-hidden="true" />
-          <div className="min-w-0">
-            <p className="text-xs font-bold uppercase tracking-[0.14em] text-app-ink-muted">Đích đến tuần 12</p>
-            <p className="mt-1.5 break-words font-serif text-lg font-semibold leading-snug text-app-ink">
-              “{draft.week12Outcome || "Bạn sẽ tạo nên một kết quả đáng tự hào."}”
-            </p>
-          </div>
+      {/* Tuần 1 grouped list matching mockup 27 */}
+      <section className="space-y-2.5">
+        <div className="flex items-center justify-between gap-2">
+          <h3 className="font-serif text-[18px] font-bold text-app-ink">Tuần 1</h3>
+          {onEditWeekOne ? (
+            <button
+              type="button"
+              onClick={onEditWeekOne}
+              className="text-[14px] font-semibold text-app-accent hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-app-accent/40 rounded"
+            >
+              Sửa
+            </button>
+          ) : null}
         </div>
-      </section>
 
-      <section className="rounded-card border border-app-line bg-app-surface p-4 shadow-app-sm sm:p-5">
-        <div className="flex items-start gap-3">
-          <CalendarDays className="mt-0.5 h-5 w-5 shrink-0 text-app-accent" aria-hidden="true" />
-          <div className="min-w-0 flex-1">
-            <p className="text-xs font-bold uppercase tracking-[0.14em] text-app-ink-muted">Tuần 1 · Bước khởi động</p>
-            <p className="mt-1.5 text-sm font-semibold leading-relaxed text-app-ink">{previewPlan.weeks[0]?.focus}</p>
-            <div className="mt-3 space-y-2">
-              {firstTwoTasks.length > 0 ? (
-                firstTwoTasks.map((tactic) => (
-                  <div key={tactic.id} className="flex items-center gap-2 text-sm text-app-ink-soft">
-                    <CheckCircle2 className="h-4 w-4 shrink-0 text-app-accent" aria-hidden="true" />
-                    <p className="break-words">{tactic.name}</p>
+        <div className="divide-y divide-app-line overflow-hidden rounded-card border border-app-line bg-app-surface">
+          {scheduledIndicators.length > 0 ? (
+            scheduledIndicators.map((tactic) => (
+              <div key={tactic.id} className="flex items-center justify-between gap-3 px-4 py-3.5 sm:px-5">
+                <div className="flex min-w-0 items-start gap-3">
+                  <RefreshCw className="mt-0.5 size-4 shrink-0 text-app-accent" aria-hidden="true" />
+                  <div className="min-w-0">
+                    <p className="break-words text-[15px] font-semibold text-app-ink">{tactic.name}</p>
+                    <p className="mt-0.5 text-[13px] text-app-ink-muted">
+                      {formatScheduleSummary(tactic.schedule)}
+                    </p>
                   </div>
-                ))
-              ) : (
-                <p className="text-sm leading-relaxed text-app-ink-soft">Các hành động lặp lại của bạn sẽ xuất hiện ở đây.</p>
-              )}
-            </div>
-          </div>
+                </div>
+                <span className="shrink-0 text-[14px] font-medium text-app-ink-muted">
+                  {tactic.target} {tactic.unit || "buổi"}
+                </span>
+              </div>
+            ))
+          ) : (
+            <p className="px-4 py-4 text-[14px] text-app-ink-muted">
+              Các hành động lặp lại của bạn sẽ xuất hiện ở đây.
+            </p>
+          )}
         </div>
       </section>
 
-      <section className="overflow-hidden rounded-card border border-app-line bg-app-surface shadow-app-sm">
+      {/* Expandable full 12-week roadmap */}
+      <section className="overflow-hidden rounded-card border border-app-line bg-app-surface">
         <button
           type="button"
           aria-expanded={showFullRoadmap}
           aria-controls="full-plan-roadmap"
-          className="flex w-full items-center justify-between gap-3 px-4 py-4 text-left text-sm font-bold text-app-ink transition-colors hover:bg-app-bg-subtle focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-app-accent focus-visible:ring-inset sm:px-5"
+          className="flex min-h-12 w-full items-center justify-between gap-3 px-4 py-3.5 text-left text-[14px] font-semibold text-app-ink transition-colors hover:bg-app-bg-subtle focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-app-accent/40 sm:px-5"
           onClick={() => setShowFullRoadmap((current) => !current)}
         >
-          <span className="flex items-center gap-2"><Flag className="h-4 w-4 text-app-accent" aria-hidden="true" />Xem toàn bộ lộ trình 12 tuần</span>
-          <ChevronDown className={showFullRoadmap ? "h-4 w-4 shrink-0 rotate-180 transition-transform" : "h-4 w-4 shrink-0 transition-transform"} aria-hidden="true" />
+          <span>Xem toàn bộ lộ trình 12 tuần</span>
+          <ChevronDown
+            className={
+              showFullRoadmap
+                ? "size-4 shrink-0 rotate-180 text-app-ink-muted transition-transform"
+                : "size-4 shrink-0 text-app-ink-muted transition-transform"
+            }
+            aria-hidden="true"
+          />
         </button>
         {showFullRoadmap ? (
           <div id="full-plan-roadmap" className="border-t border-app-line px-4 py-4 sm:px-5">

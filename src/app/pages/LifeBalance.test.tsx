@@ -81,7 +81,7 @@ describe("LifeBalance", () => {
     seedZeroScoreWheel();
     const { router } = renderLifeBalance();
 
-    expect(await screen.findByRole("heading", { name: "Chưa có dữ liệu bánh xe" })).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { name: "Bạn chưa chấm điểm lần nào" })).toBeInTheDocument();
 
     await user.click(screen.getByRole("link", { name: /Bắt đầu chấm điểm/i }));
 
@@ -92,56 +92,34 @@ describe("LifeBalance", () => {
     seedCompletedZeroScoreWheel();
     const { router } = renderLifeBalance();
 
-    expect(await screen.findByRole("heading", { level: 1, name: "Bức tranh hiện tại của bạn" })).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { level: 1, name: "Cân bằng cuộc sống" })).toBeInTheDocument();
     expect(screen.queryByTestId("onboarding-page")).not.toBeInTheDocument();
     expect(router.state.location.pathname).toBe("/life-balance");
   });
 
-  it("renders 3-stat row with strongest and weakest area labels", async () => {
+  it("renders average score and highlights the weakest area", async () => {
     seedRealLifeBalance();
     renderLifeBalance();
 
-    const avgCaption = await screen.findByText("Trung bình");
-    expect(avgCaption).toBeInTheDocument();
-
-    // Strongest = Education (score 8) → "Học tập"; weakest = Relationships (score 4) → "Mối quan hệ"
-    const strongestCard = screen.getByText("Lĩnh vực mạnh nhất").closest("div");
-    expect(strongestCard).not.toBeNull();
-    expect(strongestCard).toHaveTextContent("Học tập");
-    expect(strongestCard).toHaveTextContent("8");
-    const strongestLabel = strongestCard?.querySelector("span.min-w-0");
-    expect(strongestLabel).toHaveClass("break-words");
-    expect(strongestLabel).not.toHaveClass("truncate");
-
-    const weakestCard = screen.getByText("Lĩnh vực cần ưu tiên").closest("div");
-    expect(weakestCard).not.toBeNull();
-    expect(weakestCard).toHaveTextContent("Mối quan hệ");
-    expect(weakestCard).toHaveTextContent("4");
-    const weakestLabel = weakestCard?.querySelector("span.min-w-0");
-    expect(weakestLabel).toHaveClass("break-words");
-    expect(weakestLabel).not.toHaveClass("truncate");
+    expect(await screen.findByText(/Trung bình 6,0/i)).toBeInTheDocument();
+    expect(screen.getByText(/Mối quan hệ đang thấp nhất, 4 trên 10/i)).toBeInTheDocument();
   });
 
-  it("uses a compact 3-column KPI row on mobile so tabs appear sooner", async () => {
+  it("renders touch-friendly tabs on mobile", async () => {
     setViewportWidth(375);
     seedRealLifeBalance();
     renderLifeBalance();
 
-    await waitFor(() => {
-      expect(document.querySelector("[data-life-balance-kpi-grid]")).not.toBeNull();
-    });
-
-    expect(document.querySelector("[data-life-balance-kpi-grid]")).toHaveClass("grid-cols-3", "gap-2", "sm:gap-4");
-    expect(document.querySelector("[data-life-balance-tabs-list]")).toHaveClass("grid", "w-full", "grid-cols-3");
-    expect(screen.getByRole("tab", { name: "Hiện tại" })).toHaveClass("min-h-11");
-    expect(screen.getByRole("tab", { name: /Trọng tâm/i })).toHaveClass("min-h-11");
+    expect(await screen.findByRole("tab", { name: "Hiện tại" })).toHaveClass("min-h-11");
+    expect(screen.getByRole("tab", { name: "Trọng tâm" })).toHaveClass("min-h-11");
+    expect(screen.getByRole("tab", { name: "Lịch sử" })).toHaveClass("min-h-11");
   });
 
   it("auto-saves after editing a score", async () => {
     seedRealLifeBalance();
     renderLifeBalance();
 
-    fireEvent.click(await screen.findByRole("button", { name: /Bắt đầu Check-in nhanh/i }));
+    fireEvent.click(await screen.findByRole("button", { name: /Check-in nhanh/i }));
     fireEvent.click(await screen.findByRole("button", { name: /Tăng Sự nghiệp/i }));
 
     await waitFor(() => {

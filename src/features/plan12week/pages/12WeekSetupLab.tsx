@@ -1,12 +1,10 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate } from "react-router";
 import { toast } from "sonner";
-import { CoreFlowGateState } from "@/app/components/CoreFlowGateState";
-import { CoreFlowProgress } from "@/app/components/CoreFlowProgress";
-import { PageShell } from "@/app/components/PageShell";
 import { ScreenGuide } from "@/app/components/ScreenGuide";
 import { SCREEN_GUIDES } from "@/app/components/screen-guides";
 import { RealModeLoginGate } from "@/app/components/RealModeLoginGate";
+import { GuidedFlowLockedGate, GuidedFlowShell } from "@/app/components/shared/GuidedFlowShell";
 import { UpgradePaywallDialog } from "@/app/components/UpgradePaywallDialog";
 import { FormSkeleton } from "@/app/components/ui/skeleton";
 import { trackAnalyticsEvent } from "@/app/utils/analytics";
@@ -627,36 +625,33 @@ export function TwelveWeekSetupLab() {
 
   if (isRealMode() && auth.authLoading) {
     return (
-      <PageShell maxWidth="xl">
-        <ScreenGuide {...SCREEN_GUIDES.twelveWeekSetup} autoOpen />
-        <CoreFlowProgress currentStepId="twelve_week_setup" onExit={() => navigate("/")} />
-        <FormSkeleton className="mt-6" aria-label="Đang kiểm tra tài khoản" />
-      </PageShell>
+      <GuidedFlowShell step={5} onExit={() => navigate("/")}>
+        <ScreenGuide {...SCREEN_GUIDES.twelveWeekSetup} autoOpen={false} />
+        <FormSkeleton className="mt-4" aria-label="Đang kiểm tra tài khoản" />
+      </GuidedFlowShell>
     );
   }
 
   if (isLoading) {
     return (
-      <PageShell maxWidth="xl">
-        <ScreenGuide {...SCREEN_GUIDES.twelveWeekSetup} autoOpen />
-        <CoreFlowProgress currentStepId="twelve_week_setup" onExit={() => navigate("/")} />
-        <FormSkeleton className="mt-6" aria-label="Đang chuẩn bị dữ liệu thiết lập 12 tuần" />
-      </PageShell>
+      <GuidedFlowShell step={5} onExit={() => navigate("/")}>
+        <ScreenGuide {...SCREEN_GUIDES.twelveWeekSetup} autoOpen={false} />
+        <FormSkeleton className="mt-4" aria-label="Đang chuẩn bị dữ liệu thiết lập 12 tuần" />
+      </GuidedFlowShell>
     );
   }
 
   if (setupGate === "needs_life_balance") {
     return (
       <>
-        <ScreenGuide {...SCREEN_GUIDES.twelveWeekSetup} autoOpen />
-        <CoreFlowGateState
-          currentStepId="life_balance"
-          eyebrow="Thiết lập 12 tuần"
-          title="Hoàn thành Cân bằng cuộc sống trước khi tạo kế hoạch 12 tuần"
-          description="Kế hoạch 12 tuần cần điểm cân bằng thật để biết mục tiêu đang gắn với lĩnh vực nào. Hãy bắt đầu từ đánh giá cân bằng rồi quay lại flow chính."
-          actionLabel="Bắt đầu Cân bằng cuộc sống"
-          onAction={() => navigate("/onboarding")}
-          secondaryActionLabel="Về bảng điều khiển"
+        <ScreenGuide {...SCREEN_GUIDES.twelveWeekSetup} autoOpen={false} />
+        <GuidedFlowLockedGate
+          step={5}
+          title="Kế hoạch cần một mục tiêu"
+          description="Bắt đầu từ 8 mảng cuộc sống. Bạn đi qua từng bước và tới đây sau khoảng 10 phút."
+          primaryLabel="Bắt đầu chấm điểm"
+          onPrimaryAction={() => navigate("/onboarding")}
+          secondaryLabel="Về Trang chính"
           onSecondaryAction={() => navigate("/")}
         />
       </>
@@ -666,16 +661,15 @@ export function TwelveWeekSetupLab() {
   if (setupGate === "needs_life_insight") {
     return (
       <>
-        <ScreenGuide {...SCREEN_GUIDES.twelveWeekSetup} autoOpen />
-        <CoreFlowGateState
-          currentStepId="life_insight"
-          eyebrow="Thiết lập 12 tuần"
-          title="Chọn trọng tâm trước khi tạo kế hoạch 12 tuần"
-          description="Bạn cần một trọng tâm hợp lệ từ Góc nhìn cuộc sống để kế hoạch 12 tuần không bị quá rộng hoặc lệch khỏi dữ liệu cân bằng."
-          actionLabel="Mở Góc nhìn cuộc sống"
-          onAction={() => navigate("/life-insight")}
-          secondaryActionLabel="Bắt đầu Cân bằng cuộc sống"
-          onSecondaryAction={() => navigate("/onboarding")}
+        <ScreenGuide {...SCREEN_GUIDES.twelveWeekSetup} autoOpen={false} />
+        <GuidedFlowLockedGate
+          step={5}
+          title="Chọn trọng tâm trước khi lập kế hoạch"
+          description="Bạn cần một trọng tâm từ kết quả cân bằng để kế hoạch 12 tuần không bị quá rộng."
+          primaryLabel="Chọn trọng tâm"
+          onPrimaryAction={() => navigate("/life-insight")}
+          secondaryLabel="Về Trang chính"
+          onSecondaryAction={() => navigate("/")}
         />
       </>
     );
@@ -684,51 +678,31 @@ export function TwelveWeekSetupLab() {
   if (setupGate === "needs_smart_goal") {
     return (
       <>
-        <ScreenGuide {...SCREEN_GUIDES.twelveWeekSetup} autoOpen />
-        <CoreFlowGateState
-          currentStepId="smart_goal"
-          eyebrow="Thiết lập 12 tuần"
-          title="Viết mục tiêu SMART trước khi tạo kế hoạch 12 tuần"
-          description="Kế hoạch cần mục tiêu đủ rõ về kết quả, chỉ số và thời hạn. Hoàn thiện mục tiêu SMART trước, sau đó kiểm tra tính khả thi và quay lại thiết lập."
-          actionLabel="Quay lại viết mục tiêu"
-          onAction={() => navigate("/smart-goal-setup")}
-          secondaryActionLabel="Mở Góc nhìn cuộc sống"
-          onSecondaryAction={() => navigate("/life-insight")}
+        <ScreenGuide {...SCREEN_GUIDES.twelveWeekSetup} autoOpen={false} />
+        <GuidedFlowLockedGate
+          step={5}
+          title="Kế hoạch cần một mục tiêu"
+          description="Kế hoạch cần mục tiêu rõ về kết quả, chỉ số và thời hạn. Hoàn thiện mục tiêu SMART rồi quay lại đây."
+          primaryLabel="Viết mục tiêu"
+          onPrimaryAction={() => navigate("/smart-goal-setup")}
+          secondaryLabel="Về Trang chính"
+          onSecondaryAction={() => navigate("/")}
         />
       </>
     );
   }
 
-  if (setupGate === "needs_feasibility") {
+  if (setupGate === "needs_feasibility" || !smartGoal || !feasibility) {
     return (
       <>
-        <ScreenGuide {...SCREEN_GUIDES.twelveWeekSetup} autoOpen />
-        <CoreFlowGateState
-          currentStepId="feasibility"
-          eyebrow="Thiết lập 12 tuần"
-          title="Kiểm tra tính khả thi trước khi tạo kế hoạch 12 tuần"
-          description="Bạn đã có mục tiêu, nhưng cần kết quả kiểm tra để chọn tải việc, lịch review và mức cam kết phù hợp cho 12 tuần đầu."
-          actionLabel="Mở kiểm tra tính khả thi"
-          onAction={() => navigate("/feasibility")}
-          secondaryActionLabel="Quay lại viết mục tiêu"
-          onSecondaryAction={() => navigate("/smart-goal-setup")}
-        />
-      </>
-    );
-  }
-
-  if (!smartGoal || !feasibility) {
-    return (
-      <>
-        <ScreenGuide {...SCREEN_GUIDES.twelveWeekSetup} autoOpen />
-        <CoreFlowGateState
-          currentStepId="feasibility"
-          eyebrow="Thiết lập 12 tuần"
-          title="Kiểm tra tính khả thi trước khi tạo kế hoạch 12 tuần"
-          description="Bạn đã có mục tiêu, nhưng cần kết quả kiểm tra để chọn tải việc, lịch review và mức cam kết phù hợp cho 12 tuần đầu."
-          actionLabel="Mở kiểm tra tính khả thi"
-          onAction={() => navigate("/feasibility")}
-          secondaryActionLabel="Quay lại viết mục tiêu"
+        <ScreenGuide {...SCREEN_GUIDES.twelveWeekSetup} autoOpen={false} />
+        <GuidedFlowLockedGate
+          step={5}
+          title="Kiểm tra khả thi trước khi lập kế hoạch"
+          description="Bạn đã có mục tiêu, nhưng cần kết quả kiểm tra để chọn tải việc và lịch nhìn lại phù hợp cho 12 tuần đầu."
+          primaryLabel="Mở kiểm tra khả thi"
+          onPrimaryAction={() => navigate("/feasibility")}
+          secondaryLabel="Quay lại viết mục tiêu"
           onSecondaryAction={() => navigate("/smart-goal-setup")}
         />
       </>
@@ -1236,14 +1210,14 @@ export function TwelveWeekSetupLab() {
         }
 
         if (isSyncError) {
-          toast.warning("Lưu ngoại tuyến thành công!", {
+          toast.warning("Đã lưu trên thiết bị này", {
             description:
-              "Kế hoạch đã sẵn sàng trên thiết bị này nhưng chưa thể đồng bộ lên đám mây (Lỗi kết nối). Bạn có thể thử đồng bộ lại sau trong Cài đặt.",
+              "Kế hoạch đã sẵn sàng nhưng chưa thể đồng bộ lên đám mây do lỗi kết nối. Bạn có thể đồng bộ lại trong Cài đặt.",
             duration: 6000,
           });
         } else {
           toast.success("Đồng bộ đám mây hoàn tất.", {
-            description: "Kế hoạch 12 tuần của bạn đã được sao lưu an toàn trên cloud.",
+            description: "Kế hoạch 12 tuần của bạn đã được sao lưu an toàn.",
           });
         }
       })();
@@ -1258,9 +1232,13 @@ export function TwelveWeekSetupLab() {
   };
 
   return (
-    <PageShell maxWidth="xl">
+    <GuidedFlowShell
+      step={5}
+      savedLabel={isSavingDraft ? "Đang lưu..." : "Đã lưu"}
+      onExit={() => navigate("/")}
+    >
       <ScreenGuide {...SCREEN_GUIDES.twelveWeekSetup} autoOpen={false} />
-      <div className="space-y-5 sm:space-y-6">
+      <div className="space-y-5">
         <UpgradePaywallDialog
           open={isPaywallOpen}
           onOpenChange={setIsPaywallOpen}
@@ -1277,13 +1255,6 @@ export function TwelveWeekSetupLab() {
           onCheckoutComplete={handleCheckoutComplete}
         />
 
-        <CoreFlowProgress
-          currentStepId="twelve_week_setup"
-          onExit={() => navigate("/")}
-          className="[&_button]:min-h-11 [&_button]:px-3 [&_button]:py-2"
-          compactOnMobile
-        />
-
         <SetupSummaryCard
           focusArea={focusArea}
           goalTitle={smartGoal.specific.trim() || "mục tiêu của bạn"}
@@ -1291,88 +1262,88 @@ export function TwelveWeekSetupLab() {
           aspirationalVisionSummary={aspirationalVision?.summary}
         />
 
-        {/* Giao diện 1 cột trung tâm "Journey Card Layout" */}
-        <div className="mx-auto max-w-2xl space-y-4 lg:max-w-3xl sm:space-y-6">
-          <SetupStepShellLab
-            title={STEPS[currentStep].title}
-            description={currentStepDescription}
-            whyThisMatters={currentStepWhy}
-            currentStep={currentStep}
-            stepCount={STEPS.length}
-            onBack={handleBack}
-            onNext={handleNext}
-            onSubmit={handleSubmit}
-            onJumpToStep={handleJumpToStep}
-            stepError={currentStepValidationError}
-            isNextDisabled={false}
-            isSubmitDisabled={false}
-            nextButtonLabel={
-              currentStep === 0
-                ? "Sắp xếp hành động cam kết"
-                : currentStep === 1
-                  ? "Thiết lập lịch trình"
-                  : "Xem trước kế hoạch Hôm nay"
-            }
-          >
-            {currentStep === 0 && (
-              <OutcomeStepLab
-                draft={draft}
-                onChange={handleChange}
-                feasibility={feasibility}
-                currentPlan={currentPlan}
-                smartGoal={smartGoal}
-                selectedTemplate={selectedTemplate}
-                recommendedTemplate={recommendedTemplate}
-                onTemplateSelect={handleTemplateSelect}
-              />
-            )}
+        <SetupStepShellLab
+          title={STEPS[currentStep].title}
+          description={currentStepDescription}
+          whyThisMatters={currentStepWhy}
+          currentStep={currentStep}
+          stepCount={STEPS.length}
+          onBack={handleBack}
+          onNext={handleNext}
+          onSubmit={handleSubmit}
+          onJumpToStep={handleJumpToStep}
+          stepError={currentStepValidationError}
+          isNextDisabled={false}
+          isSubmitDisabled={false}
+          nextButtonLabel={
+            currentStep === 0
+              ? "Tiếp: chọn việc"
+              : currentStep === 1
+                ? "Tiếp: xếp lịch"
+                : "Xem lại kế hoạch"
+          }
+        >
+          {currentStep === 0 && (
+            <OutcomeStepLab
+              draft={draft}
+              onChange={handleChange}
+              feasibility={feasibility}
+              currentPlan={currentPlan}
+              smartGoal={smartGoal}
+              selectedTemplate={selectedTemplate}
+              recommendedTemplate={recommendedTemplate}
+              onTemplateSelect={handleTemplateSelect}
+            />
+          )}
 
-            {currentStep === 1 && (
-              <LeadIndicatorsStepLab
-                draft={draft}
-                showValidationErrors={Boolean(attemptedStepIndexes[1])}
-                onAddIndicator={handleAddIndicator}
-                onRemoveIndicator={handleRemoveIndicator}
-                onIndicatorChange={handleIndicatorChange}
-                coreCount={coreCount}
-                optionalCount={optionalCount}
-                setupGuideSupport={setupGuideSupport}
-                setupGuideTemplate={setupGuideTemplate}
-                selectedTemplate={selectedTemplate}
-                weekOneTaskPreview={weekOneTaskPreview}
-                weekOneTaskWarning={weekOneTaskWarning}
-                weekOneTaskGroups={previewTaskGroups}
-              />
-            )}
+          {currentStep === 1 && (
+            <LeadIndicatorsStepLab
+              draft={draft}
+              showValidationErrors={Boolean(attemptedStepIndexes[1])}
+              onAddIndicator={handleAddIndicator}
+              onRemoveIndicator={handleRemoveIndicator}
+              onIndicatorChange={handleIndicatorChange}
+              coreCount={coreCount}
+              optionalCount={optionalCount}
+              setupGuideSupport={setupGuideSupport}
+              setupGuideTemplate={setupGuideTemplate}
+              selectedTemplate={selectedTemplate}
+              weekOneTaskPreview={weekOneTaskPreview}
+              weekOneTaskWarning={weekOneTaskWarning}
+              weekOneTaskGroups={previewTaskGroups}
+            />
+          )}
 
-            {currentStep === 2 && (
-              <ScheduleStepLab
-                draft={draft}
-                cycleStartDate={cycleStartDate}
-                cycleEndDate={cycleEndDate}
-                onChange={handleChange}
-                setupGuideSupport={setupGuideSupport}
-                setupGuideTemplate={setupGuideTemplate}
-                hasPreviewTasks={previewTasks.length > 0}
-                weekOneTaskPreview={weekOneTaskPreview}
-                weekOneTaskWarning={weekOneTaskWarning}
-              />
-            )}
+          {currentStep === 2 && (
+            <ScheduleStepLab
+              draft={draft}
+              cycleStartDate={cycleStartDate}
+              cycleEndDate={cycleEndDate}
+              onChange={handleChange}
+              setupGuideSupport={setupGuideSupport}
+              setupGuideTemplate={setupGuideTemplate}
+              hasPreviewTasks={previewTasks.length > 0}
+              weekOneTaskPreview={weekOneTaskPreview}
+              weekOneTaskWarning={weekOneTaskWarning}
+            />
+          )}
 
-            {currentStep === 3 && isRealMode() && !auth.user ? <RealModeLoginGate target="12WeekSetup" /> : null}
+          {currentStep === 3 && isRealMode() && !auth.user ? <RealModeLoginGate target="12WeekSetup" /> : null}
 
-            {currentStep === 3 && !(isRealMode() && !auth.user) ? (
-              <PlanPreviewStepLab
-                draft={draft}
-                smartGoal={smartGoal}
-                feasibility={feasibility}
-                focusArea={focusArea}
-                selectedTemplate={selectedTemplate}
-              />
-            ) : null}
-          </SetupStepShellLab>
-        </div>
+          {currentStep === 3 && !(isRealMode() && !auth.user) ? (
+            <PlanPreviewStepLab
+              draft={draft}
+              smartGoal={smartGoal}
+              feasibility={feasibility}
+              focusArea={focusArea}
+              selectedTemplate={selectedTemplate}
+              cycleStartDate={cycleStartDate}
+              cycleEndDate={cycleEndDate}
+              onEditWeekOne={() => handleJumpToStep(1)}
+            />
+          ) : null}
+        </SetupStepShellLab>
       </div>
-    </PageShell>
+    </GuidedFlowShell>
   );
 }

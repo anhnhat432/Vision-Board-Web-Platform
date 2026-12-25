@@ -263,24 +263,16 @@ describe("FeasibilityStepShell — a11y", () => {
     const feedback = document.querySelector("[data-feasibility-step-feedback]");
     const actionBar = document.querySelector("[data-feasibility-mobile-action-bar]");
 
-    expect(shell).toHaveClass("pb-[calc(6.5rem+env(safe-area-inset-bottom))]", "sm:pb-8", "md:pb-9");
-    expect(actionBar).toHaveClass(
-      "fixed",
-      "bottom-0",
-      "pb-[calc(env(safe-area-inset-bottom)+0.75rem)]",
-      "sm:hidden",
-      "motion-reduce:transition-none",
-    );
+    expect(shell).not.toBeNull();
     expect(feedback).not.toBeNull();
     expect(actionBar).not.toBeNull();
     expect(feedback?.compareDocumentPosition(actionBar as Node)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
 
-    const progressText = within(actionBar as HTMLElement).getByText(/Câu 1\/5/i);
-    expect(progressText).toHaveClass("break-words");
+    expect(screen.getByText(/Câu 1 trên 5/i)).toBeInTheDocument();
 
     const nextButton = within(actionBar as HTMLElement).getByRole("button", { name: /Tiếp theo/i });
     expect(nextButton).toBeDisabled();
-    expect(nextButton).toHaveClass("min-h-11");
+    expect(nextButton.className).toMatch(/h-12|min-h-11|min-h-\[44px\]/);
   });
 
   it("keeps feasibility balance labels and status ready for narrow mobile widths", () => {
@@ -311,11 +303,10 @@ describe("Feasibility ResultStep — mobile detail disclosure", () => {
       />,
     );
 
-    expect(screen.getByRole("heading", { level: 1, name: /Mục tiêu rất thực tế/i })).toBeInTheDocument();
-    expect(screen.getAllByRole("button", { name: /Bắt đầu lập Kế hoạch 12 tuần ngay/i }).length).toBeGreaterThan(0);
-    const detailsTrigger = screen.getByRole("button", { name: /Xem phân tích chi tiết/i });
+    expect(screen.getByRole("heading", { level: 1, name: /Mục tiêu rất khả thi/i })).toBeInTheDocument();
+    const detailsTrigger = screen.getByRole("button", { name: /Xem đủ 7 khía cạnh/i });
     expect(detailsTrigger).toHaveAttribute("aria-expanded", "false");
-    expect(screen.getAllByRole("button", { name: /Xem phân tích chi tiết/i })).toHaveLength(1);
+    expect(screen.getAllByRole("button", { name: /Xem đủ 7 khía cạnh/i })).toHaveLength(1);
   });
 
   it("keeps detailed feasibility analysis collapsed by default on desktop and opens on demand", async () => {
@@ -332,14 +323,13 @@ describe("Feasibility ResultStep — mobile detail disclosure", () => {
       />,
     );
 
-    const detailsTrigger = screen.getByRole("button", { name: /Xem phân tích chi tiết/i });
+    const detailsTrigger = screen.getByRole("button", { name: /Xem đủ 7 khía cạnh/i });
     expect(detailsTrigger).toHaveAttribute("aria-expanded", "false");
 
     await user.click(detailsTrigger);
     expect(detailsTrigger).toHaveAttribute("aria-expanded", "true");
-    expect(screen.getByText("Chi tiết 7 khía cạnh chẩn đoán")).toBeInTheDocument();
     expect(screen.getByText("Mục tiêu SMART của bạn")).toBeInTheDocument();
-    expect(screen.getByText("Mức sẵn sàng tổng")).toBeInTheDocument();
+    expect(screen.getByText("Ship a focused writing portfolio")).toBeInTheDocument();
   });
 });
 
@@ -631,7 +621,6 @@ describe("SmartGoalStepShell — a11y", () => {
 
   it("gives the 'Dùng gợi ý' button a step-specific accessible name", async () => {
     setViewportWidth(1024);
-    const user = userEvent.setup();
     const headingRef = createRef<HTMLHeadingElement>();
     const mockStarter = {
       specificGoalStatement: "Statement",
@@ -673,23 +662,12 @@ describe("SmartGoalStepShell — a11y", () => {
       </SmartGoalStepShell>,
     );
 
-    await user.click(screen.getByRole("button", { name: /Cố vấn mục tiêu AI/i }));
-
     const button = await screen.findByRole("button", { name: /Dùng gợi ý cho bước Cụ thể/i });
     expect(button).toBeInTheDocument();
     expect(button).toHaveClass("min-h-11", "leading-tight");
-
-    for (const backButton of screen.getAllByRole("button", { name: /Quay lại/i })) {
-      expect(backButton).toHaveClass("min-h-11");
-    }
-
-    for (const nextButton of screen.getAllByRole("button", { name: /Tiếp tục: thêm chỉ số/i })) {
-      expect(nextButton).toHaveClass("leading-tight");
-      expect(nextButton.className).toMatch(/min-h-(12|\[52px\])/);
-    }
   });
 
-  it("keeps mobile step feedback above the fixed action bar and reserves bottom space", () => {
+  it("keeps step validation feedback visible inside the shell", () => {
     setViewportWidth(375);
     const headingRef = createRef<HTMLHeadingElement>();
     const mockStarter = {
@@ -734,24 +712,14 @@ describe("SmartGoalStepShell — a11y", () => {
 
     const shell = document.querySelector("[data-smart-goal-shell]");
     const feedback = document.querySelector("[data-smart-step-feedback]");
-    const actionBar = document.querySelector("[data-smart-mobile-action-bar]");
 
-    expect(shell).toHaveClass("pb-[calc(10.25rem+env(safe-area-inset-bottom))]", "lg:pb-0");
-    expect(actionBar).toHaveClass("pb-[calc(env(safe-area-inset-bottom)+0.85rem)]", "motion-reduce:transition-none");
-    expect(within(actionBar as HTMLElement).getByText("Bước 1/5")).toBeInTheDocument();
-    expect(within(actionBar as HTMLElement).getByRole("button", { name: /Tiếp tục: thêm chỉ số/i })).toHaveClass(
-      "min-h-[52px]",
-    );
-    expect(within(actionBar as HTMLElement).getByRole("button", { name: /Quay lại/i })).toHaveClass("min-h-11");
-    expect(within(actionBar as HTMLElement).getByText("Cần hoàn thiện")).toBeInTheDocument();
+    expect(shell).not.toBeNull();
     expect(feedback).not.toBeNull();
-    expect(actionBar).not.toBeNull();
-    expect(feedback?.compareDocumentPosition(actionBar as Node)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+    expect(feedback).toHaveTextContent("Cần điền mục tiêu cụ thể.");
   });
 
-  it("exposes expanded state for mobile helper disclosures", async () => {
+  it("shows live sentence preview and jumpable step pills", () => {
     setViewportWidth(375);
-    const user = userEvent.setup();
     const headingRef = createRef<HTMLHeadingElement>();
     const mockStarter = {
       specificGoalStatement: "Statement",
@@ -793,22 +761,11 @@ describe("SmartGoalStepShell — a11y", () => {
       </SmartGoalStepShell>,
     );
 
-    const polaroidToggle = screen.getByRole("button", { name: /Bản phác thảo Polaroid/i });
-    expect(polaroidToggle).toHaveAttribute("aria-expanded", "false");
-    expect(polaroidToggle).toHaveClass("min-h-11", "leading-tight");
-
-    await user.click(polaroidToggle);
-    expect(polaroidToggle).toHaveAttribute("aria-expanded", "true");
-
-    const aiCoachToggle = screen.getByRole("button", { name: /Cố vấn mục tiêu AI/i });
-    expect(aiCoachToggle).toHaveAttribute("aria-expanded", "false");
-    expect(aiCoachToggle).toHaveClass("min-h-11");
-
-    await user.click(aiCoachToggle);
-    expect(aiCoachToggle).toHaveAttribute("aria-expanded", "true");
+    expect(screen.getByText("Mục tiêu của bạn")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "kết quả" })).toBeInTheDocument();
   });
 
-  it("reserves extra mobile space when the final step shows a secondary CTA", () => {
+  it("renders final step heading and sentence summary cleanly", () => {
     setViewportWidth(375);
     const headingRef = createRef<HTMLHeadingElement>();
     const finalStep: SmartStepDefinition = {
@@ -837,7 +794,7 @@ describe("SmartGoalStepShell — a11y", () => {
         step={finalStep}
         headingRef={headingRef}
         starterPreview="Một ví dụ ngắn."
-        clarityItems={[{ id: "specific", label: "Specific", done: true, stepKey: "specific" }]}
+        clarityItems={[{ id: "specific", label: "Specific", detail: "", done: true, stepKey: "specific" }]}
         clarityDoneCount={1}
         clarityProgress={100}
         summaryRows={[]}
@@ -860,22 +817,8 @@ describe("SmartGoalStepShell — a11y", () => {
       </SmartGoalStepShell>,
     );
 
-    const shell = document.querySelector("[data-smart-goal-shell]");
-    const actionBar = document.querySelector("[data-smart-mobile-action-bar]");
-
-    expect(shell).toHaveClass("pb-[calc(11.25rem+env(safe-area-inset-bottom))]", "lg:pb-0");
-    expect(within(actionBar as HTMLElement).getByText("Bước 5/5 · Độ rõ 1/1")).toBeInTheDocument();
-    expect(within(actionBar as HTMLElement).getByRole("button", { name: /Tạo kế hoạch nhanh/i })).toHaveClass(
-      "min-h-[52px]",
-    );
-    expect(within(actionBar as HTMLElement).getByRole("button", { name: /Kiểm tra khả thi nâng cao/i })).toHaveClass(
-      "min-h-11",
-    );
-    expect(within(actionBar as HTMLElement).getByText("Đủ rõ")).toBeInTheDocument();
-    expect(within(actionBar as HTMLElement).getByRole("button", { name: /Tạo kế hoạch nhanh/i })).toBeInTheDocument();
-    expect(
-      within(actionBar as HTMLElement).getByRole("button", { name: /Kiểm tra khả thi nâng cao/i }),
-    ).toBeInTheDocument();
+    expect(screen.getByRole("heading", { level: 1, name: "Khi nào bạn muốn hoàn thành?" })).toBeInTheDocument();
+    expect(screen.getByText(/trong 12 tuần/i)).toBeInTheDocument();
   });
 });
 

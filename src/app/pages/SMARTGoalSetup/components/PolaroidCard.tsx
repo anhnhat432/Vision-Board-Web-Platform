@@ -138,7 +138,7 @@ export function PolaroidCard({
             <span
               className={cn(
                 "flex h-4 w-4 items-center justify-center rounded-full border",
-                item.done ? "border-app-accent bg-app-accent text-white" : "border-app-line bg-app-bg-subtle",
+                item.done ? "border-app-accent bg-app-accent text-[var(--app-ink-on-accent)]" : "border-app-line bg-app-bg-subtle",
               )}
             >
               {item.done ? <Check className="h-2.5 w-2.5" aria-hidden="true" /> : null}
