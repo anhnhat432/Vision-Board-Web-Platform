@@ -209,7 +209,7 @@ describe("production billing surfaces", () => {
     expect(
       screen.getByRole("heading", {
         level: 1,
-        name: "Câu hỏi thường gặp",
+        name: "Hỏi đáp thanh toán",
       }),
     ).toBeInTheDocument();
   });

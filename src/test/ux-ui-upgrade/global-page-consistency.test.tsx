@@ -75,13 +75,11 @@ function extractPageEnterRule(css: string): string | null {
 }
 
 // Bậc typography dùng cho tiêu đề cấp trang (page-title tier) — R3.3.
-const PAGE_TITLE_TIER_CLASSES = ["font-serif", "text-3xl", "font-medium"] as const;
+const PAGE_TITLE_TIER_CLASSES = ["font-serif", "font-bold", "tracking-[-0.025em]"] as const;
 
-// Token radius/spacing/padding dùng chung — R4.3.
+// Token radius/spacing dùng chung — R4.3.
 const RADIUS_CARD = "rounded-card";
-const RADIUS_PILL = "rounded-pill";
-const SECTION_GAP = "space-y-section";
-const CARD_PADDING = "p-card-pad";
+const PAGE_PADDING_CLASSES = ["px-5", "py-6"] as const;
 
 // Nhóm trang legal/support cùng loại (task 8.1).
 const LEGAL_SUPPORT_PAGES = [
@@ -93,9 +91,8 @@ const LEGAL_SUPPORT_PAGES = [
   { name: "BillingFAQPage", element: <BillingFAQPage /> },
 ] as const;
 
-// Trang dạng article/section (không phải Card layout của BillingFAQ) — chia sẻ
-// cùng token section-gap + card-padding.
-const ARTICLE_PAGES = ["TermsPage", "PrivacyPage", "RefundPolicyPage", "ContactPage", "HelpCenterPage"] as const;
+// Các trang hỗ trợ có bề mặt thẻ/danh sách phẳng dùng chung token rounded-card.
+const CARD_SURFACE_SUPPORT_PAGES = ["RefundPolicyPage", "ContactPage", "HelpCenterPage", "BillingFAQPage"] as const;
 
 afterEach(() => {
   motionMock.reduceMotion = false;
@@ -175,7 +172,7 @@ describe("MotionPageTransition — page transition dùng token motion (R8.3)", (
 // ─────────────────────────────────────────────────────────────
 
 describe("Product_Page — tiêu đề cấp trang nhất quán bậc typography (R3.3)", () => {
-  it.each(LEGAL_SUPPORT_PAGES)("$name: h1 cấp trang dùng bậc page-title (font-serif text-3xl font-medium)", ({
+  it.each(LEGAL_SUPPORT_PAGES)("$name: h1 cấp trang dùng bậc page-title (font-serif font-bold)", ({
     element,
   }) => {
     const { container } = renderInRouter(element);
@@ -211,35 +208,38 @@ describe("Product_Page — tiêu đề cấp trang nhất quán bậc typography
 // ─────────────────────────────────────────────────────────────
 
 describe("Product_Page — token radius/spacing nhất quán giữa trang tương đương (R4.3)", () => {
-  it.each(LEGAL_SUPPORT_PAGES)("$name: dùng token radius dùng chung (rounded-card + rounded-pill)", ({ element }) => {
-    const { container } = renderInRouter(element);
-    // Bề mặt card dùng token bo góc card.
-    expect(container.querySelector(`.${RADIUS_CARD}`), "thiếu bề mặt rounded-card").not.toBeNull();
-    // Icon badge dùng token bo góc pill.
-    expect(container.querySelector(`.${RADIUS_PILL}`), "thiếu badge rounded-pill").not.toBeNull();
-  });
-
-  it.each(ARTICLE_PAGES.map((name) => LEGAL_SUPPORT_PAGES.find((p) => p.name === name)!))(
-    "$name: dùng token section-gap (space-y-section) + card-padding (p-card-pad)",
+  it.each(CARD_SURFACE_SUPPORT_PAGES.map((name) => LEGAL_SUPPORT_PAGES.find((p) => p.name === name)!))(
+    "$name: dùng token bo góc card dùng chung (rounded-card)",
     ({ element }) => {
       const { container } = renderInRouter(element);
-      expect(container.querySelector(`.${SECTION_GAP}`), "thiếu section-gap token").not.toBeNull();
-      expect(container.querySelector(`.${CARD_PADDING}`), "thiếu card-padding token").not.toBeNull();
+      expect(container.querySelector(`.${RADIUS_CARD}`), "thiếu bề mặt rounded-card").not.toBeNull();
     },
   );
 
-  it("nhóm article dùng CÙNG bộ token bố cục (section-gap + card-padding + rounded-card)", () => {
-    const layoutSignatures = ARTICLE_PAGES.map((name) => {
+  it.each(LEGAL_SUPPORT_PAGES)(
+    "$name: dùng cùng nhịp padding trang (px-5 py-6)",
+    ({ element }) => {
+      const { container } = renderInRouter(element);
+      const root = container.querySelector("article");
+      expect(root, "thiếu thẻ article gốc").not.toBeNull();
+      for (const cls of PAGE_PADDING_CLASSES) {
+        expect(root).toHaveClass(cls);
+      }
+    },
+  );
+
+  it("nhóm trang hỗ trợ có thẻ dùng CÙNG bộ token bố cục (article padding + rounded-card)", () => {
+    const layoutSignatures = CARD_SURFACE_SUPPORT_PAGES.map((name) => {
       const page = LEGAL_SUPPORT_PAGES.find((p) => p.name === name)!;
       const { container, unmount } = renderInRouter(page.element);
-      const tokens = [SECTION_GAP, CARD_PADDING, RADIUS_CARD].filter(
-        (t) => container.querySelector(`.${t}`) !== null,
-      );
+      const root = container.querySelector("article");
+      const hasPadding = PAGE_PADDING_CLASSES.every((cls) => root?.classList.contains(cls));
+      const hasCard = container.querySelector(`.${RADIUS_CARD}`) !== null;
       unmount();
-      return tokens.join("|");
+      return `${hasPadding ? "pad" : ""}|${hasCard ? RADIUS_CARD : ""}`;
     });
 
-    const expected = [SECTION_GAP, CARD_PADDING, RADIUS_CARD].join("|");
+    const expected = `pad|${RADIUS_CARD}`;
     for (const sig of layoutSignatures) {
       expect(sig).toBe(expected);
     }

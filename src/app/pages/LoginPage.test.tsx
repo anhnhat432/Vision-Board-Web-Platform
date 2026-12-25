@@ -105,25 +105,20 @@ describe("LoginPage", () => {
     expect(
       screen.getByRole("heading", {
         level: 1,
-        name: "Quay lại với 12 tuần của bạn",
+        name: "Chào bạn quay lại",
       }),
     ).toBeInTheDocument();
   });
 
-  it("lets mobile trust chips wrap instead of relying on hidden horizontal scroll", () => {
-    render(
+  it("renders mobile Mầm greeting without horizontal overflow classes", () => {
+    const { container } = render(
       <MemoryRouter initialEntries={["/login"]}>
         <LoginPage />
       </MemoryRouter>,
     );
 
-    const trustChips = screen.getByTestId("login-mobile-trust-chips");
-    const list = trustChips.querySelector("ul");
-
-    expect(trustChips).not.toHaveClass("-mx-4");
-    expect(trustChips).not.toHaveClass("overflow-x-auto");
-    expect(list).toHaveClass("flex", "flex-wrap", "justify-center", "gap-2");
-    expect(list).not.toHaveClass("w-max");
+    expect(screen.getAllByText("Mừng bạn quay lại. Mình bắt đầu nhẹ thôi.").length).toBeGreaterThan(0);
+    expect(container.querySelector(".overflow-x-auto")).toBeNull();
   });
 
   it("keeps authentication setup errors visible in the form", () => {
@@ -156,7 +151,7 @@ describe("LoginPage", () => {
     expect(passwordInput).toHaveAttribute("name", "password");
     expect(passwordInput).toHaveAttribute("autocomplete", "current-password");
 
-    await user.click(screen.getByRole("link", { name: "Đăng ký" }));
+    await user.click(screen.getByRole("link", { name: "Tạo tài khoản" }));
 
     expect(screen.getByLabelText("Email")).toHaveAttribute("name", "email");
     expect(screen.getByLabelText("Mật khẩu")).toHaveAttribute("name", "password");
@@ -229,9 +224,9 @@ describe("LoginPage", () => {
       </MemoryRouter>,
     );
 
-    expect(screen.getAllByText("BẮT ĐẦU HÀNH TRÌNH").length).toBeGreaterThan(0);
+    expect(screen.getByRole("heading", { level: 1, name: "Tạo tài khoản" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Tạo tài khoản" })).toBeInTheDocument();
-    expect(screen.getByText("Khoảng 30 giây.")).toBeInTheDocument();
+    expect(screen.getByText("Lưu kế hoạch và mở được trên mọi thiết bị.")).toBeInTheDocument();
   });
 
   it("preserves the safe next query when switching from sign-in to sign-up", async () => {
@@ -253,7 +248,7 @@ describe("LoginPage", () => {
       </MemoryRouter>,
     );
 
-    await user.click(screen.getByRole("link", { name: "Đăng ký" }));
+    await user.click(screen.getByRole("link", { name: "Tạo tài khoản" }));
 
     expect(screen.getByTestId("destination")).toHaveTextContent(
       "/login?mode=signup&next=%2Forder%3Fkit%3Dvision%23recipient",
@@ -267,10 +262,10 @@ describe("LoginPage", () => {
       </MemoryRouter>,
     );
 
-    const passwordFields = screen.getAllByPlaceholderText("••••••••");
-    expect(passwordFields).toHaveLength(2);
-    expect(passwordFields.every((field) => field instanceof HTMLInputElement && field.type === "password")).toBe(true);
-    expect(screen.getByLabelText("Xác nhận mật khẩu")).toBeInTheDocument();
+    const passwordInput = screen.getByLabelText("Mật khẩu");
+    const confirmPasswordInput = screen.getByLabelText("Xác nhận mật khẩu");
+    expect(passwordInput).toHaveAttribute("type", "password");
+    expect(confirmPasswordInput).toHaveAttribute("type", "password");
     expect(screen.getByText("Ít nhất 8 ký tự")).toBeInTheDocument();
     expect(screen.getByText("Có ít nhất 1 chữ số")).toBeInTheDocument();
     expect(screen.getByText("Khớp với mật khẩu xác nhận")).toBeInTheDocument();
@@ -287,8 +282,8 @@ describe("LoginPage", () => {
 
     await user.click(screen.getByRole("link", { name: "Đăng nhập" }));
 
-    expect(screen.getByRole("heading", { name: "Đăng nhập" })).toBeInTheDocument();
-    expect(screen.getAllByPlaceholderText("••••••••")).toHaveLength(1);
+    expect(screen.getByRole("heading", { level: 1, name: "Chào bạn quay lại" })).toBeInTheDocument();
+    expect(screen.getByLabelText("Mật khẩu")).toHaveAttribute("type", "password");
     expect(screen.queryByLabelText("Xác nhận mật khẩu")).not.toBeInTheDocument();
   });
 
@@ -376,7 +371,7 @@ describe("LoginPage", () => {
       </MemoryRouter>,
     );
 
-    expect(screen.getAllByPlaceholderText("••••••••")).toHaveLength(1);
+    expect(screen.getByLabelText("Mật khẩu")).toHaveAttribute("type", "password");
     expect(screen.queryByLabelText("Xác nhận mật khẩu")).not.toBeInTheDocument();
     expect(screen.queryByText("Ít nhất 8 ký tự")).not.toBeInTheDocument();
   });
@@ -398,7 +393,7 @@ describe("LoginPage", () => {
     const resetEmailInput = document.querySelector("#reset-email") as HTMLInputElement | null;
     expect(resetEmailInput).toBeInTheDocument();
     expect(resetEmailInput).toHaveFocus();
-    expect(findByNormalizedText(screen.getAllByRole("button"), "gui link")).toBeDefined();
+    expect(findByNormalizedText(screen.getAllByRole("button"), "gui lien ket")).toBeDefined();
 
     const closeButton = findByNormalizedText(screen.getAllByRole("button"), "dong");
     expect(closeButton).toBeDefined();
@@ -427,7 +422,7 @@ describe("LoginPage", () => {
     expect(resetEmailInput).not.toBeNull();
     await user.type(resetEmailInput!, "reset@example.test");
 
-    const sendButton = findByNormalizedText(screen.getAllByRole("button"), "gui link");
+    const sendButton = findByNormalizedText(screen.getAllByRole("button"), "gui lien ket");
     expect(sendButton).toBeDefined();
     await user.click(sendButton!);
 
@@ -460,7 +455,7 @@ describe("LoginPage", () => {
     expect(resetEmailInput).not.toBeNull();
     await user.type(resetEmailInput!, "missing@example.test");
 
-    const sendButton = findByNormalizedText(screen.getAllByRole("button"), "gui link");
+    const sendButton = findByNormalizedText(screen.getAllByRole("button"), "gui lien ket");
     expect(sendButton).toBeDefined();
     await user.click(sendButton!);
 
@@ -486,7 +481,7 @@ describe("LoginPage", () => {
     expect(resetEmailInput).not.toBeNull();
     await user.type(resetEmailInput!, "busy@example.test");
 
-    const sendButton = findByNormalizedText(screen.getAllByRole("button"), "gui link");
+    const sendButton = findByNormalizedText(screen.getAllByRole("button"), "gui lien ket");
     expect(sendButton).toBeDefined();
     await user.click(sendButton!);
 
