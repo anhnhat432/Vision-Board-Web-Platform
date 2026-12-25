@@ -56,12 +56,14 @@ import {
 import { GracePeriodBanner } from "../billing/GracePeriodBanner";
 import { AppPublicFooter } from "../layout/AppPublicFooter";
 import { startScreenGuide, ScreenGuideContext } from "../ScreenGuide";
-import { BrandLogo, OwlBadge } from "../shared/MascotArtwork";
+import { HeaderAssistantButton } from "@/app/features/assistant/HeaderAssistantButton";
+import { BrandLogo } from "../shared/MascotArtwork";
 import { OfflineBanner } from "../states/OfflineBanner";
 import { Button } from "../ui/button";
 import { LazyMindfulPlayer } from "../ui/lazy-mindful-player";
 import { Toaster } from "../ui/sonner";
 import { Tooltip, TooltipContent, TooltipTrigger } from "../ui/tooltip";
+import { useIsMobile } from "../ui/use-mobile";
 import { AppSidebar } from "./AppSidebar";
 import type { CommandPaletteGoal } from "./CommandPalette";
 import { EmailVerificationBanner } from "./EmailVerificationBanner";
@@ -194,6 +196,7 @@ export function RootLayout() {
   const showAssistant = ASSISTANT_ROUTES.has(location.pathname);
   const outlet = useOutlet();
   const demoMode = isDemoMode();
+  const isMobileViewport = useIsMobile();
   const {
     authLoading,
     isConfigured,
@@ -1003,27 +1006,24 @@ export function RootLayout() {
                       <Search className="size-5" strokeWidth={1.8} />
                     </button>
                     {user ? (
-                      <button
-                        type="button"
-                        onClick={handleOpenAssistant}
-                        aria-label="Hỏi Cú — Mở trợ lý AI"
-                        className="flex size-11 items-center justify-center rounded-[10px] transition-transform active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-app-accent/40"
-                      >
-                        <OwlBadge size={32} />
-                      </button>
+                      <HeaderAssistantButton
+                        variant="mobile"
+                        onOpenAssistant={handleOpenAssistant}
+                        showNudgeBubble={isMobileViewport}
+                      />
                     ) : null}
                   </div>
                 ) : (
-                  <div className="flex items-center gap-2">
+                  <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
                     <Button
-                      variant="ghost"
+                      variant="outline"
                       size="sm"
                       onClick={() => handleAuthNavigate("signin")}
-                      className="hidden sm:inline-flex text-app-ink hover:bg-app-bg-subtle"
+                      className="px-2.5 text-[13px] text-app-accent border-app-line bg-app-surface hover:bg-app-bg-subtle sm:px-3.5 sm:text-[14px]"
                     >
                       Đăng nhập
                     </Button>
-                    <Button size="sm" onClick={() => handleAuthNavigate("signup")}>
+                    <Button size="sm" onClick={() => handleAuthNavigate("signup")} className="px-3 text-[13px] sm:px-3.5 sm:text-[14px]">
                       Bắt đầu
                     </Button>
                   </div>
@@ -1226,15 +1226,11 @@ export function RootLayout() {
                       </TooltipContent>
                     </Tooltip>
                     {user ? (
-                      <button
-                        type="button"
-                        onClick={handleOpenAssistant}
-                        aria-label="Hỏi Cú — Mở trợ lý AI"
-                        className="inline-flex h-10 items-center gap-2 rounded-[10px] border border-app-line bg-app-surface pl-[7px] pr-3.5 text-[15px] font-semibold text-app-accent transition-colors hover:border-app-line-strong hover:bg-app-bg-subtle focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-app-accent/40"
-                      >
-                        <OwlBadge size={28} />
-                        <span>Hỏi Cú</span>
-                      </button>
+                      <HeaderAssistantButton
+                        variant="desktop"
+                        onOpenAssistant={handleOpenAssistant}
+                        showNudgeBubble={!isMobileViewport}
+                      />
                     ) : null}
                   </div>
                 </div>

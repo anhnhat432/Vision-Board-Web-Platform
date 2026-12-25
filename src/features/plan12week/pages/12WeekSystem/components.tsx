@@ -115,32 +115,32 @@ export function TwelveWeekDashboardNotice({
   const Icon = tone === "success" ? CheckCircle2 : AlertTriangle;
   const toneClass =
     tone === "success"
-      ? "border-app-line/80 bg-app-surface/90 shadow-2xs"
+      ? "border-app-line bg-app-surface"
       : tone === "error"
-        ? "border-app-status-error/30 bg-app-status-error/10"
-        : "border-app-status-warning/30 bg-app-status-warning/10";
+        ? "border-app-line bg-[var(--app-status-error-soft)]"
+        : "border-app-line bg-[var(--app-status-warning-soft)]";
   const iconClass =
     tone === "success" ? "text-app-accent" : tone === "error" ? "text-app-status-error" : "text-app-status-warning";
   const titleClass =
     tone === "warning"
-      ? "font-serif text-app-status-warning font-semibold"
+      ? "font-semibold text-app-ink"
       : tone === "error"
-        ? "font-serif text-app-status-error font-semibold"
-        : "text-app-ink font-semibold";
+        ? "font-semibold text-app-status-error"
+        : "font-semibold text-app-ink";
   const role = tone === "success" ? "status" : "alert";
 
   return (
-    <div role={role} className={`rounded-2xl border p-4 transition-[background-color,border-color,box-shadow] duration-150 md:p-6 ${toneClass}`}>
-      <div className="flex flex-col gap-4 sm:flex-row sm:items-center">
-        <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-app-line/30 bg-app-bg/50 shadow-3xs sm:h-11 sm:w-11">
-          <Icon className={`h-5 w-5 ${iconClass}`} aria-hidden="true" />
+    <div role={role} className={`rounded-card border p-4 sm:px-5 ${toneClass}`}>
+      <div className="flex flex-col gap-3.5 sm:flex-row sm:items-center">
+        <div className="flex size-10 shrink-0 items-center justify-center rounded-[var(--app-radius-control)] border border-app-line bg-app-surface">
+          <Icon className={`size-5 ${iconClass}`} aria-hidden="true" />
         </div>
         <div className="min-w-0 flex-1 space-y-0.5">
-          <p className={`text-sm sm:text-base ${titleClass}`}>{title}</p>
-          <p className="text-sm leading-relaxed text-app-ink-soft">{description}</p>
+          <p className={`text-[15px] leading-snug ${titleClass}`}>{title}</p>
+          <p className="text-[14px] leading-normal text-app-ink-muted">{description}</p>
         </div>
         {children ? (
-          <div className="flex w-full flex-col gap-2 sm:w-auto sm:flex-row sm:items-center pt-2 sm:pt-0">
+          <div className="flex w-full flex-col gap-2 sm:w-auto sm:flex-row sm:items-center">
             {children}
           </div>
         ) : null}
@@ -226,24 +226,24 @@ export function TwelveWeekRescueTriggerBanner({
   return (
     <div
       role="alert"
-      className="relative overflow-hidden rounded-2xl border border-app-status-warning/20 bg-gradient-to-br from-app-surface via-app-surface to-app-status-warning/10 p-5 shadow-2xs transition-colors"
+      className="rounded-card border border-app-line bg-[var(--app-status-warning-soft)] p-4 sm:px-5"
     >
-      <div className="flex flex-col gap-4 sm:flex-row sm:items-center">
-        <div className="flex min-w-0 flex-1 items-start gap-4">
-          <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-app-bg/50 border border-app-line/30 text-app-status-warning shadow-3xs">
-            <AlertTriangle className="h-5 w-5" aria-hidden="true" />
+      <div className="flex flex-col gap-3.5 sm:flex-row sm:items-center">
+        <div className="flex min-w-0 flex-1 items-start gap-3">
+          <div className="mt-0.5 flex size-9 shrink-0 items-center justify-center rounded-[var(--app-radius-control)] border border-app-line bg-app-surface text-app-status-warning">
+            <AlertTriangle className="size-[18px]" strokeWidth={1.8} aria-hidden="true" />
           </div>
           <div className="min-w-0 flex-1 space-y-0.5">
-            <p className="font-serif text-base font-semibold text-app-status-warning leading-snug">
+            <p className="text-[15px] font-semibold leading-snug text-app-ink">
               {trigger.headline}
             </p>
-            <p className="text-xs leading-relaxed text-app-ink-soft">{trigger.detail}</p>
+            <p className="text-[14px] leading-normal text-app-ink-muted">{trigger.detail}</p>
           </div>
         </div>
-        <div className="flex w-full shrink-0 items-center gap-2.5 sm:w-auto pt-2 sm:pt-0">
+        <div className="flex w-full shrink-0 items-center gap-2 sm:w-auto">
           <button
             type="button"
-            className="inline-flex min-h-11 flex-1 items-center justify-center rounded-xl bg-app-status-warning px-5 py-2.5 text-xs font-bold text-white transition-[background-color,box-shadow,opacity,transform] duration-150 hover:bg-app-status-warning/90 hover:opacity-95 hover:shadow-2xs active:scale-[0.98] sm:flex-none"
+            className="inline-flex min-h-10 flex-1 items-center justify-center rounded-[var(--app-radius-control)] bg-app-status-warning px-4 py-2 text-[14px] font-semibold text-white transition-colors duration-150 hover:bg-app-status-warning/90 active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-app-status-warning/40 dark:text-[var(--app-ink-on-accent)] sm:flex-none"
             onClick={() => {
               const action = isUpgradeTrigger ? "upgrade" : "navigate_system";
               onActionTaken(trigger, action);
@@ -255,7 +255,7 @@ export function TwelveWeekRescueTriggerBanner({
           </button>
           <button
             type="button"
-            className="inline-flex min-h-11 flex-1 items-center justify-center rounded-xl border border-app-line/80 bg-app-surface px-5 py-2.5 text-xs font-semibold text-app-ink-soft transition-[background-color,border-color,box-shadow,color,transform] duration-150 hover:bg-app-bg hover:text-app-ink hover:shadow-3xs active:scale-[0.98] sm:flex-none"
+            className="inline-flex min-h-10 flex-1 items-center justify-center rounded-[var(--app-radius-control)] border border-app-line bg-app-surface px-4 py-2 text-[14px] font-semibold text-app-ink transition-colors duration-150 hover:bg-app-bg-subtle active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-app-accent/40 sm:flex-none"
             onClick={() => onDismiss(trigger.kind)}
           >
             Bỏ qua

@@ -202,14 +202,14 @@ export function PublicVisitorView({
     <div className="dof-landing">
       {/* Top public header (.pt) */}
       <header className="sticky top-0 z-50 border-b border-app-line bg-app-surface">
-        <div className="mx-auto flex h-16 max-w-[1440px] items-center justify-between gap-4 px-5 pr-3 lg:h-[76px] lg:px-10">
+        <div className="mx-auto flex h-16 max-w-[1440px] items-center justify-between gap-2 px-3 sm:gap-4 sm:px-5 lg:h-[76px] lg:px-10">
           <button
             type="button"
             onClick={() => scrollToId("top")}
             aria-label="Về đầu trang Dear Our Future"
-            className="flex items-center rounded-[10px] py-1 text-left"
+            className="flex min-w-0 shrink items-center rounded-[10px] py-1 text-left"
           >
-            <BrandLogo compact />
+            <BrandLogo compact className="gap-2 sm:gap-2.5 [&>span:last-child]:text-[15px] sm:[&>span:last-child]:text-[17px]" />
           </button>
 
           <nav aria-label="Điều hướng giới thiệu" className="hidden items-center gap-8 md:flex">
@@ -236,7 +236,7 @@ export function PublicVisitorView({
             </a>
           </nav>
 
-          <div className="flex items-center gap-2">
+          <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
             <span className="hidden md:inline-flex">
               <LandingMindfulPlayerSlot />
             </span>
@@ -249,7 +249,7 @@ export function PublicVisitorView({
               onPointerDown={onAuthIntent}
               onPointerEnter={onAuthIntent}
               onTouchStart={onAuthIntent}
-              className="hidden sm:inline-flex text-app-accent border-app-line bg-app-surface hover:bg-app-bg-subtle"
+              className="px-2.5 text-[13px] text-app-accent border-app-line bg-app-surface hover:bg-app-bg-subtle sm:px-3.5 sm:text-[14px]"
             >
               Đăng nhập
             </Button>
@@ -261,6 +261,7 @@ export function PublicVisitorView({
               onPointerDown={onStartIntent}
               onPointerEnter={onStartIntent}
               onTouchStart={onStartIntent}
+              className="px-3 text-[13px] sm:px-3.5 sm:text-[14px]"
             >
               Bắt đầu
             </Button>
@@ -307,7 +308,7 @@ export function PublicVisitorView({
               <p className="text-[14px] text-app-ink-muted">
                 {isDemo
                   ? "Mất khoảng 3 phút, chưa cần đăng ký."
-                  : "Mất khoảng 3 phút để hoàn thành lộ trình đầu tiên."}
+                  : "Miễn phí. Mất khoảng 15 phút để có kế hoạch đầu tiên."}
               </p>
             </div>
 

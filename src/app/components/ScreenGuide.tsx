@@ -143,6 +143,7 @@ export function ScreenGuide({
   const hasShellTrigger = useContext(ScreenGuideContext);
   const isMobile = useIsMobile();
   const hiddenTriggerRef = useRef<HTMLSpanElement | null>(null);
+  const autoOpenedRef = useRef(false);
 
   const openGuide = useCallback(
     (force = false) => {
@@ -162,7 +163,10 @@ export function ScreenGuide({
 
   useEffect(() => {
     if (autoOpen && !hasSeenNewUserGuide() && !hasCompletedFirstRunGuidance() && !hasSeenGuide(screenId)) {
-      const timer = window.setTimeout(() => openGuide(false), 450);
+      const timer = window.setTimeout(() => {
+        autoOpenedRef.current = true;
+        openGuide(false);
+      }, 450);
       return () => window.clearTimeout(timer);
     }
 
@@ -211,6 +215,20 @@ export function ScreenGuide({
     setSeen(true);
     setOpen(false);
   }, [screenId]);
+
+  const handleOpenAutoFocus = useCallback((event: Event) => {
+    if (!autoOpenedRef.current) return;
+    autoOpenedRef.current = false;
+    const active = document.activeElement;
+    if (
+      active instanceof HTMLInputElement ||
+      active instanceof HTMLTextAreaElement ||
+      active instanceof HTMLSelectElement ||
+      (active instanceof HTMLElement && active.isContentEditable)
+    ) {
+      event.preventDefault();
+    }
+  }, []);
 
   const handleCloseAutoFocus = useCallback(
     (event: Event) => {
@@ -352,6 +370,7 @@ export function ScreenGuide({
             className="w-[min(22rem,calc(100vw-2rem))] border-app-line bg-app-surface p-0 shadow-app-lg"
             role="dialog"
             aria-label={title}
+            onOpenAutoFocus={handleOpenAutoFocus}
             onCloseAutoFocus={handleCloseAutoFocus}
           >
             {renderGuideBody("popover")}

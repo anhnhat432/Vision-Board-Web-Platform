@@ -36,6 +36,8 @@ interface TwelveWeekSystemNoticesProps {
   dismissedTriggerKind: string | null;
   setDismissedTriggerKind: (kind: string | null) => void;
   handleOpenUpgradeDialog: (context: PremiumFeatureContext, planCode: Exclude<PricingPlanCode, "FREE">) => void;
+  /** Suppress slow-pace rescue banner when inline "Cứu nhịp nhẹ" is already visible on the Today tab. */
+  hideSlowPaceRescueBanner?: boolean;
 }
 
 export function TwelveWeekSystemNotices({
@@ -60,8 +62,12 @@ export function TwelveWeekSystemNotices({
   dismissedTriggerKind,
   setDismissedTriggerKind,
   handleOpenUpgradeDialog,
+  hideSlowPaceRescueBanner = false,
 }: TwelveWeekSystemNoticesProps) {
-  const activeTrigger = activeTriggers.filter((trigger) => trigger.kind !== dismissedTriggerKind)[0] ?? null;
+  const activeTrigger =
+    activeTriggers
+      .filter((trigger) => trigger.kind !== dismissedTriggerKind)
+      .filter((trigger) => !(hideSlowPaceRescueBanner && trigger.kind !== "trial_ending"))[0] ?? null;
   const visibleNoticeKind = hasBackendSyncIssue
     ? "sync"
     : shouldShowWeeklyReviewBanner
@@ -82,14 +88,14 @@ export function TwelveWeekSystemNotices({
         >
           <button
             type="button"
-            className="inline-flex min-h-11 w-full items-center justify-center rounded-xl bg-app-status-warning px-5 py-2 text-xs font-bold text-white transition-[background-color,box-shadow,transform] duration-150 hover:bg-app-status-warning/90 hover:shadow-2xs active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-app-status-warning/30 sm:w-auto"
+            className="inline-flex min-h-11 w-full items-center justify-center rounded-[var(--app-radius-control)] bg-app-status-warning px-4 py-2 text-[14px] font-semibold text-white transition-colors duration-150 hover:bg-app-status-warning/90 active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-app-status-warning/40 dark:text-[var(--app-ink-on-accent)] sm:w-auto"
             onClick={() => handleTabChange("week")}
           >
             Mở review tuần
           </button>
           <button
             type="button"
-            className="inline-flex min-h-11 w-full items-center justify-center rounded-xl border border-app-line/80 bg-app-surface px-5 py-2 text-xs font-semibold text-app-ink transition-[background-color,border-color,box-shadow,transform] duration-150 hover:bg-app-bg hover:shadow-3xs active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-app-status-warning/30 sm:w-auto"
+            className="inline-flex min-h-11 w-full items-center justify-center rounded-[var(--app-radius-control)] border border-app-line bg-app-surface px-4 py-2 text-[14px] font-semibold text-app-ink transition-colors duration-150 hover:bg-app-bg-subtle active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-app-accent/40 sm:w-auto"
             onClick={handleSnoozeWeeklyReview}
           >
             Nhắc lại sau 24h
@@ -111,14 +117,14 @@ export function TwelveWeekSystemNotices({
         >
           <button
             type="button"
-            className="inline-flex min-h-11 w-full items-center justify-center rounded-xl bg-app-status-warning px-5 py-2 text-xs font-bold text-white transition-[background-color,box-shadow,transform] duration-150 hover:bg-app-status-warning/90 hover:shadow-2xs active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-app-status-warning/30 sm:w-auto"
+            className="inline-flex min-h-11 w-full items-center justify-center rounded-[var(--app-radius-control)] bg-app-status-warning px-4 py-2 text-[14px] font-semibold text-white transition-colors duration-150 hover:bg-app-status-warning/90 active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-app-status-warning/40 dark:text-[var(--app-ink-on-accent)] sm:w-auto"
             onClick={() => navigate("/life-insight")}
           >
             Thiết lập lại chu kỳ
           </button>
           <button
             type="button"
-            className="inline-flex min-h-11 w-full items-center justify-center rounded-xl border border-app-line/80 bg-app-surface px-5 py-2 text-xs font-semibold text-app-ink transition-[background-color,border-color,box-shadow,transform] duration-150 hover:bg-app-bg hover:shadow-3xs active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-app-status-warning/30 sm:w-auto"
+            className="inline-flex min-h-11 w-full items-center justify-center rounded-[var(--app-radius-control)] border border-app-line bg-app-surface px-4 py-2 text-[14px] font-semibold text-app-ink transition-colors duration-150 hover:bg-app-bg-subtle active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-app-accent/40 sm:w-auto"
             onClick={() => handleTabChange("settings")}
           >
             Mở cài đặt
@@ -134,7 +140,7 @@ export function TwelveWeekSystemNotices({
         >
           <button
             type="button"
-            className="inline-flex min-h-11 w-full items-center justify-center rounded-xl bg-app-status-error px-5 py-2 text-xs font-bold text-white transition-[background-color,box-shadow,opacity,transform] duration-150 hover:bg-app-status-error/90 hover:shadow-2xs active:scale-[0.98] disabled:pointer-events-none disabled:opacity-60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-app-status-error/30 sm:w-auto"
+            className="inline-flex min-h-11 w-full items-center justify-center rounded-[var(--app-radius-control)] bg-app-status-error px-4 py-2 text-[14px] font-semibold text-white transition-colors duration-150 hover:bg-app-status-error/90 active:scale-[0.98] disabled:pointer-events-none disabled:opacity-60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-app-status-error/40 dark:text-[var(--app-ink-on-accent)] sm:w-auto"
             disabled={isBackendSyncing}
             onClick={handleRunOutboxSync}
           >
@@ -142,7 +148,7 @@ export function TwelveWeekSystemNotices({
           </button>
           <button
             type="button"
-            className="inline-flex min-h-11 w-full items-center justify-center rounded-xl border border-app-line/80 bg-app-surface px-5 py-2 text-xs font-semibold text-app-ink transition-[background-color,border-color,box-shadow,transform] duration-150 hover:bg-app-bg hover:shadow-3xs active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--color-danger-border)] sm:w-auto"
+            className="inline-flex min-h-11 w-full items-center justify-center rounded-[var(--app-radius-control)] border border-app-line bg-app-surface px-4 py-2 text-[14px] font-semibold text-app-ink transition-colors duration-150 hover:bg-app-bg-subtle active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-app-accent/40 sm:w-auto"
             onClick={() => handleTabChange("settings")}
           >
             Xem trạng thái sync

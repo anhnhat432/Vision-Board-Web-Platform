@@ -347,7 +347,7 @@ const SUGGESTION_LIBRARY: Record<RescueSuggestionId, Omit<RescueSuggestion, "id"
   },
   "review-plan": {
     title: "Xem lại kế hoạch — đừng bỏ mục tiêu",
-    hint: "Kế hoạch chệch không đồng nghĩa với mục tiêu sai. Mở Setup chỉnh nhịp, không reset từ đầu.",
+    hint: "Chỉnh nhịp trong Cài đặt kế hoạch, không phải làm lại từ đầu.",
   },
 };
 

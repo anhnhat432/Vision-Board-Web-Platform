@@ -22,9 +22,9 @@ interface CoachActionLink {
 function getActionLink(action: CoachRecommendation["primaryAction"]): CoachActionLink | null {
   switch (action.type) {
     case "open_task":
-      return { href: "/12-week-system?tab=today", label: "Mở trong Today" };
+      return { href: "/12-week-system?tab=today", label: "Mở Hôm nay" };
     case "open_today":
-      return { href: "/12-week-system?tab=today", label: "Mở Today" };
+      return { href: "/12-week-system?tab=today", label: "Mở Hôm nay" };
     case "open_week_review":
       return { href: "/12-week-system?tab=week", label: "Review tuần" };
     case "open_week_plan":

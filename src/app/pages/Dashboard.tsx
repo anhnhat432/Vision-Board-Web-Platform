@@ -1145,7 +1145,7 @@ function DemoDataNotice({ onOpenLifeBalance }: { onOpenLifeBalance: () => void }
         <button
           type="button"
           onClick={onOpenLifeBalance}
-          className="inline-flex min-h-11 shrink-0 items-center justify-center rounded-lg bg-app-accent px-3.5 py-2 text-sm font-medium text-white transition-colors duration-150 hover:bg-app-accent-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-app-accent/30"
+          className="inline-flex min-h-11 shrink-0 items-center justify-center rounded-[var(--app-radius-control)] bg-app-accent px-3.5 py-2 text-sm font-medium text-[var(--app-ink-on-accent)] transition-colors duration-150 hover:bg-app-accent-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-app-accent/40"
         >
           Cập nhật ngay
         </button>

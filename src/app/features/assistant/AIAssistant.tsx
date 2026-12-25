@@ -2,6 +2,7 @@ import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import { useLocation } from "react-router";
 import { loadWithChunkReload } from "@/app/utils/chunkLoad";
 import { AssistantMascot } from "./AssistantMascot";
+import { publishAssistantNudge, resetAssistantNudgeStore } from "./assistantNudgeStore";
 import { MascotBubble } from "./MascotBubble";
 import { useBubblePeek } from "./useBubblePeek";
 import { useDraggableMascot } from "./useDraggableMascot";
@@ -36,6 +37,21 @@ export function AIAssistant({ showFloatingTrigger = false }: AIAssistantProps) {
     pause: !showFloatingTrigger || isOpen || isDragging || nudge.active,
   });
   const previousOpenRef = useRef(false);
+
+  useEffect(() => {
+    publishAssistantNudge({
+      nudge,
+      isOpen,
+      dismissNudge,
+      actOnNudge,
+    });
+  }, [actOnNudge, dismissNudge, isOpen, nudge]);
+
+  useEffect(() => {
+    return () => {
+      resetAssistantNudgeStore();
+    };
+  }, []);
 
   useEffect(() => {
     const handleOpen = () => {

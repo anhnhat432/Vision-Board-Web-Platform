@@ -74,6 +74,7 @@ import {
 } from "../../app/utils/twelve-week-premium";
 import {
   BILLING_SUPPORT_EMAIL,
+  formatBillingVnd,
   formatPaymentAmount,
   formatPaymentDate,
   getBillingCycleLabel,
@@ -93,7 +94,7 @@ import type {
 import { useCheckoutReturn } from "./useCheckoutReturn";
 import { usePaymentHistory } from "./usePaymentHistory";
 import { useCouponValidation, type DiscountInfo } from "./useCouponValidation";
-import { PLUS_MONTHLY_PRICE_VND, formatVndAmount } from "@/app/utils/billing-pricing";
+import { PLUS_MONTHLY_PRICE_VND } from "@/app/utils/billing-pricing";
 
 interface SaleEventInfo {
   name: string;
@@ -118,8 +119,8 @@ function getPlusSaleFallbackFinalAmount(saleEvent: SaleEventInfo): number {
 
 function getSaleBadgeLabel(saleEvent: SaleEventInfo): string | null {
   if (saleEvent.discountPercent) return `-${saleEvent.discountPercent}%`;
-  if (saleEvent.discountValue) return `-${formatVndAmount(saleEvent.discountValue)}`;
-  if (saleEvent.discountAmount) return `-${formatVndAmount(saleEvent.discountAmount)}`;
+  if (saleEvent.discountValue) return `-${formatBillingVnd(saleEvent.discountValue)}`;
+  if (saleEvent.discountAmount) return `-${formatBillingVnd(saleEvent.discountAmount)}`;
   return null;
 }
 
@@ -916,18 +917,18 @@ export function BillingPlan() {
             <div>
               <div className="flex flex-wrap items-baseline gap-2.5">
                 <span className="font-serif text-[34px] font-bold leading-[1.2] text-white">
-                  {formatVndAmount(plusDisplayAmount)}
+                  {formatBillingVnd(plusDisplayAmount)}
                 </span>
                 <span className="text-[15px] text-[#C4DACB]">mỗi tháng</span>
                 {effectiveSaleEvent && getSaleBadgeLabel(effectiveSaleEvent) ? (
-                  <span className="rounded-[6px] bg-white/15 px-2 py-0.5 text-[12px] font-semibold text-[#C6EE4F]">
+                  <span className="rounded-[6px] bg-white/15 px-2 py-0.5 text-[12px] font-semibold text-[var(--app-highlight)]">
                     {getSaleBadgeLabel(effectiveSaleEvent)}
                   </span>
                 ) : null}
               </div>
               {plusHasDiscount ? (
                 <p className="mt-1 text-[14px] text-[#C4DACB]">
-                  Giá thường <s>{formatVndAmount(PLUS_MONTHLY_PRICE_VND)}</s>
+                  Giá thường <s>{formatBillingVnd(PLUS_MONTHLY_PRICE_VND)}</s>
                 </p>
               ) : null}
             </div>
@@ -1153,9 +1154,9 @@ export function BillingPlan() {
           {hasActiveDiscount ? (
             <p className="text-[14px] font-medium text-app-accent">
               {activeDiscount
-                ? `Đã áp dụng ${activeDiscount.discountName ?? activeDiscount.discountCode} — còn ${formatVndAmount(plusDisplayAmount)}.`
+                ? `Đã áp dụng ${activeDiscount.discountName ?? activeDiscount.discountCode} — còn ${formatBillingVnd(plusDisplayAmount)}.`
                 : effectiveSaleEvent
-                  ? `Đang áp dụng ${effectiveSaleEvent.name} — còn ${formatVndAmount(plusDisplayAmount)}.`
+                  ? `Đang áp dụng ${effectiveSaleEvent.name} — còn ${formatBillingVnd(plusDisplayAmount)}.`
                   : null}
             </p>
           ) : null}

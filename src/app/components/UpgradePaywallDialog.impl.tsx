@@ -284,7 +284,7 @@ export function UpgradePaywallDialog({
                 return isRecommended ? (
                   <FeaturedCard key={plan.code} className="overflow-hidden p-5 sm:p-6">
                     {isRecommended && (
-                      <span className="absolute right-4 top-4 rounded-full bg-app-accent px-3 py-1 text-xs font-medium text-white">
+                      <span className="absolute right-4 top-4 rounded-full bg-app-accent px-3 py-1 text-xs font-medium text-[var(--app-ink-on-accent)]">
                         Phổ biến
                       </span>
                     )}
@@ -351,7 +351,7 @@ export function UpgradePaywallDialog({
                       className={`mt-5 w-full ${
                         isCurrent
                           ? "border-app-line bg-app-surface text-app-ink hover:bg-app-bg"
-                          : "border-transparent bg-app-accent text-white hover:bg-app-accent/90"
+                          : "border-transparent bg-app-accent text-[var(--app-ink-on-accent)] hover:bg-app-accent-hover"
                       }`}
                       disabled={isUpgrading || paidCheckoutDisabled}
                       variant="outline"
@@ -367,7 +367,7 @@ export function UpgradePaywallDialog({
                     className="overflow-hidden rounded-card-lg border border-app-line bg-app-surface p-5 shadow-[var(--shadow-1)] sm:p-6"
                   >
                     {isRecommended && (
-                      <span className="absolute right-4 top-4 rounded-full bg-app-accent px-3 py-1 text-xs font-medium text-white">
+                      <span className="absolute right-4 top-4 rounded-full bg-app-accent px-3 py-1 text-xs font-medium text-[var(--app-ink-on-accent)]">
                         Phổ biến
                       </span>
                     )}
@@ -434,7 +434,7 @@ export function UpgradePaywallDialog({
                       className={`mt-5 w-full ${
                         isCurrent
                           ? "border-app-line bg-app-surface text-app-ink hover:bg-app-bg"
-                          : "border-transparent bg-app-accent text-white hover:bg-app-accent/90"
+                          : "border-transparent bg-app-accent text-[var(--app-ink-on-accent)] hover:bg-app-accent-hover"
                       }`}
                       disabled={isUpgrading || paidCheckoutDisabled}
                       variant="outline"

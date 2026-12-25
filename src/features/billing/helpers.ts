@@ -46,12 +46,19 @@ export function getBillingCycleLabel(billingCycle: string): string {
   }
 }
 
+export function formatBillingVnd(amount: number): string {
+  return `${new Intl.NumberFormat("vi-VN").format(amount)}đ`;
+}
+
 export function formatPaymentAmount(amount: number, currency: string): string {
+  if (!currency || currency.toUpperCase() === "VND") {
+    return formatBillingVnd(amount);
+  }
   try {
     return new Intl.NumberFormat("vi-VN", {
       style: "currency",
-      currency: currency || "VND",
-      maximumFractionDigits: currency === "VND" ? 0 : 2,
+      currency,
+      maximumFractionDigits: 2,
     }).format(amount);
   } catch {
     return `${amount.toLocaleString("vi-VN")} ${currency}`;
