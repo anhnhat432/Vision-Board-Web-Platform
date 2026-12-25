@@ -116,4 +116,14 @@ describe("TwelveWeekSystemNotices", () => {
     );
     expect(screen.getByText("Gói Plus sắp hết hạn")).toBeInTheDocument();
   });
+
+  it("returns null when no notice is active", () => {
+    const { container } = renderNotices({
+      hasBackendSyncIssue: false,
+      shouldShowWeeklyReviewBanner: false,
+      hasIncompletePlanStructure: false,
+      activeTriggers: [],
+    });
+    expect(container.firstChild).toBeNull();
+  });
 });

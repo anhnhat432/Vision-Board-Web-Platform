@@ -121,7 +121,7 @@ export function TwelveWeekSystemDialogs({
               Quay lại
             </AlertDialogCancel>
             <AlertDialogAction
-              className="bg-app-status-error text-white hover:bg-app-status-error/90"
+              className="bg-app-status-error text-white hover:bg-app-status-error/90 dark:text-[var(--app-ink-on-accent)]"
               onClick={handleResetCycle}
             >
               Làm mới từ tuần này
@@ -144,7 +144,7 @@ export function TwelveWeekSystemDialogs({
               Giữ lại
             </AlertDialogCancel>
             <AlertDialogAction
-              className="bg-app-status-error text-white hover:bg-app-status-error/90"
+              className="bg-app-status-error text-white hover:bg-app-status-error/90 dark:text-[var(--app-ink-on-accent)]"
               onClick={handleClearLocalSignals}
             >
               Xóa dấu vết trên thiết bị
@@ -196,7 +196,7 @@ export function TwelveWeekSystemDialogs({
               Quay lại
             </AlertDialogCancel>
             <AlertDialogAction
-              className="bg-app-status-error text-white hover:bg-app-status-error/90 disabled:opacity-50"
+              className="bg-app-status-error text-white hover:bg-app-status-error/90 disabled:opacity-50 dark:text-[var(--app-ink-on-accent)]"
               onClick={handleConfirmDeleteCloudWorkspace}
               disabled={!isCloudDeleteConfirmed || cloudDeleteText !== "XOACLOUD"}
             >

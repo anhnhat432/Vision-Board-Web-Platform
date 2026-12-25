@@ -1329,8 +1329,7 @@ export function TwelveWeekSystem() {
 
             <button
               type="button"
-              className="w-full bg-app-accent hover:bg-app-accent-hover text-white font-bold py-3 px-5 rounded-xl shadow-app-md active:scale-[0.98] transition-all text-xs flex items-center justify-center gap-1.5 cursor-pointer"
-              style={{ backgroundColor: "var(--color-accent)" }}
+              className="w-full bg-app-accent hover:bg-app-accent-hover text-[var(--app-ink-on-accent)] font-bold py-3 px-5 rounded-xl shadow-app-md active:scale-[0.98] transition-all text-xs flex items-center justify-center gap-1.5 cursor-pointer"
               onClick={() => {
                 setShowSuccessOverlay(false);
                 handleTabChange("today");

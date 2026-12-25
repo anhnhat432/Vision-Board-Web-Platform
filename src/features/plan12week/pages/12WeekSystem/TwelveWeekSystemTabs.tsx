@@ -385,7 +385,7 @@ export function TwelveWeekSystemTabs({
         </Tabs>
       </nav>
 
-      <div data-testid="twelve-week-notice-slot" className="min-w-0" aria-live="polite">
+      <div data-testid="twelve-week-notice-slot" className="min-w-0 empty:hidden" aria-live="polite">
         {noticeSlot}
       </div>
 

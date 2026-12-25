@@ -63,7 +63,6 @@ import { Button } from "../ui/button";
 import { LazyMindfulPlayer } from "../ui/lazy-mindful-player";
 import { Toaster } from "../ui/sonner";
 import { Tooltip, TooltipContent, TooltipTrigger } from "../ui/tooltip";
-import { useIsMobile } from "../ui/use-mobile";
 import { AppSidebar } from "./AppSidebar";
 import type { CommandPaletteGoal } from "./CommandPalette";
 import { EmailVerificationBanner } from "./EmailVerificationBanner";
@@ -176,6 +175,28 @@ function getContextualGuide(pathname: string, isSignedOutVisitor: boolean): Cont
   return null;
 }
 
+const DESKTOP_HEADER_BREAKPOINT = 1024;
+
+function useIsDesktopHeader(): boolean {
+  const [isDesktop, setIsDesktop] = useState<boolean>(() => {
+    if (typeof window === "undefined") return true;
+    return window.innerWidth >= DESKTOP_HEADER_BREAKPOINT;
+  });
+
+  useEffect(() => {
+    if (typeof window === "undefined") return undefined;
+    const mql = window.matchMedia(`(min-width: ${DESKTOP_HEADER_BREAKPOINT}px)`);
+    const onChange = () => {
+      setIsDesktop(window.innerWidth >= DESKTOP_HEADER_BREAKPOINT);
+    };
+    mql.addEventListener("change", onChange);
+    onChange();
+    return () => mql.removeEventListener("change", onChange);
+  }, []);
+
+  return isDesktop;
+}
+
 export function RootLayout() {
   const navigate = useNavigate();
   const location = useLocation();
@@ -196,7 +217,7 @@ export function RootLayout() {
   const showAssistant = ASSISTANT_ROUTES.has(location.pathname);
   const outlet = useOutlet();
   const demoMode = isDemoMode();
-  const isMobileViewport = useIsMobile();
+  const isDesktopHeader = useIsDesktopHeader();
   const {
     authLoading,
     isConfigured,
@@ -1009,7 +1030,7 @@ export function RootLayout() {
                       <HeaderAssistantButton
                         variant="mobile"
                         onOpenAssistant={handleOpenAssistant}
-                        showNudgeBubble={isMobileViewport}
+                        showNudgeBubble={!isDesktopHeader}
                       />
                     ) : null}
                   </div>
@@ -1229,7 +1250,7 @@ export function RootLayout() {
                       <HeaderAssistantButton
                         variant="desktop"
                         onOpenAssistant={handleOpenAssistant}
-                        showNudgeBubble={!isMobileViewport}
+                        showNudgeBubble={isDesktopHeader}
                       />
                     ) : null}
                   </div>

@@ -221,7 +221,9 @@ describe("useProactiveNudge", () => {
     expect(result.current.nudge).toMatchObject({
       type: "overdue_tasks",
       relatedTaskId: "task-old",
-      message: "2 task quá hạn. Chọn 1 việc nhỏ để rescue hôm nay nhé.",
+      title: "Việc quá hạn",
+      message: "Bạn có 2 việc quá hạn. Chọn 1 việc nhỏ để bắt đầu lại nhé.",
+      actionLabel: "Xem việc",
     });
   });
 

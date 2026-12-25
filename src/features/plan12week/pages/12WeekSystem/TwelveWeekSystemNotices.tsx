@@ -78,6 +78,10 @@ export function TwelveWeekSystemNotices({
           ? "rescue"
           : null;
 
+  if (visibleNoticeKind === null) {
+    return null;
+  }
+
   return (
     <div>
       {visibleNoticeKind === "review" && (
