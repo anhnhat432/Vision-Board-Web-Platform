@@ -1,6 +1,5 @@
-import { ChevronDown, ChevronUp, Heart, Lightbulb, X } from "lucide-react";
+import { ChevronDown, Lightbulb, X } from "lucide-react";
 import { type Dispatch, type SetStateAction, useState } from "react";
-import { cn } from "@/app/components/ui/utils";
 import type { GoalArchetype } from "@/lib/smart-goal/goalArchetypes";
 import { FieldError } from "../../../components/ui/field-error";
 import { Input } from "../../../components/ui/input";
@@ -26,9 +25,6 @@ export function RelevantStep({
   focusArea,
 }: RelevantStepProps) {
   const [hasBlurredMotivation, setHasBlurredMotivation] = useState(false);
-  const [showTips, setShowTips] = useState(false);
-  // Inline validation cho lý do (bắt buộc + tối thiểu 15 ký tự) phân giải qua
-  // resolveFieldValidationState (Req 13.1–13.3).
   const motivationError = resolveFieldErrorDisplay(
     smartData.relevant.motivation_reason.trim(),
     [{ kind: "required" }, { kind: "minLength", value: 15 }],
@@ -55,10 +51,6 @@ export function RelevantStep({
             reason: "Cải thiện sự tập trung, rèn tính nhất quán và giảm căng thẳng",
             alignment: "Phát triển bản thân",
           },
-          {
-            reason: "Tạo nền tảng vững chắc để các mục tiêu khác trong năm dễ thực hiện hơn",
-            alignment: "Phát triển bản thân",
-          },
         ];
       case "skill_learning":
         return [
@@ -67,12 +59,8 @@ export function RelevantStep({
             alignment: "Sự nghiệp & Công việc",
           },
           {
-            reason: "Làm chủ kiến thức mới, tăng tính cạnh tranh và tự tin giải quyết vấn đề",
+            reason: "Làm chủ kiến thức mới và tự tin giải quyết bài toán thực tế",
             alignment: "Học tập & Trí tuệ",
-          },
-          {
-            reason: "Mở ra hướng đi mới và tăng thu nhập dài hạn nhờ năng lực được công nhận",
-            alignment: "Sự nghiệp & Tài chính",
           },
         ];
       case "project_completion":
@@ -82,12 +70,8 @@ export function RelevantStep({
             alignment: "Dự án cá nhân",
           },
           {
-            reason: "Tạo nền tảng vững chắc và khẳng định uy tín năng lực cho tương lai",
-            alignment: "Sự nghiệp & uy tín",
-          },
-          {
-            reason: "Học cách quản lý dự án từ đầu đến cuối, rèn kỹ năng thực tiễn",
-            alignment: "Kỹ năng thực tiễn",
+            reason: "Tạo nền tảng vững chắc và khẳng định năng lực cho bước tiếp theo",
+            alignment: "Sự nghiệp & Uy tín",
           },
         ];
       case "financial_goal":
@@ -95,10 +79,6 @@ export function RelevantStep({
           {
             reason: "Xây dựng quỹ dự phòng tài chính an toàn, bảo vệ bản thân trước rủi ro",
             alignment: "Tài chính & Tích lũy",
-          },
-          {
-            reason: "Tối ưu dòng tiền, đầu tư hiệu quả phục vụ tự do tài chính dài hạn",
-            alignment: "Tài chính cá nhân",
           },
           {
             reason: "Giảm lo âu về tiền bạc để tập trung vào các mục tiêu ý nghĩa hơn",
@@ -112,12 +92,8 @@ export function RelevantStep({
             alignment: "Phát triển bản thân",
           },
           {
-            reason: "Sắp xếp lại nhịp sống cân bằng, dọn dẹp stress và tạo không gian thư thái",
+            reason: "Sắp xếp lại nhịp sống cân bằng, giảm căng thẳng và tạo không gian thư thái",
             alignment: "Cân bằng cuộc sống",
-          },
-          {
-            reason: "Tạo động lực tích cực, giúp mình tin tưởng vào khả năng thay đổi",
-            alignment: "Tinh thần & Động lực",
           },
         ];
     }
@@ -133,10 +109,9 @@ export function RelevantStep({
 
   return (
     <div className="space-y-4">
-      <div>
-        <label htmlFor="smart-relevant-reason" className={cn(labelClass, "flex items-center gap-1.5")}>
-          <Heart className="h-4 w-4 text-app-accent" />
-          Vì sao mục tiêu này quan trọng với bạn?
+      <div className="space-y-2">
+        <label htmlFor="smart-relevant-reason" className={labelClass}>
+          Vì sao mục tiêu này thực sự quan trọng với bạn?
           <span className={requiredMarkerClass} aria-hidden="true">
             *
           </span>
@@ -156,7 +131,7 @@ export function RelevantStep({
             }))
           }
           onBlur={() => setHasBlurredMotivation(true)}
-          className={`${textareaClass} min-h-[120px] focus:ring-2 focus:ring-app-accent/20 transition-all`}
+          className={`${textareaClass} min-h-[124px] rounded-[var(--app-radius-control)] border-app-line bg-app-surface px-4 py-3 text-[15px] leading-relaxed shadow-none`}
           aria-invalid={showMotivationError}
           aria-describedby={showMotivationError ? "smart-relevant-reason-error" : undefined}
         />
@@ -166,12 +141,18 @@ export function RelevantStep({
         ) : null}
       </div>
 
-      <div className="rounded-card border border-app-line bg-app-accent-subtle/20 p-3.5 space-y-3">
-        <div>
-          <p className="text-[11px] font-semibold text-app-accent mb-2 flex items-center gap-1.5 select-none">
-            <Heart className="h-3.5 w-3.5" aria-hidden="true" /> Gợi ý lý do nhanh
-          </p>
-          <div className="grid gap-2 select-none sm:grid-cols-2">
+      {/* Single collapsible disclosure for suggestions, tips, and optional life alignment */}
+      <details className="group rounded-card border border-app-line bg-app-surface">
+        <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between gap-3 rounded-card px-4 py-3 text-[14px] font-semibold text-app-ink transition-colors hover:bg-app-bg-subtle focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-app-accent/40 [&::-webkit-details-marker]:hidden">
+          <span>Tùy chỉnh thêm (gợi ý lý do, khía cạnh liên kết và mẹo viết)</span>
+          <ChevronDown
+            className="size-4 shrink-0 text-app-ink-muted transition-transform group-open:rotate-180"
+            aria-hidden="true"
+          />
+        </summary>
+
+        <div className="space-y-4 border-t border-app-line px-4 py-4">
+          <div className="grid gap-2 sm:grid-cols-2">
             {suggestions.map((suggestion) => (
               <button
                 key={suggestion.reason}
@@ -186,78 +167,56 @@ export function RelevantStep({
                   }));
                   setHasBlurredMotivation(true);
                 }}
-                className="flex min-h-12 w-full items-start rounded-xl border border-app-line bg-app-surface px-3 py-2.5 text-left text-xs font-semibold leading-5 text-app-ink shadow-sm transition-all duration-150 hover:border-app-accent/20 hover:bg-app-accent-soft/30 active:scale-[0.99] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-app-accent/40 cursor-pointer"
+                className="flex min-h-11 w-full items-start rounded-[var(--app-radius-control)] border border-app-line bg-app-bg-subtle px-3 py-2 text-left text-[13px] font-medium leading-snug text-app-ink transition-colors hover:border-app-accent/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-app-accent/40"
               >
                 <span className="break-words">
                   {suggestion.reason}{" "}
-                  <span className="text-[10px] text-app-ink-muted">({suggestion.alignment})</span>
+                  <span className="text-[11px] text-app-ink-muted">({suggestion.alignment})</span>
                 </span>
               </button>
             ))}
           </div>
-        </div>
 
-        <div className="border-t border-app-line/50 pt-2.5 select-none">
-          <button
-            type="button"
-            onClick={() => setShowTips(!showTips)}
-            className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-app-ink-muted hover:text-app-accent transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-app-accent/40 focus-visible:rounded-sm"
-          >
-            <Lightbulb className="h-3.5 w-3.5" aria-hidden="true" />
-            {showTips ? "Thu gọn mẹo viết lý do" : "Mẹo viết lý do hay"}
-            {showTips ? <ChevronUp className="h-3 w-3" aria-hidden="true" /> : <ChevronDown className="h-3 w-3" aria-hidden="true" />}
-          </button>
+          <div>
+            <label htmlFor="smart-life-alignment" className={labelClass}>
+              Khía cạnh cuộc sống bạn muốn liên kết (tùy chọn)
+            </label>
+            <Input
+              id="smart-life-alignment"
+              placeholder="Ví dụ: Sự nghiệp, Tài chính, Sức khỏe..."
+              value={smartData.relevant.life_dimension_alignment}
+              onChange={(event) =>
+                setSmartData((previous) => ({
+                  ...previous,
+                  relevant: {
+                    ...previous.relevant,
+                    life_dimension_alignment: event.target.value,
+                  },
+                }))
+              }
+              className={inputClass}
+            />
+            <p className={helperTextClass}>Bạn có thể bỏ trống nếu lý do ở trên đã chỉ rõ khía cạnh liên quan.</p>
+          </div>
 
-          {showTips && (
-            <div className="mt-3 grid gap-2.5 sm:grid-cols-2">
-              <div className="rounded-xl border border-app-accent/10 bg-app-accent-soft/40 p-3 flex items-start gap-2.5 text-xs leading-relaxed">
-                <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-app-accent-soft text-app-accent mt-0.5">
-                  <Lightbulb className="h-3.5 w-3.5" aria-hidden="true" />
-                </span>
-                <div>
-                  <p className="font-semibold text-app-accent">Nên viết rõ:</p>
-                  <p className="mt-0.5 text-app-ink-soft italic">
-                    "Để có quỹ khẩn cấp giúp gia đình an tâm trước rủi ro."
-                  </p>
-                </div>
-              </div>
-              <div className="rounded-xl border border-rose-500/10 bg-rose-50/30 dark:bg-rose-950/5 p-3 flex items-start gap-2.5 text-xs leading-relaxed">
-                <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-rose-500/10 text-rose-600 mt-0.5">
-                  <X className="h-3.5 w-3.5" strokeWidth={3} aria-hidden="true" />
-                </span>
-                <div>
-                  <p className="font-semibold text-rose-750 dark:text-rose-400">Tránh chung chung:</p>
-                  <p className="mt-0.5 text-app-ink-soft italic">
-                    "Kiếm nhiều tiền hơn" hoặc "Vì tôi thích thế."
-                  </p>
-                </div>
+          <div className="grid gap-2.5 sm:grid-cols-2">
+            <div className="flex items-start gap-2 rounded-[var(--app-radius-control)] bg-app-accent-soft p-3 text-[12px] leading-relaxed">
+              <Lightbulb className="mt-0.5 size-4 shrink-0 text-app-accent" aria-hidden="true" />
+              <div>
+                <p className="font-semibold text-app-accent">Nên viết rõ:</p>
+                <p className="mt-0.5 text-app-ink-soft">“Để có quỹ khẩn cấp giúp gia đình an tâm trước rủi ro.”</p>
               </div>
             </div>
-          )}
+            <div className="flex items-start gap-2 rounded-[var(--app-radius-control)] border border-app-status-error/20 bg-app-status-error/10 p-3 text-[12px] leading-relaxed">
+              <X className="mt-0.5 size-4 shrink-0 text-app-status-error" strokeWidth={2.5} aria-hidden="true" />
+              <div>
+                <p className="font-semibold text-app-status-error">Tránh chung chung:</p>
+                <p className="mt-0.5 text-app-ink-soft">“Kiếm nhiều tiền hơn” hoặc “Vì tôi thích thế.”</p>
+              </div>
+            </div>
+          </div>
         </div>
-      </div>
-
-      <div>
-        <label htmlFor="smart-life-alignment" className={labelClass}>
-          Khía cạnh cuộc sống liên kết (tùy chọn)
-        </label>
-        <Input
-          id="smart-life-alignment"
-          placeholder="Ví dụ: Sự nghiệp, Tài chính, Sức khỏe..."
-          value={smartData.relevant.life_dimension_alignment}
-          onChange={(event) =>
-            setSmartData((previous) => ({
-              ...previous,
-              relevant: {
-                ...previous.relevant,
-                life_dimension_alignment: event.target.value,
-              },
-            }))
-          }
-          className={inputClass}
-        />
-        <p className={helperTextClass}>Bạn có thể bỏ trống nếu lý do ở trên đã chỉ rõ khía cạnh liên quan.</p>
-      </div>
+      </details>
     </div>
   );
 }

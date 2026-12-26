@@ -1,4 +1,4 @@
-import { Check, ChevronDown } from "lucide-react";
+import { Check, ChevronDown, Pin } from "lucide-react";
 import { useState } from "react";
 import { Input } from "@/app/components/ui/input";
 import { cn } from "@/app/components/ui/utils";
@@ -118,24 +118,43 @@ export function ScheduleStepLab({
 
   return (
     <div className="space-y-6">
-      {/* Interactive 7-day weekly schedule grid matching mockup 26 */}
+      {/* Weekly schedule card: pin priority days via column header T2..CN, display-only cells below */}
       <section
         aria-labelledby="week-preview-title"
-        className="rounded-card border border-app-line bg-app-surface p-4 sm:p-5"
+        className="space-y-3 rounded-card border border-app-line bg-app-surface p-4 sm:p-5"
       >
-        <h3 id="week-preview-title" className="sr-only">
-          Lịch hành động trong tuần
-        </h3>
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h3 id="week-preview-title" className="text-[14px] font-semibold text-app-ink">
+            Chọn ngày bạn muốn ưu tiên
+          </h3>
+          <span className="text-[12px] text-app-ink-muted">Chạm vào T2–CN để ghim ngày</span>
+        </div>
 
-        {/* Desktop matrix: label col + 7 day cols */}
+        {/* Desktop matrix: label col + 7 column-header pin buttons + display-only scheduled cells */}
         <div className="hidden sm:block">
           <div className="grid grid-cols-[minmax(140px,1fr)_repeat(7,44px)] items-center gap-2 pb-3">
             <div />
-            {WEEK_DAYS.map((day) => (
-              <div key={day.key} className="text-center text-[13px] font-medium text-app-ink-muted">
-                {day.label}
-              </div>
-            ))}
+            {WEEK_DAYS.map((day) => {
+              const pinned = draft.preferredDays.includes(day.index);
+              return (
+                <button
+                  key={day.key}
+                  type="button"
+                  aria-pressed={pinned}
+                  aria-label={`Ghim ${day.fullName}`}
+                  onClick={() => handleDayClick(day.index)}
+                  className={cn(
+                    "flex h-11 w-11 flex-col items-center justify-center rounded-[var(--app-radius-control)] border text-[13px] font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-app-accent/40",
+                    pinned
+                      ? "border-app-accent bg-app-accent text-[var(--app-ink-on-accent)]"
+                      : "border-app-line bg-app-bg-subtle text-app-ink-soft hover:border-app-accent/40 hover:text-app-ink",
+                  )}
+                >
+                  <span>{day.label}</span>
+                  {pinned ? <Pin className="size-2.5" aria-hidden="true" /> : null}
+                </button>
+              );
+            })}
           </div>
 
           <div className="space-y-2.5">
@@ -145,28 +164,27 @@ export function ScheduleStepLab({
                   key={indicator.id}
                   className="grid grid-cols-[minmax(140px,1fr)_repeat(7,44px)] items-center gap-2"
                 >
-                  <p className="truncate pr-2 text-[14px] font-semibold text-app-ink" title={indicator.name}>
+                  <p className="break-words pr-2 text-[14px] font-semibold leading-snug text-app-ink">
                     {indicator.name}
                   </p>
                   {WEEK_DAYS.map((day) => {
                     const scheduled = indicator.schedule.includes(day.index);
-                    const pinned = draft.preferredDays.includes(day.index);
                     return (
-                      <button
+                      <div
                         key={`${indicator.id}-${day.key}`}
-                        type="button"
-                        aria-pressed={scheduled}
-                        aria-label={`${indicator.name} vào ${day.fullName}${pinned ? " (đang ghim)" : ""}`}
-                        onClick={() => handleDayClick(day.index)}
+                        title={`${indicator.name} vào ${day.fullName}: ${scheduled ? "có lịch" : "nghỉ"}`}
                         className={cn(
-                          "flex h-11 w-11 items-center justify-center rounded-[var(--app-radius-control)] border transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-app-accent/40",
+                          "flex h-11 w-11 items-center justify-center rounded-[var(--app-radius-control)] border",
                           scheduled
                             ? "border-app-accent bg-app-accent text-[var(--app-ink-on-accent)]"
-                            : "border-app-line bg-app-bg-subtle text-transparent hover:border-app-accent/40",
+                            : "border-app-line bg-app-bg-subtle text-transparent",
                         )}
                       >
                         <Check className="size-4" strokeWidth={2.5} aria-hidden="true" />
-                      </button>
+                        <span className="sr-only">
+                          {indicator.name} vào {day.fullName}: {scheduled ? "có lịch" : "nghỉ"}
+                        </span>
+                      </div>
                     );
                   })}
                 </div>
@@ -179,37 +197,55 @@ export function ScheduleStepLab({
           </div>
         </div>
 
-        {/* Mobile matrix matching design-mockup/mobile/26-lap-ke-hoach-3.png */}
+        {/* Mobile matrix: clickable T2..CN pin header row + display-only cells per tactic */}
         <div className="space-y-4 sm:hidden">
-          <div className="grid grid-cols-7 gap-1.5 text-center text-[12px] font-medium text-app-ink-muted">
-            {WEEK_DAYS.map((day) => (
-              <span key={`mhead-${day.key}`}>{day.label}</span>
-            ))}
+          <div className="grid grid-cols-7 gap-1.5">
+            {WEEK_DAYS.map((day) => {
+              const pinned = draft.preferredDays.includes(day.index);
+              return (
+                <button
+                  key={`mpin-${day.key}`}
+                  type="button"
+                  aria-pressed={pinned}
+                  aria-label={`Ghim ${day.fullName}`}
+                  onClick={() => handleDayClick(day.index)}
+                  className={cn(
+                    "flex min-h-11 flex-col items-center justify-center rounded-[10px] border text-[12px] font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-app-accent/40",
+                    pinned
+                      ? "border-app-accent bg-app-accent text-[var(--app-ink-on-accent)]"
+                      : "border-app-line bg-app-bg-subtle text-app-ink-soft hover:border-app-accent/40",
+                  )}
+                >
+                  <span>{day.label}</span>
+                  {pinned ? <Pin className="mt-0.5 size-2.5" aria-hidden="true" /> : null}
+                </button>
+              );
+            })}
           </div>
 
           {scheduledIndicators.length > 0 ? (
             scheduledIndicators.map((indicator) => (
               <div key={`mrow-${indicator.id}`} className="space-y-2">
-                <p className="break-words text-[14px] font-semibold text-app-ink">{indicator.name}</p>
+                <p className="break-words text-[14px] font-semibold leading-snug text-app-ink">{indicator.name}</p>
                 <div className="grid grid-cols-7 gap-1.5">
                   {WEEK_DAYS.map((day) => {
                     const scheduled = indicator.schedule.includes(day.index);
                     return (
-                      <button
+                      <div
                         key={`mcell-${indicator.id}-${day.key}`}
-                        type="button"
-                        aria-pressed={scheduled}
-                        aria-label={`${indicator.name} vào ${day.fullName}`}
-                        onClick={() => handleDayClick(day.index)}
+                        title={`${indicator.name} vào ${day.fullName}: ${scheduled ? "có lịch" : "nghỉ"}`}
                         className={cn(
-                          "flex aspect-square min-h-[38px] w-full items-center justify-center rounded-[10px] border transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-app-accent/40",
+                          "flex aspect-square min-h-[36px] w-full items-center justify-center rounded-[10px] border",
                           scheduled
                             ? "border-app-accent bg-app-accent text-[var(--app-ink-on-accent)]"
-                            : "border-app-line bg-app-bg-subtle text-transparent hover:border-app-accent/40",
+                            : "border-app-line bg-app-bg-subtle text-transparent",
                         )}
                       >
                         <Check className="size-4" strokeWidth={2.5} aria-hidden="true" />
-                      </button>
+                        <span className="sr-only">
+                          {indicator.name} vào {day.fullName}: {scheduled ? "có lịch" : "nghỉ"}
+                        </span>
+                      </div>
                     );
                   })}
                 </div>
@@ -223,7 +259,7 @@ export function ScheduleStepLab({
         </div>
 
         {setupGuideSupport?.week1CadenceHint ? (
-          <p className="mt-4 border-t border-app-line pt-3 text-[13px] leading-relaxed text-app-ink-muted">
+          <p className="border-t border-app-line pt-3 text-[13px] leading-relaxed text-app-ink-muted">
             {setupGuideSupport.week1CadenceHint}
           </p>
         ) : null}

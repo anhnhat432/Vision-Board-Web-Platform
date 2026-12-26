@@ -38,7 +38,7 @@ describe("AspirationalVision page", () => {
         screen.getByLabelText("Tóm tắt tầm nhìn 3 năm"),
         "Ba năm tới tôi muốn khỏe mạnh, làm việc sâu và có tài chính vững vàng.",
       );
-      await user.type(screen.getByLabelText("Sức khoẻ"), "Tôi duy trì tập luyện đều và ngủ đủ.");
+      await user.type(screen.getByLabelText("Sức khỏe"), "Tôi duy trì tập luyện đều và ngủ đủ.");
       await user.click(screen.getByRole("button", { name: "Lưu tầm nhìn" }));
 
       await waitFor(() => {

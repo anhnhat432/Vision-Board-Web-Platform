@@ -1,5 +1,5 @@
 import { type MutableRefObject, useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { SlidersHorizontal } from "lucide-react";
+import { ArrowLeft, SlidersHorizontal } from "lucide-react";
 import { Link, useNavigate } from "react-router";
 import { toast } from "sonner";
 
@@ -543,8 +543,40 @@ export function FeasibilityCheck() {
     );
   }
 
+  const isFirstQuestion = currentStep === 0;
+  const isLastQuestion = currentStep === totalSteps - 1;
+
   return (
-    <GuidedFlowShell step={4} savedLabel={savedLabel} onExit={() => navigate("/")}>
+    <GuidedFlowShell
+      step={4}
+      savedLabel={savedLabel}
+      onExit={() => navigate("/")}
+      footer={
+        <div data-feasibility-mobile-action-bar className="flex w-full items-center justify-between gap-3">
+          <Button
+            type="button"
+            variant="outline"
+            onClick={handleBack}
+            disabled={isFirstQuestion}
+            className="h-11 bg-app-surface px-3 sm:px-4"
+            aria-label="Quay lại"
+          >
+            <ArrowLeft className="size-[18px]" aria-hidden="true" />
+            <span className="hidden sm:inline">Quay lại</span>
+          </Button>
+
+          <Button
+            type="button"
+            size="lg"
+            onClick={handleNext}
+            disabled={!selectedAnswer}
+            aria-describedby={!selectedAnswer ? `feasibility-question-${currentQuestion.id}-next-hint` : undefined}
+          >
+            {isLastQuestion ? "Xem phân tích khả thi" : "Tiếp theo"}
+          </Button>
+        </div>
+      }
+    >
       <ScreenGuide {...SCREEN_GUIDES.feasibility} autoOpen />
 
       <div className="space-y-6">
@@ -578,6 +610,7 @@ export function FeasibilityCheck() {
           onNext={handleNext}
           targetRef={questionTopRef}
           headingRef={questionHeadingRef}
+          hideActionBar
         />
 
         <p className="text-[14px] leading-relaxed text-app-ink-muted">

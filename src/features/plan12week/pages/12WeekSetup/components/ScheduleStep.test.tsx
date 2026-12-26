@@ -98,8 +98,10 @@ describe("ScheduleStep validation", () => {
       />,
     );
 
-    const pinButton = screen.getByRole("button", { name: /đang ghim/i });
-    expect(pinButton).toHaveClass("h-11", "w-11");
+    const pinButtons = screen.getAllByRole("button", { name: "Ghim Thứ Hai" });
+    expect(pinButtons.length).toBeGreaterThan(0);
+    expect(pinButtons[0]).toHaveClass("h-11", "w-11");
+    expect(pinButtons[0]).toHaveAttribute("aria-pressed", "true");
 
     const tacticLabels = screen.getAllByText(/khong bi cat chu tren mobile/i);
     const mobileTactic = tacticLabels.find((element) => element.classList.contains("break-words"));
@@ -142,10 +144,8 @@ describe("ScheduleStep validation", () => {
       />,
     );
 
-    expect(screen.getByRole("button", { name: /Viet outline vào Thứ Hai \(đang ghim\)/i })).toHaveAttribute(
-      "aria-pressed",
-      "true",
-    );
+    const mondayPinButtons = screen.getAllByRole("button", { name: "Ghim Thứ Hai" });
+    expect(mondayPinButtons[0]).toHaveAttribute("aria-pressed", "true");
 
     await user.click(screen.getByRole("button", { name: /Tùy chỉnh thêm/i }));
 

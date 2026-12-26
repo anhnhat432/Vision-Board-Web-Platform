@@ -19,6 +19,8 @@ interface FeasibilityStepShellProps {
   onNext: () => void;
   targetRef: Ref<HTMLDivElement>;
   headingRef: Ref<HTMLHeadingElement>;
+  /** Hide inline action bar when parent GuidedFlowShell renders it in sticky footer. */
+  hideActionBar?: boolean;
 }
 
 /**
@@ -35,6 +37,7 @@ export function FeasibilityStepShell({
   onNext,
   targetRef,
   headingRef,
+  hideActionBar = false,
 }: FeasibilityStepShellProps) {
   const isFirstStep = currentStep === 0;
   const isLastStep = currentStep === totalSteps - 1;
@@ -136,39 +139,41 @@ export function FeasibilityStepShell({
         </p>
       ) : null}
 
-      {/* Unified action bar (accessible on both desktop & mobile, keeping data-feasibility-mobile-action-bar) */}
-      <div
-        data-feasibility-mobile-action-bar
-        className="flex items-center justify-between gap-3 border-t border-app-line pt-5"
-      >
-        <Button
-          type="button"
-          variant="outline"
-          onClick={() => {
-            soundService.click();
-            onBack();
-          }}
-          disabled={isFirstStep}
-          className="h-11 bg-app-surface px-3 sm:px-4"
-          aria-label="Quay lại"
+      {/* Optional inline action bar for standalone renders; hidden when parent uses GuidedFlowShell footer */}
+      {hideActionBar ? null : (
+        <div
+          data-feasibility-mobile-action-bar
+          className="flex items-center justify-between gap-3 border-t border-app-line pt-5"
         >
-          <ArrowLeft className="size-[18px]" aria-hidden="true" />
-          <span className="hidden sm:inline">Quay lại</span>
-        </Button>
+          <Button
+            type="button"
+            variant="outline"
+            onClick={() => {
+              soundService.click();
+              onBack();
+            }}
+            disabled={isFirstStep}
+            className="h-11 bg-app-surface px-3 sm:px-4"
+            aria-label="Quay lại"
+          >
+            <ArrowLeft className="size-[18px]" aria-hidden="true" />
+            <span className="hidden sm:inline">Quay lại</span>
+          </Button>
 
-        <Button
-          type="button"
-          size="lg"
-          onClick={() => {
-            soundService.click();
-            onNext();
-          }}
-          disabled={!selectedAnswer}
-          aria-describedby={!selectedAnswer ? `feasibility-question-${currentQuestion.id}-next-hint` : undefined}
-        >
-          {isLastStep ? "Xem phân tích khả thi" : "Tiếp theo"}
-        </Button>
-      </div>
+          <Button
+            type="button"
+            size="lg"
+            onClick={() => {
+              soundService.click();
+              onNext();
+            }}
+            disabled={!selectedAnswer}
+            aria-describedby={!selectedAnswer ? `feasibility-question-${currentQuestion.id}-next-hint` : undefined}
+          >
+            {isLastStep ? "Xem phân tích khả thi" : "Tiếp theo"}
+          </Button>
+        </div>
+      )}
     </section>
   );
 }

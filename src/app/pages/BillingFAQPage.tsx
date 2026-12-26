@@ -1,8 +1,10 @@
 import { LifeBuoy } from "lucide-react";
 import { Link } from "react-router";
 import { PageBackLink } from "../components/PageBackLink";
+import { REFUND_POLICY_CONFIG } from "../utils/refund-policy-config";
 
 const SUPPORT_EMAIL = import.meta.env.VITE_BILLING_SUPPORT_EMAIL?.trim() || "support@dearourfuture.com";
+const { refundWindowDays, refundMaxUsedPercent } = REFUND_POLICY_CONFIG;
 
 const FAQ_ITEMS: Array<{
   question: string;
@@ -26,7 +28,7 @@ const FAQ_ITEMS: Array<{
   },
   {
     question: "Hoàn tiền thế nào?",
-    answer: "Trong 7 ngày và dùng chưa quá 25% chu kỳ. Xem",
+    answer: `Trong ${refundWindowDays} ngày và dùng chưa quá ${refundMaxUsedPercent}% chu kỳ. Xem`,
     link: "/refund-policy",
     linkLabel: "Chính sách hoàn tiền",
   },
@@ -38,7 +40,8 @@ const FAQ_ITEMS: Array<{
 
 export function BillingFAQPage() {
   return (
-    <article className="mx-auto w-full max-w-[760px] space-y-6 px-5 py-6 lg:px-12 lg:py-8">
+    <article className="mx-auto w-full max-w-[1192px] px-5 py-6 lg:px-12 lg:py-8">
+      <div className="max-w-[760px] space-y-6">
       <div className="space-y-2">
         <PageBackLink href="/billing/plan" label="Gói và thanh toán" ariaLabel="Quay lại Gói và thanh toán" />
         <h1 className="font-serif text-[32px] font-bold leading-[1.12] tracking-[-0.025em] text-app-ink lg:text-[36px]">
@@ -86,6 +89,7 @@ export function BillingFAQPage() {
         >
           Gửi email
         </a>
+      </div>
       </div>
     </article>
   );

@@ -1,3 +1,4 @@
+import { ArrowLeft, Loader2 } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate } from "react-router";
 import { toast } from "sonner";
@@ -6,6 +7,7 @@ import { SCREEN_GUIDES } from "@/app/components/screen-guides";
 import { RealModeLoginGate } from "@/app/components/RealModeLoginGate";
 import { GuidedFlowLockedGate, GuidedFlowShell } from "@/app/components/shared/GuidedFlowShell";
 import { UpgradePaywallDialog } from "@/app/components/UpgradePaywallDialog";
+import { Button } from "@/app/components/ui/button";
 import { FormSkeleton } from "@/app/components/ui/skeleton";
 import { trackAnalyticsEvent } from "@/app/utils/analytics";
 import { isDemoMode, isRealMode } from "@/app/utils/app-mode";
@@ -281,6 +283,7 @@ export function TwelveWeekSetupLab() {
   const [_isVisionPromptDismissed, _setIsVisionPromptDismissed] = useState(false);
   const [attemptedStepIndexes, setAttemptedStepIndexes] = useState<Record<number, boolean>>({});
   const [isSavingDraft, setIsSavingDraft] = useState(false);
+  const [isSubmittingPlan, setIsSubmittingPlan] = useState(false);
   const [draft, setDraft] = useState<TwelveWeekSetupDraft>({
     templateId: "",
     goalType: "Personal Growth",
@@ -1231,11 +1234,62 @@ export function TwelveWeekSetupLab() {
     navigate("/12-week-system");
   };
 
+  const handleActivatePlan = async () => {
+    if (isSubmittingPlan) return;
+    setIsSubmittingPlan(true);
+    try {
+      await handleSubmit();
+    } finally {
+      setIsSubmittingPlan(false);
+    }
+  };
+
+  const isLastStep = currentStep >= STEPS.length - 1;
+  const nextStepLabel =
+    currentStep === 0
+      ? "Tiếp: chọn việc"
+      : currentStep === 1
+        ? "Tiếp: xếp lịch"
+        : "Xem lại kế hoạch";
+
   return (
     <GuidedFlowShell
       step={5}
       savedLabel={isSavingDraft ? "Đang lưu..." : "Đã lưu"}
       onExit={() => navigate("/")}
+      footer={
+        <div data-twelve-week-mobile-action-bar className="flex w-full items-center justify-between gap-3">
+          <Button
+            type="button"
+            variant="outline"
+            onClick={handleBack}
+            disabled={isSubmittingPlan}
+            className="h-11 bg-app-surface px-3 sm:px-4"
+            aria-label="Quay lại"
+          >
+            <ArrowLeft className="size-[18px]" aria-hidden="true" />
+            <span className="hidden sm:inline">Quay lại</span>
+          </Button>
+
+          {isLastStep ? (
+            <Button
+              type="button"
+              size="lg"
+              onClick={() => void handleActivatePlan()}
+              disabled={isSubmittingPlan}
+              aria-busy={isSubmittingPlan}
+              aria-label="Bắt đầu kế hoạch"
+            >
+              {isSubmittingPlan ? <Loader2 className="size-4 animate-spin" aria-hidden="true" /> : null}
+              <span>{isSubmittingPlan ? "Đang khởi tạo..." : "Bắt đầu kế hoạch"}</span>
+            </Button>
+          ) : (
+            <Button type="button" size="lg" onClick={handleNext}>
+              {nextStepLabel}
+            </Button>
+          )}
+        </div>
+      }
     >
       <ScreenGuide {...SCREEN_GUIDES.twelveWeekSetup} autoOpen={false} />
       <div className="space-y-5">
@@ -1270,18 +1324,13 @@ export function TwelveWeekSetupLab() {
           stepCount={STEPS.length}
           onBack={handleBack}
           onNext={handleNext}
-          onSubmit={handleSubmit}
+          onSubmit={handleActivatePlan}
           onJumpToStep={handleJumpToStep}
           stepError={currentStepValidationError}
           isNextDisabled={false}
           isSubmitDisabled={false}
-          nextButtonLabel={
-            currentStep === 0
-              ? "Tiếp: chọn việc"
-              : currentStep === 1
-                ? "Tiếp: xếp lịch"
-                : "Xem lại kế hoạch"
-          }
+          nextButtonLabel={nextStepLabel}
+          hideActionBar
         >
           {currentStep === 0 && (
             <OutcomeStepLab

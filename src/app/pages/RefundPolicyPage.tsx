@@ -1,22 +1,17 @@
 import { Clock } from "lucide-react";
 import { Link } from "react-router";
 import { PageBackLink } from "../components/PageBackLink";
+import { REFUND_POLICY_CONFIG } from "../utils/refund-policy-config";
 
 const SUPPORT_EMAIL = import.meta.env.VITE_BILLING_SUPPORT_EMAIL?.trim() || "support@dearourfuture.com";
-const REFUND_WINDOW_DAYS = Number.parseInt(import.meta.env.VITE_REFUND_WINDOW_DAYS?.trim() || "7", 10);
-const REFUND_MAX_USED_PERCENT = Number.parseInt(import.meta.env.VITE_REFUND_MAX_USED_PERCENT?.trim() || "25", 10);
 const LAST_UPDATED = "15/05/2026";
 
-function getSafePositiveNumber(value: number, fallback: number): number {
-  return Number.isFinite(value) && value > 0 ? value : fallback;
-}
-
 export function RefundPolicyPage() {
-  const refundWindowDays = getSafePositiveNumber(REFUND_WINDOW_DAYS, 7);
-  const refundMaxUsedPercent = getSafePositiveNumber(REFUND_MAX_USED_PERCENT, 25);
+  const { refundWindowDays, refundMaxUsedPercent } = REFUND_POLICY_CONFIG;
 
   return (
-    <article className="mx-auto w-full max-w-[760px] space-y-6 px-5 py-6 lg:px-12 lg:py-8">
+    <article className="mx-auto w-full max-w-[1192px] px-5 py-6 lg:px-12 lg:py-8">
+      <div className="max-w-[760px] space-y-6">
       <div className="space-y-2">
         <PageBackLink fallback="/" />
         <h1 className="font-serif text-[32px] font-bold leading-[1.12] tracking-[-0.025em] text-app-ink lg:text-[36px]">
@@ -113,6 +108,7 @@ export function RefundPolicyPage() {
             hỗ trợ xét duyệt thủ công như một yêu cầu riêng.
           </p>
         </section>
+      </div>
       </div>
     </article>
   );

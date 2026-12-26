@@ -49,7 +49,6 @@ const KNOWN_PREEXISTING_ALLOWLIST: readonly string[] = [
   "src/app/pages/Onboarding/components/ZenBreathingGate.tsx :: motion-duration :: duration-[3000ms]",
   "src/app/pages/SMARTGoalSetup/components/AnvilForgingEffect.tsx :: motion-duration :: duration-500",
   "src/app/pages/SMARTGoalSetup/components/QualityFeedbackPanel.tsx :: motion-duration :: duration-500",
-  "src/app/pages/SMARTGoalSetup/components/SmartGoalHero.tsx :: motion-duration :: duration-500",
   "src/features/dashboard/v2/DreamToPlanPreview.tsx :: motion-duration :: duration-500",
   "src/features/dashboard/v2/HeroMockupAnimated.tsx :: motion-duration :: duration-1000",
   "src/features/dashboard/v2/HeroMockupAnimated.tsx :: motion-duration :: duration-500",

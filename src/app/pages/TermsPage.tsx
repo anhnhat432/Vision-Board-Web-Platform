@@ -7,7 +7,8 @@ const LAST_UPDATED = "14/05/2026";
 
 export function TermsPage() {
   return (
-    <article className="mx-auto w-full max-w-[760px] space-y-6 px-5 py-6 lg:px-12 lg:py-8">
+    <article className="mx-auto w-full max-w-[1192px] px-5 py-6 lg:px-12 lg:py-8">
+      <div className="max-w-[760px] space-y-6">
       <div className="space-y-2">
         <PageBackLink fallback="/" />
         <h1 className="font-serif text-[32px] font-bold leading-[1.12] tracking-[-0.025em] text-app-ink lg:text-[36px]">
@@ -112,6 +113,7 @@ export function TermsPage() {
             </a>
           </p>
         </section>
+      </div>
       </div>
     </article>
   );

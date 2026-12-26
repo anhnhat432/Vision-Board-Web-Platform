@@ -90,7 +90,7 @@ export function ContactPage() {
               Gửi email cho chúng tôi
             </h2>
             <p className="text-[15px] leading-relaxed text-app-ink-muted">
-              Bạn vẫn liên hệ được khi không đăng nhập được. Phản hồi trong 24 giờ.
+              Bạn vẫn liên hệ được khi không đăng nhập được.
             </p>
           </div>
 

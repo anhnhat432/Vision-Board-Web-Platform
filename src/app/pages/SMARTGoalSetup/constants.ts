@@ -69,7 +69,7 @@ export const FOCUS_AREA_EXAMPLES: Record<string, FocusAreaExample> = {
       { name: "Số dự án bàn giao thành công", unit: "dự án", baseline: "0", target: "1" },
       { name: "Số giờ thực tế lập trình/tuần", unit: "giờ/tuần", baseline: "0", target: "8" },
       { name: "Số case study trong portfolio", unit: "case", baseline: "0", target: "3" },
-      { name: "Số buổi networking chất lượng/tháng", unit: "buổi/tháng", baseline: "0", target: "2" },
+      { name: "Số buổi kết nối chuyên môn chất lượng/tháng", unit: "buổi/tháng", baseline: "0", target: "2" },
     ],
     achievable: [
       {

@@ -74,4 +74,64 @@ describe("SMARTGoalSetup handoff", () => {
     expect(await screen.findByRole("heading", { name: /Sau 12 tuần, bạn muốn có gì trong tay/i })).toBeInTheDocument();
     expect(screen.queryByText(/Bu\?c/)).not.toBeInTheDocument();
   });
+
+  it("blocks 'Kiểm tra khả thi' and focuses #smart-target-date when target date mode is chosen with an empty date", async () => {
+    const user = userEvent.setup();
+
+    localStorage.setItem(
+      APP_STORAGE_KEYS.pendingSmartGoal,
+      JSON.stringify({
+        focusArea: "Health",
+        specific: { goal_statement: "Chạy bộ 5km mỗi tuần để nâng thể lực" },
+        measurable: { metric_name: "Số buổi chạy mỗi tuần", baseline_value: "1", target_value: "4" },
+        achievable: {
+          weekly_time_commitment_hours: "5",
+          required_skills: "Khởi động đúng kỹ thuật",
+          support_resources: "Lịch chạy 12 tuần",
+        },
+        relevant: {
+          motivation_reason: "Cải thiện sức khỏe và ngủ ngon hơn",
+          life_dimension_alignment: "Sức khỏe tốt giúp làm việc bền bỉ hơn",
+        },
+        timeBound: {
+          mode: "date",
+          target_date: "",
+          target_weeks: "12",
+        },
+      }),
+    );
+
+    render(
+      <MemoryRouter>
+        <SMARTGoalSetup />
+      </MemoryRouter>,
+    );
+
+    // Navigate from step 1 -> step 5 (Time-bound)
+    await screen.findByRole("heading", { name: /Sau 12 tuần, bạn muốn có gì trong tay/i });
+    for (let step = 0; step < 4; step += 1) {
+      await user.click(screen.getByRole("button", { name: /^Tiếp:/i }));
+    }
+
+    await screen.findByRole("heading", { name: /Khi nào bạn muốn xong/i });
+
+    // Switch to "Theo ngày cụ thể" and leave target date empty
+    await user.click(screen.getByLabelText(/Theo ngày cụ thể/i));
+
+    const targetDateInput = document.getElementById("smart-target-date") as HTMLInputElement | null;
+    expect(targetDateInput).not.toBeNull();
+    expect(targetDateInput?.value).toBe("");
+
+    // Click "Kiểm tra khả thi" with empty target date
+    const feasibilityBtn = screen.getByRole("button", { name: /Kiểm tra khả thi/i });
+    await user.click(feasibilityBtn);
+
+    // Must remain on Step 5, show validation error, and focus the date input
+    expect(screen.getByRole("heading", { name: /Khi nào bạn muốn xong/i })).toBeInTheDocument();
+    expect(screen.queryByText(/Mục tiêu SMART của bạn đã sẵn sàng/i)).not.toBeInTheDocument();
+    expect(document.querySelector("[data-smart-step-feedback]")).toHaveTextContent(/Chọn ngày/i);
+    await waitFor(() => {
+      expect(document.activeElement).toBe(targetDateInput);
+    });
+  });
 });

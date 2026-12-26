@@ -316,7 +316,7 @@ export function LoginPage() {
   }
 
   const isSignIn = mode === "signin";
-  const heroTitle = isSignIn ? "Tuần 3 đang chờ bạn" : "12 tuần tới, bạn muốn đi tới đâu?";
+  const heroTitle = isSignIn ? "Kế hoạch 12 tuần đang chờ bạn" : "12 tuần tới, bạn muốn đi tới đâu?";
   const mascotSpeech = isSignIn
     ? "Mừng bạn quay lại. Mình bắt đầu nhẹ thôi."
     : "Chào bạn, mình là Mầm. Mình sẽ đi cùng bạn.";
@@ -329,7 +329,7 @@ export function LoginPage() {
   const signUpSearch = buildLoginModeSearch("signup", location.search);
 
   return (
-    <div className="flex min-h-screen flex-col bg-app-bg lg:grid lg:grid-cols-[min(45vw,640px)_1fr]">
+    <div className="flex min-h-screen flex-col bg-app-bg lg:grid lg:min-h-screen lg:grid-cols-[min(45vw,640px)_1fr] lg:items-stretch">
       <a href="#login-main" className="skip-to-content">
         Bỏ qua điều hướng
       </a>
@@ -337,7 +337,7 @@ export function LoginPage() {
       {/* Left brand panel (Desktop >= 1024px) */}
       <aside
         aria-label="Giới thiệu Dear Our Future"
-        className="hidden flex-col justify-between bg-[var(--app-band)] p-12 text-white lg:flex"
+        className="hidden min-h-screen flex-col justify-between bg-[var(--app-band)] p-12 text-white lg:flex"
       >
         <Link
           to="/"
@@ -346,7 +346,7 @@ export function LoginPage() {
         >
           <span
             aria-hidden="true"
-            className="flex size-8 items-center justify-center rounded-[9px] bg-app-accent font-serif text-[18px] font-bold leading-none text-[var(--app-highlight)]"
+            className="flex size-8 items-center justify-center rounded-[9px] bg-app-accent font-serif text-[18px] font-bold leading-none text-[var(--app-ink-on-accent)]"
           >
             D
           </span>
@@ -360,7 +360,7 @@ export function LoginPage() {
           >
             {heroTitle}
           </p>
-          <TwelveWeekPath currentWeek={isSignIn ? 3 : 1} message={mascotSpeech} />
+          <TwelveWeekPath currentWeek={isSignIn ? null : 1} message={mascotSpeech} />
         </div>
 
         <p className="text-[15px] leading-relaxed text-white/80">

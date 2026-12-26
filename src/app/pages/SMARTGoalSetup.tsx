@@ -44,11 +44,9 @@ import { SpecificStep } from "./SMARTGoalSetup/components/SpecificStep";
 import { TimeBoundStep } from "./SMARTGoalSetup/components/TimeBoundStep";
 import { SMART_STEPS } from "./SMARTGoalSetup/constants";
 import {
-  buildGoalClarityItems,
   buildSMARTDataFromDraft,
   buildSmartGoalFromFormData,
   createInitialSMARTData,
-  formatStepDraft,
   getQualityScoreBucket,
   getStepQualityHint,
   getStepValidationError,
@@ -214,18 +212,6 @@ export function SMARTGoalSetup() {
 
   const totalSteps = SMART_STEPS.length;
   const smartGoalStarter = useMemo(() => getSmartGoalStarter(focusArea), [focusArea]);
-  const clarityItems = useMemo(() => buildGoalClarityItems(smartData), [smartData]);
-  const clarityDoneCount = clarityItems.filter((item) => item.done).length;
-  const clarityProgress = (clarityDoneCount / clarityItems.length) * 100;
-  const summaryRows = useMemo(
-    () =>
-      SMART_STEPS.map((step) => ({
-        key: step.key,
-        label: step.label,
-        value: formatStepDraft(step.key, smartData) || "Chưa có nội dung cho phần này.",
-      })),
-    [smartData],
-  );
   const currentStepError = getStepValidationError(currentStepKey, smartData);
   const hasMinimumGoalStatement = smartData.specific.goal_statement.trim().length >= 10;
   const isCurrentStepValid = currentStepError === null && (currentStepKey !== "timeBound" || hasMinimumGoalStatement);
@@ -387,22 +373,57 @@ export function SMARTGoalSetup() {
     setShowCompletionBridge(true);
   };
 
-  const handleCreateQuickPlan = () => handleCompleteSmartGoal("/12-week-setup");
-  const handleGoToFeasibility = () => handleCompleteSmartGoal("/feasibility");
+  const focusInvalidCurrentStep = useCallback(
+    (stepKey: SmartStepKey) => {
+      setTimeout(() => {
+        const targetSelector =
+          stepKey === "specific"
+            ? "#smart-specific"
+            : stepKey === "measurable"
+              ? smartData.measurable.metric_name.trim().length === 0
+                ? "#smart-metric-name"
+                : "#smart-target"
+              : stepKey === "achievable"
+                ? "#smart-weekly-hours-slider"
+                : stepKey === "relevant"
+                  ? "#smart-relevant-reason"
+                  : smartData.timeBound.mode === "date"
+                    ? "#smart-target-date"
+                    : "#smart-target-weeks-slider";
 
-  const handleNext = () => {
+        const targetElement = document.querySelector<HTMLElement>(targetSelector);
+        if (!targetElement) return;
+
+        targetElement.scrollIntoView?.({ behavior: "smooth", block: "center" });
+        targetElement.focus({ preventScroll: true });
+      }, 30);
+    },
+    [smartData.measurable.metric_name, smartData.timeBound.mode],
+  );
+
+  const handleValidatedAction = (action: () => void) => {
     if (!isCurrentStepValid) {
       setAttemptedSubmit(true);
+      focusInvalidCurrentStep(currentStepKey);
       return;
     }
+    action();
+  };
 
-    if (currentStep < totalSteps - 1) {
-      setAttemptedSubmit(false);
-      setCurrentStep(currentStep + 1);
-      return;
-    }
+  const handleCreateQuickPlan = () => handleCompleteSmartGoal("/12-week-setup");
+  const handleGoToFeasibility = () => handleCompleteSmartGoal("/feasibility");
+  const handleGoToFeasibilityClick = () => handleValidatedAction(handleGoToFeasibility);
 
-    handleCreateQuickPlan();
+  const handleNext = () => {
+    handleValidatedAction(() => {
+      if (currentStep < totalSteps - 1) {
+        setAttemptedSubmit(false);
+        setCurrentStep(currentStep + 1);
+        return;
+      }
+
+      handleCreateQuickPlan();
+    });
   };
 
   const handleBack = () => {
@@ -622,7 +643,7 @@ export function SMARTGoalSetup() {
               <Button
                 type="button"
                 variant="outline"
-                onClick={handleGoToFeasibility}
+                onClick={handleGoToFeasibilityClick}
                 className="h-11 flex-1 bg-app-surface px-3.5 text-[14px] sm:ml-auto sm:flex-none"
               >
                 Kiểm tra khả thi
@@ -665,29 +686,16 @@ export function SMARTGoalSetup() {
         </div>
 
         <SmartGoalStepShell
-          stepIndex={currentStep}
-          totalSteps={totalSteps}
           step={currentStepData}
           headingRef={stepHeadingRef}
           starterPreview={currentStarterPreview}
-          clarityItems={clarityItems}
-          clarityDoneCount={clarityDoneCount}
-          clarityProgress={clarityProgress}
-          summaryRows={summaryRows}
           showReview={isFinalStep}
           currentStepError={shouldShowCurrentStepError ? currentStepError : null}
           currentStepSoftWarning={currentStepSoftWarning}
-          isCurrentStepValid={isCurrentStepValid}
           qualityFeedback={qualityFeedback}
           smartData={smartData}
-          smartGoalStarter={smartGoalStarter}
           onApplyStarter={(transformedText) => handleApplyStarterForStep(currentStepKey, transformedText)}
           onJumpToStep={handleJumpToStep}
-          onBack={handleBack}
-          onNext={handleNext}
-          finalPrimaryCtaLabel="Tạo kế hoạch nhanh"
-          finalSecondaryCtaLabel="Kiểm tra khả thi"
-          onFinalSecondaryAction={handleGoToFeasibility}
         >
           {renderCurrentStepFields()}
         </SmartGoalStepShell>

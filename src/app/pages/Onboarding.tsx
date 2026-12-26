@@ -466,6 +466,14 @@ export function Onboarding() {
             Chấm điểm 8 mảng
           </h1>
           <p className="text-[16px] text-app-ink-muted">1 là đang rất tệ, 10 là đúng như bạn muốn.</p>
+          {remainingAreaCount > 0 ? (
+            <p
+              role="status"
+              className="inline-flex items-center gap-2 rounded-[var(--app-radius-control)] bg-app-accent-soft px-3.5 py-2 text-[13.5px] font-medium text-app-ink-soft"
+            >
+              Còn {remainingAreaCount} mảng chưa chấm, tạm tính 5 điểm nếu bạn xem kết quả ngay.
+            </p>
+          ) : null}
         </header>
 
         {/* Grouped 8-area 1..10 bar selector (matches mockup 13) */}
@@ -476,15 +484,35 @@ export function Onboarding() {
           {lifeAreas.map((area, index) => {
             const AreaIcon = getCalmLifeAreaIcon(area.name);
             const areaLabel = getLifeAreaLabel(area.name);
+            const isReviewed = reviewedAreaIndices.has(index);
 
             return (
-              <div key={area.name} className="space-y-2.5 px-4 py-3.5 sm:px-5 sm:py-4">
+              <div
+                key={area.name}
+                data-reviewed={isReviewed ? "true" : "false"}
+                className={`space-y-2.5 px-4 py-3.5 sm:px-5 sm:py-4 ${isReviewed ? "" : "bg-app-bg-subtle/45"}`}
+              >
                 <div className="flex items-center justify-between gap-3">
-                  <div className="flex items-center gap-2.5 text-app-ink">
-                    <AreaIcon className="size-5 shrink-0 text-app-ink-muted" strokeWidth={1.8} aria-hidden="true" />
+                  <div className="flex min-w-0 items-center gap-2.5 text-app-ink">
+                    <AreaIcon
+                      className={`size-5 shrink-0 ${isReviewed ? "text-app-accent" : "text-app-ink-muted"}`}
+                      strokeWidth={1.8}
+                      aria-hidden="true"
+                    />
                     <span className="text-[15px] font-semibold">{areaLabel}</span>
+                    {!isReviewed ? (
+                      <span className="rounded-full border border-dashed border-app-line-strong bg-app-surface px-2 py-0.5 text-[11px] font-medium text-app-ink-muted">
+                        Chưa chấm
+                      </span>
+                    ) : null}
                   </div>
-                  <span className="font-serif text-[20px] font-bold tabular-nums text-app-ink">{area.score}</span>
+                  <span
+                    className={`font-serif text-[20px] font-bold tabular-nums ${
+                      isReviewed ? "text-app-ink" : "text-app-ink-muted"
+                    }`}
+                  >
+                    {isReviewed ? area.score : `${area.score}*`}
+                  </span>
                 </div>
 
                 {/* Accessible synced range input for keyboard/AT & tests */}
@@ -502,8 +530,9 @@ export function Onboarding() {
                 <fieldset className="flex gap-1 sm:gap-1.5">
                   <legend className="sr-only">{`Chọn điểm cho ${areaLabel}`}</legend>
                   {SCORE_STEPS.map((scoreVal) => {
-                    const isFilled = scoreVal <= area.score;
-                    const isSelected = scoreVal === area.score;
+                    const isFilled = isReviewed && scoreVal <= area.score;
+                    const isTentativeDefault = !isReviewed && scoreVal === area.score;
+                    const isSelected = isReviewed && scoreVal === area.score;
                     return (
                       <button
                         key={`${area.name}-${scoreVal}`}
@@ -514,7 +543,9 @@ export function Onboarding() {
                         className={`flex h-9 flex-1 cursor-pointer items-center justify-center rounded-[6px] text-[13px] font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-app-accent focus-visible:ring-offset-1 sm:h-8 ${
                           isFilled
                             ? "bg-app-accent text-[var(--app-ink-on-accent)]"
-                            : "bg-app-accent-soft text-app-ink-muted hover:bg-app-line"
+                            : isTentativeDefault
+                              ? "border border-dashed border-app-accent/60 bg-app-surface text-app-ink-soft hover:bg-app-line"
+                              : "bg-app-accent-soft text-app-ink-muted hover:bg-app-line"
                         }`}
                       >
                         {scoreVal}

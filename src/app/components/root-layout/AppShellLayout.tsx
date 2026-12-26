@@ -56,7 +56,7 @@ import {
 import { GracePeriodBanner } from "../billing/GracePeriodBanner";
 import { AppPublicFooter } from "../layout/AppPublicFooter";
 import { startScreenGuide, ScreenGuideContext } from "../ScreenGuide";
-import { HeaderAssistantButton } from "@/app/features/assistant/HeaderAssistantButton";
+import { HeaderAssistantButton, HeaderAssistantNudgeBar } from "@/app/features/assistant/HeaderAssistantButton";
 import { GuidedGuideContext } from "../shared/GuidedFlowShell";
 import { BrandLogo } from "../shared/MascotArtwork";
 import { OfflineBanner } from "../states/OfflineBanner";
@@ -176,28 +176,6 @@ function getContextualGuide(pathname: string, isSignedOutVisitor: boolean): Cont
   return null;
 }
 
-const DESKTOP_HEADER_BREAKPOINT = 1024;
-
-function useIsDesktopHeader(): boolean {
-  const [isDesktop, setIsDesktop] = useState<boolean>(() => {
-    if (typeof window === "undefined") return true;
-    return window.innerWidth >= DESKTOP_HEADER_BREAKPOINT;
-  });
-
-  useEffect(() => {
-    if (typeof window === "undefined") return undefined;
-    const mql = window.matchMedia(`(min-width: ${DESKTOP_HEADER_BREAKPOINT}px)`);
-    const onChange = () => {
-      setIsDesktop(window.innerWidth >= DESKTOP_HEADER_BREAKPOINT);
-    };
-    mql.addEventListener("change", onChange);
-    onChange();
-    return () => mql.removeEventListener("change", onChange);
-  }, []);
-
-  return isDesktop;
-}
-
 export function RootLayout() {
   const navigate = useNavigate();
   const location = useLocation();
@@ -218,7 +196,6 @@ export function RootLayout() {
   const showAssistant = ASSISTANT_ROUTES.has(location.pathname);
   const outlet = useOutlet();
   const demoMode = isDemoMode();
-  const isDesktopHeader = useIsDesktopHeader();
   const {
     authLoading,
     isConfigured,
@@ -1042,7 +1019,7 @@ export function RootLayout() {
                       <HeaderAssistantButton
                         variant="mobile"
                         onOpenAssistant={handleOpenAssistant}
-                        showNudgeBubble={!isDesktopHeader}
+                        showNudgeBubble={false}
                       />
                     ) : null}
                   </div>
@@ -1262,13 +1239,15 @@ export function RootLayout() {
                       <HeaderAssistantButton
                         variant="desktop"
                         onOpenAssistant={handleOpenAssistant}
-                        showNudgeBubble={isDesktopHeader}
+                        showNudgeBubble={false}
                       />
                     ) : null}
                   </div>
                 </div>
               </div>
             ) : null}
+
+            {showSidebar && user ? <HeaderAssistantNudgeBar onOpenAssistant={handleOpenAssistant} /> : null}
 
             <main
               className={`relative flex-1 ${isSignedOutVisitor || isPublicLanding ? "" : "main-content-mobile-pad"}`}

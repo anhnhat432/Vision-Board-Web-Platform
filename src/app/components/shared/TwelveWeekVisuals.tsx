@@ -1,7 +1,8 @@
 import { MamArtwork, MamSpeechBubble } from "./MascotArtwork";
 
 interface TwelveWeekPathProps {
-  currentWeek: number;
+  /** Pass null/undefined to show the 12-week bar neutrally without highlighting a specific week. */
+  currentWeek?: number | null;
   totalWeeks?: number;
   message: string;
   className?: string;
@@ -18,15 +19,16 @@ export function TwelveWeekPath({
   className = "",
 }: TwelveWeekPathProps) {
   const safeTotal = Math.max(1, totalWeeks);
-  const clampedWeek = Math.min(Math.max(1, Math.round(currentWeek)), safeTotal);
+  const hasSpecificWeek = typeof currentWeek === "number" && Number.isFinite(currentWeek);
+  const clampedWeek = hasSpecificWeek ? Math.min(Math.max(1, Math.round(currentWeek)), safeTotal) : 1;
   const leftFlex = Math.max(0.5, clampedWeek - 0.5);
   const rightFlex = Math.max(0.5, safeTotal + 0.5 - clampedWeek);
-  const isNearEnd = clampedWeek >= safeTotal - 3;
+  const isNearEnd = hasSpecificWeek && clampedWeek >= safeTotal - 3;
 
   return (
     <section
       className={`flex flex-col ${className}`}
-      aria-label={`Thanh ${safeTotal} tuần, đang ở tuần ${clampedWeek}`}
+      aria-label={hasSpecificWeek ? `Thanh ${safeTotal} tuần, đang ở tuần ${clampedWeek}` : `Thanh ${safeTotal} tuần`}
     >
       {/* Desktop row */}
       <div className="hidden items-end sm:flex" style={{ height: 104 }}>
@@ -74,8 +76,8 @@ export function TwelveWeekPath({
       <div className="flex gap-1 sm:gap-1.5">
         {Array.from({ length: safeTotal }, (_, index) => {
           const week = index + 1;
-          const isDone = week < clampedWeek;
-          const isCurrent = week === clampedWeek;
+          const isDone = hasSpecificWeek && week < clampedWeek;
+          const isCurrent = hasSpecificWeek && week === clampedWeek;
 
           return (
             <div

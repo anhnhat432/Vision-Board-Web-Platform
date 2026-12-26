@@ -18,7 +18,7 @@ const LIFE_AREA_FIELDS: Array<{
 }> = [
   {
     area: "health",
-    label: "Sức khoẻ",
+    label: "Sức khỏe",
     icon: HeartPulse,
     placeholder: "Ví dụ: Ngủ đủ, chạy được 10 km, ít ốm vặt.",
   },
@@ -141,7 +141,8 @@ export function AspirationalVision() {
   };
 
   return (
-    <div className="mx-auto w-full max-w-[760px] space-y-7 px-5 py-6 pb-16 lg:px-12 lg:py-8">
+    <div className="mx-auto w-full max-w-[1192px] px-5 py-6 pb-16 lg:px-12 lg:py-8">
+      <div className="max-w-[760px] space-y-7">
       <ScreenGuide {...SCREEN_GUIDES.aspirationalVision} autoOpen />
 
       <header className="space-y-1.5">
@@ -280,6 +281,7 @@ export function AspirationalVision() {
         <Button type="button" size="lg" onClick={handleSubmit} className="w-full sm:w-auto">
           Lưu tầm nhìn
         </Button>
+      </div>
       </div>
     </div>
   );

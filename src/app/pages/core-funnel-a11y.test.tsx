@@ -33,7 +33,6 @@ import type { Question, ResultData } from "./FeasibilityCheck/types";
 import { MeasurableStep } from "./SMARTGoalSetup/components/MeasurableStep";
 import { SmartGoalStepShell } from "./SMARTGoalSetup/components/SmartGoalStepShell";
 import { SpecificStep } from "./SMARTGoalSetup/components/SpecificStep";
-import { StepProgressBar } from "./SMARTGoalSetup/components/StepProgressBar";
 import type { SMARTData, SmartStepDefinition } from "./SMARTGoalSetup/types";
 
 function makeSmartData(overrides: Partial<SMARTData> = {}): SMARTData {
@@ -549,7 +548,7 @@ describe("TwelveWeekSetup StepShellLab — mobile action bar", () => {
       </SetupStepShellLab>,
     );
 
-    expect(document.querySelectorAll('[aria-label="Kích hoạt kế hoạch"]')).toHaveLength(2);
+    expect(document.querySelectorAll('[aria-label="Bắt đầu kế hoạch"]')).toHaveLength(2);
   });
 
   it("keeps validation feedback above the fixed mobile action bar and reserves bottom space", () => {
@@ -583,28 +582,27 @@ describe("TwelveWeekSetup StepShellLab — mobile action bar", () => {
     expect(within(actionBar as HTMLElement).getByRole("button", { name: /Set schedule/i })).toBeInTheDocument();
   });
 
-  it("marks unavailable future steps as disabled instead of looking interactive", () => {
+  it("only exposes jump-back controls for already-completed parts and hides future parts", () => {
+    const onJumpToStep = vi.fn();
     render(
       <SetupStepShellLab
         title="Build the 12-week rhythm"
         description="Pick the outcome and weekly action rhythm."
-        currentStep={0}
+        currentStep={1}
         stepCount={4}
         onBack={() => {}}
         onNext={() => {}}
         onSubmit={() => {}}
+        onJumpToStep={onJumpToStep}
       >
         <div>Lead action form</div>
       </SetupStepShellLab>,
     );
 
-    const futureStep = Array.from(document.querySelectorAll("button")).find((button) =>
-      button.getAttribute("aria-label")?.includes("2:"),
-    );
-
-    expect(futureStep).toBeInstanceOf(HTMLButtonElement);
-    expect(futureStep).toBeDisabled();
-    expect(futureStep).toHaveClass("h-11", "w-11", "disabled:cursor-not-allowed", "disabled:opacity-70");
+    const completedJump = screen.getByRole("button", { name: /Đi tới bước 1:/i });
+    expect(completedJump).toBeEnabled();
+    expect(screen.queryByRole("button", { name: /Đi tới bước 2:/i })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /Đi tới bước 3:/i })).not.toBeInTheDocument();
   });
 });
 
@@ -819,46 +817,6 @@ describe("SmartGoalStepShell — a11y", () => {
 
     expect(screen.getByRole("heading", { level: 1, name: "Khi nào bạn muốn hoàn thành?" })).toBeInTheDocument();
     expect(screen.getByText(/trong 12 tuần/i)).toBeInTheDocument();
-  });
-});
-
-describe("StepProgressBar — a11y", () => {
-  const steps: SmartStepDefinition[] = [
-    {
-      key: "specific",
-      label: "Cụ thể",
-      title: "Bạn muốn đạt điều gì?",
-      description: "",
-      coaching: "",
-      placeholder: "",
-      completionHint: "",
-    },
-    {
-      key: "measurable",
-      label: "Đo lường",
-      title: "Bạn đo tiến trình bằng gì?",
-      description: "",
-      coaching: "",
-      placeholder: "",
-      completionHint: "",
-    },
-    {
-      key: "achievable",
-      label: "Có thể đạt",
-      title: "Điều gì giúp mục tiêu khả thi?",
-      description: "",
-      coaching: "",
-      placeholder: "",
-      completionHint: "",
-    },
-  ];
-
-  it("exposes full step names for compact mobile SMART step buttons", () => {
-    render(<StepProgressBar steps={steps} stepIndex={1} onJump={() => {}} />);
-
-    expect(screen.getByRole("button", { name: "Đi tới bước 1: Cụ thể" })).toBeEnabled();
-    expect(screen.getByRole("button", { name: "Đi tới bước 2: Đo lường" })).toBeEnabled();
-    expect(screen.getByRole("button", { name: "Bước 3: Có thể đạt chưa khả dụng" })).toBeDisabled();
   });
 });
 
