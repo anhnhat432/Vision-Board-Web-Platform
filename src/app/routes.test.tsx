@@ -445,7 +445,7 @@ describe("app routes", () => {
     expect(
       await screen.findByRole("heading", {
         level: 1,
-        name: /Tu. ch.nh t.i kho.n/i,
+        name: /^Cài đặt$/i,
       }),
     ).toBeInTheDocument();
     expectNoDemoOnlyCopy();

@@ -46,7 +46,7 @@ describe("ItemControlsPopover", () => {
     renderPopover();
 
     expect(screen.getByText("Kích thước")).toBeInTheDocument();
-    expect(screen.getByText("Life area")).toBeInTheDocument();
+    expect(screen.getByText("Mảng cuộc sống")).toBeInTheDocument();
     expect(screen.getByText("Khung ảnh")).toBeInTheDocument();
     expect(screen.queryByText("Kiểu chữ")).not.toBeInTheDocument();
   });
@@ -60,7 +60,7 @@ describe("ItemControlsPopover", () => {
     });
 
     expect(screen.getByText("Kích thước")).toBeInTheDocument();
-    expect(screen.getByText("Life area")).toBeInTheDocument();
+    expect(screen.getByText("Mảng cuộc sống")).toBeInTheDocument();
     expect(screen.getByText("Kiểu chữ")).toBeInTheDocument();
     expect(screen.queryByText("Khung ảnh")).not.toBeInTheDocument();
   });
@@ -69,7 +69,7 @@ describe("ItemControlsPopover", () => {
     renderPopover({ ...BASE_ITEM, type: "goal_card", content: "goal_1", style: { sizePreset: "M" } });
 
     expect(screen.getByText("Kích thước")).toBeInTheDocument();
-    expect(screen.getByText("Life area")).toBeInTheDocument();
+    expect(screen.getByText("Mảng cuộc sống")).toBeInTheDocument();
     expect(screen.queryByText("Khung ảnh")).not.toBeInTheDocument();
     expect(screen.queryByText("Kiểu chữ")).not.toBeInTheDocument();
   });
