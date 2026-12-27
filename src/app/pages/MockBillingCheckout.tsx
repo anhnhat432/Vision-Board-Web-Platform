@@ -1,11 +1,11 @@
-import { Crown, Loader2, ShieldCheck } from "lucide-react";
+import { ArrowLeft, Check, FlaskConical, Loader2 } from "lucide-react";
 import { useMemo, useState } from "react";
-import { Navigate, useNavigate, useSearchParams } from "react-router";
+import { Link, Navigate, useNavigate, useSearchParams } from "react-router";
 import { toast } from "sonner";
 
 import { Button } from "../components/ui/button";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "../components/ui/card";
 import { getAppMode } from "../utils/app-mode";
+import { PLUS_MONTHLY_PRICE_VND, PLUS_PRICE_CYCLE_LABEL } from "../utils/billing-pricing";
 import {
   cancelMockCheckoutSession,
   completeMockCheckoutSession,
@@ -14,6 +14,10 @@ import {
   resolveAppReturnPath,
 } from "../utils/production";
 import { getPlanDefinition, getPlanLabel } from "../utils/twelve-week-premium";
+
+function formatCompactVnd(amount: number): string {
+  return `${new Intl.NumberFormat("vi-VN").format(amount)}đ`;
+}
 
 export function MockBillingCheckout() {
   const navigate = useNavigate();
@@ -38,6 +42,7 @@ export function MockBillingCheckout() {
   };
 
   const handleConfirm = () => {
+    if (isSubmitting) return;
     setIsSubmitting(true);
     try {
       const result = completeMockCheckoutSession(sessionId);
@@ -58,19 +63,35 @@ export function MockBillingCheckout() {
 
   if (!session) {
     return (
-      <div className="stack-section pb-12">
-        <Card className="border-0 shadow-xl">
-          <CardHeader>
-            <CardTitle>Phiên thanh toán này không còn hợp lệ.</CardTitle>
-            <CardDescription>Có thể bạn đã hoàn tất, hủy phiên này trước đó, hoặc tab đã mở quá lâu.</CardDescription>
-          </CardHeader>
-          <CardContent className="flex flex-wrap gap-3">
-            <Button onClick={() => navigate("/12-week-system?tab=settings")}>Quay về cài đặt gói</Button>
-            <Button variant="outline" onClick={() => navigate("/")}>
-              Về Trang chính
-            </Button>
-          </CardContent>
-        </Card>
+      <div className="mx-auto w-full max-w-[1192px] px-5 pb-16 pt-5 lg:px-12 lg:pt-8">
+        <div className="max-w-[680px] space-y-5">
+          <Link
+            to="/billing/plan"
+            className="inline-flex items-center gap-1.5 text-[14px] font-medium text-app-ink-muted transition-colors hover:text-app-ink"
+          >
+            <ArrowLeft className="size-4" aria-hidden="true" />
+            Gói và thanh toán
+          </Link>
+
+          <div className="rounded-card border border-app-line bg-app-surface p-6 space-y-4">
+            <h1 className="font-serif text-[24px] font-bold text-app-ink">Phiên thanh toán thử này không còn hợp lệ</h1>
+            <p className="text-[15px] leading-relaxed text-app-ink-muted">
+              Có thể bạn đã hoàn tất, hủy phiên này trước đó, hoặc tab đã mở quá lâu.
+            </p>
+            <div className="flex flex-wrap gap-3 pt-1">
+              <Button
+                type="button"
+                onClick={() => navigate("/billing/plan")}
+                className="min-h-11 bg-app-accent px-5 text-[var(--app-ink-on-accent)] hover:bg-app-accent-hover"
+              >
+                Quay về trang gói
+              </Button>
+              <Button type="button" variant="outline" onClick={() => navigate("/")} className="min-h-11 px-5">
+                Về Trang chính
+              </Button>
+            </div>
+          </div>
+        </div>
       </div>
     );
   }
@@ -78,79 +99,71 @@ export function MockBillingCheckout() {
   const plan = getPlanDefinition(session.planCode);
 
   return (
-    <div className="stack-section pb-12">
-      <div className="rounded-[var(--r-control)] border-2 border-[color:var(--color-warning-border)] bg-[color:var(--color-warning-bg)] px-4 py-3">
-        <p className="font-semibold text-[color:var(--color-warning-fg)]">Thanh toán dùng thử</p>
-        <p className="text-sm text-app-ink-soft">Màn này chỉ dùng cho bản demo/preview, không xử lý khoản thu thật.</p>
+    <div className="mx-auto w-full max-w-[1192px] px-5 pb-16 pt-5 lg:px-12 lg:pt-8">
+      <div className="max-w-[680px] space-y-5">
+        <div className="space-y-2">
+          <Link
+            to="/billing/plan"
+            className="inline-flex items-center gap-1.5 text-[14px] font-medium text-app-ink-muted transition-colors hover:text-app-ink"
+          >
+            <ArrowLeft className="size-4" aria-hidden="true" />
+            Gói và thanh toán
+          </Link>
+          <h1 className="font-serif text-[29px] font-bold leading-[1.12] tracking-[-0.02em] text-app-ink lg:text-[38px]">
+            Mở Plus bản dùng thử
+          </h1>
+        </div>
+
+        <div className="flex items-start gap-3 rounded-control border border-app-status-warning/40 bg-app-status-warning/12 px-4 py-3.5 text-[14px] leading-relaxed text-app-ink">
+          <FlaskConical className="mt-0.5 size-5 shrink-0 text-app-status-warning" aria-hidden="true" />
+          <span>
+            <strong>Đây là thanh toán thử (bản demo).</strong> Không có khoản tiền nào được thu và không trừ tiền thật.
+          </span>
+        </div>
+
+        <section className="rounded-card border border-app-line bg-app-surface p-6 space-y-5">
+          <div className="flex items-baseline justify-between gap-4">
+            <h2 className="font-serif text-[22px] font-bold text-app-ink">
+              {getPlanLabel(session.planCode)} theo {PLUS_PRICE_CYCLE_LABEL}
+            </h2>
+            <span className="text-[18px] font-bold tabular-nums text-app-ink">
+              {formatCompactVnd(PLUS_MONTHLY_PRICE_VND)}
+            </span>
+          </div>
+
+          <ul className="space-y-3">
+            {plan.highlights.map((feature) => (
+              <li key={feature} className="flex items-start gap-2.5 text-[15px] leading-snug text-app-ink">
+                <Check className="mt-0.5 size-5 shrink-0 text-app-accent" aria-hidden="true" />
+                <span>{feature}</span>
+              </li>
+            ))}
+          </ul>
+        </section>
+
+        <div className="grid grid-cols-2 gap-3 sm:flex sm:items-center">
+          <Button
+            type="button"
+            size="lg"
+            onClick={handleConfirm}
+            disabled={isSubmitting}
+            className="min-h-12 bg-app-accent px-6 text-[15px] font-semibold text-[var(--app-ink-on-accent)] hover:bg-app-accent-hover"
+          >
+            {isSubmitting ? <Loader2 className="size-4 animate-spin" aria-hidden="true" /> : null}
+            {isSubmitting ? "Đang mở..." : "Mở Plus"}
+          </Button>
+          <Button
+            type="button"
+            size="lg"
+            variant="outline"
+            onClick={handleCancel}
+            disabled={isSubmitting}
+            className="min-h-12 px-6 text-[15px]"
+          >
+            Hủy
+          </Button>
+        </div>
       </div>
-
-      <Card className="overflow-hidden">
-        <CardContent className="grid gap-6 p-8 lg:grid-cols-[minmax(0,1fr)_320px] lg:p-10">
-          <div className="stack-stack">
-            <div className="inline-flex items-center gap-2 rounded-[var(--r-pill)] border border-[color:var(--border)] bg-[color:var(--muted)] px-3 py-1 text-xs font-semibold uppercase tracking-[0.18em] text-muted-foreground">
-              <Crown className="h-3.5 w-3.5 text-app-accent" />
-              Mở Plus demo
-            </div>
-            <div>
-              <h1 className="text-3xl font-bold tracking-tight text-foreground sm:text-4xl">
-                Xác nhận mở gói <span className="text-gradient-vibrant">{plan.name}</span>
-              </h1>
-              <p className="mt-[var(--space-inline)] max-w-2xl text-base leading-7 text-muted-foreground">
-                Xác nhận để mở quyền Plus cho bản demo. Production sẽ dùng trang xác nhận thanh toán thật.
-              </p>
-            </div>
-          </div>
-
-          <div className="rounded-[var(--r-card)] border border-[color:var(--border)] bg-[color:var(--muted)] p-5 shadow-sm">
-            <p className="text-xs font-semibold uppercase tracking-[0.16em] text-muted-foreground">Tóm tắt nâng cấp</p>
-            <p className="mt-2 text-3xl font-bold text-foreground">{getPlanLabel(session.planCode)}</p>
-            <p className="mt-1 text-sm text-muted-foreground">{plan.priceLabel}</p>
-          </div>
-        </CardContent>
-      </Card>
-
-      <Card>
-        <CardHeader>
-          <CardTitle>Bạn sẽ mở được gì sau khi xác nhận</CardTitle>
-          <CardDescription>Quyền Plus chỉ được mô phỏng trong môi trường demo/preview.</CardDescription>
-        </CardHeader>
-        <CardContent className="stack-stack">
-          {plan.highlights.map((feature) => (
-            <div
-              key={feature}
-              className="flex gap-3 rounded-[var(--r-tile)] border border-[color:var(--border)] bg-card px-4 py-3"
-            >
-              <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-app-accent" />
-              <p className="text-sm leading-7 text-foreground">{feature}</p>
-            </div>
-          ))}
-          <div className="rounded-[var(--r-card)] border border-[color:var(--border)] bg-[color:var(--muted)] px-4 py-4">
-            <p className="text-xs font-semibold uppercase tracking-[0.16em] text-muted-foreground">Nguồn yêu cầu</p>
-            <p className="mt-2 text-sm font-semibold text-foreground">
-              {session.source === "paywall_dialog" || !session.source
-                ? "Từ màn nâng cấp"
-                : session.source === "settings"
-                  ? "Từ cài đặt"
-                  : session.source === "12_week_setup"
-                    ? "Từ thiết lập 12 tuần"
-                    : "Khác"}
-            </p>
-          </div>
-          <div className="grid gap-2 sm:grid-cols-2">
-            <Button onClick={handleConfirm} disabled={isSubmitting}>
-              {isSubmitting ? (
-                <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
-              ) : (
-                <Crown className="h-4 w-4" />
-              )}
-              {isSubmitting ? "Đang mở gói..." : "Xác nhận mở gói"}
-            </Button>
-            <Button variant="outline" onClick={handleCancel} disabled={isSubmitting}>
-              Huỷ bỏ
-            </Button>
-          </div>
-        </CardContent>
-      </Card>
     </div>
   );
 }

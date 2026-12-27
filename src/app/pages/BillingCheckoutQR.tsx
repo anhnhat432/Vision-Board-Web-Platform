@@ -1,12 +1,23 @@
-import { CheckCircle2, Clock, Copy, Loader2, LockKeyhole, QrCode, RefreshCw, XCircle } from "lucide-react";
+import {
+  AlertTriangle,
+  ArrowLeft,
+  CheckCircle2,
+  Clock,
+  Copy,
+  Loader2,
+  LockKeyhole,
+  QrCode,
+  RefreshCw,
+  WifiOff,
+} from "lucide-react";
 import * as QRCode from "qrcode";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { useNavigate, useParams } from "react-router";
+import { Link, useNavigate, useParams } from "react-router";
 
 import { apiClient } from "@/lib/api/apiClient";
 import { useAuthContext } from "@/lib/auth/AuthContext";
+import { Button } from "../components/ui/button";
 import { isPaidCheckoutDisabled } from "../utils/app-mode";
-import { formatVndAmount } from "../utils/billing-pricing";
 import { logBillingUiError, toastBillingNetworkError } from "../utils/billing-ui-monitoring";
 import { syncEntitlementsWithProvider } from "../utils/production";
 
@@ -33,6 +44,10 @@ type EntitlementSyncStatus = "idle" | "syncing" | "synced" | "failed";
 const BILLING_SUPPORT_EMAIL = import.meta.env.VITE_BILLING_SUPPORT_EMAIL?.trim() || "support@dearourfuture.com";
 
 // ─── Helpers ────────────────────────────────────────────────────────────────
+
+function formatCompactVnd(amount: number): string {
+  return `${new Intl.NumberFormat("vi-VN").format(amount)}đ`;
+}
 
 function formatCountdown(ms: number): string {
   if (ms <= 0) return "00:00";
@@ -106,6 +121,7 @@ export function BillingCheckoutQR() {
 
   const [order, setOrder] = useState<OrderStatusResponse | null>(null);
   const [loading, setLoading] = useState(true);
+  const [retrying, setRetrying] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [copied, setCopied] = useState<string | null>(null);
   const [copyMessage, setCopyMessage] = useState("");
@@ -127,6 +143,7 @@ export function BillingCheckoutQR() {
           user ? `/billing/order-status/${oid}` : `/billing/public-order-status/${oid}`,
         );
         if (data) {
+          setError(null);
           setOrder(data);
           if (data.expiresAt) {
             setTimeLeft(Math.max(0, new Date(data.expiresAt).getTime() - Date.now()));
@@ -140,13 +157,14 @@ export function BillingCheckoutQR() {
         if (
           toastBillingNetworkError(err, { surface: "BillingCheckoutQR", action: "fetch_order_status", orderId: oid })
         ) {
-          setError("Mạng có vấn đề, vui lòng thử lại");
+          setError("Kiểm tra mạng rồi thử lại.");
         } else {
           logBillingUiError(err, { surface: "BillingCheckoutQR", action: "fetch_order_status", orderId: oid });
-          setError("Không thể tải trạng thái đơn hàng. Vui lòng thử lại.");
+          setError("Kiểm tra mạng rồi thử lại.");
         }
       } finally {
         setLoading(false);
+        setRetrying(false);
       }
     },
     [user],
@@ -267,9 +285,9 @@ export function BillingCheckoutQR() {
         result.message || "Đã nhận thanh toán nhưng chưa cập nhật được quyền Plus trên thiết bị này. Vui lòng thử lại.",
       );
       return false;
-    } catch (error: unknown) {
+    } catch (syncError: unknown) {
       if (
-        toastBillingNetworkError(error, {
+        toastBillingNetworkError(syncError, {
           surface: "BillingCheckoutQR",
           action: "sync_completed_order_access",
           orderId: order.orderId,
@@ -279,7 +297,7 @@ export function BillingCheckoutQR() {
       ) {
         setEntitlementSyncMessage("Mạng có vấn đề, vui lòng thử lại");
       } else {
-        logBillingUiError(error, {
+        logBillingUiError(syncError, {
           surface: "BillingCheckoutQR",
           action: "sync_completed_order_access",
           orderId: order.orderId,
@@ -317,6 +335,12 @@ export function BillingCheckoutQR() {
     navigate("/12-week-system");
   }, [entitlementSyncStatus, navigate, order?.orderId, syncCompletedOrderAccess, user]);
 
+  const handleRetryFetch = useCallback(() => {
+    if (!paramOrderId || retrying) return;
+    setRetrying(true);
+    void fetchStatus(paramOrderId);
+  }, [fetchStatus, paramOrderId, retrying]);
+
   // ─── Success state ──────────────────────────────────────────────────────
 
   if (order?.status === "completed") {
@@ -324,39 +348,54 @@ export function BillingCheckoutQR() {
     const syncFailed = entitlementSyncStatus === "failed";
 
     return (
-      <div className="mx-auto max-w-md px-4 py-12">
-        <div className="rounded-card border border-app-accent-soft bg-app-accent-soft p-8 text-center">
-          <div className="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-full bg-app-accent">
-            <CheckCircle2 className="h-8 w-8 text-white" />
-          </div>
-          <h2 className="font-serif text-xl font-medium text-app-ink">Thanh toán thành công!</h2>
-          <p className="mt-2 text-sm text-app-ink-soft">
-            {isSyncingEntitlement
-              ? "Đã nhận thanh toán. Đang cập nhật quyền Plus trên tài khoản của bạn..."
-              : syncFailed
-                ? "Đã nhận thanh toán, nhưng thiết bị này chưa lấy được quyền Plus từ tài khoản."
-                : "Gói Plus đã được kích hoạt. Chúc bạn có 12 tuần hiệu quả!"}
-          </p>
-          {entitlementSyncMessage && (
-            <p className={`mt-2 text-xs leading-5 ${syncFailed ? "text-app-warm" : "text-app-accent"}`}>
-              {entitlementSyncMessage}
-            </p>
-          )}
-          <button
-            type="button"
-            onClick={handleCompletedOrderContinue}
-            disabled={isSyncingEntitlement}
-            className="mt-6 inline-flex items-center justify-center gap-2 rounded-full bg-app-accent px-6 py-2.5 text-sm font-semibold text-white hover:bg-app-accent disabled:cursor-not-allowed disabled:opacity-70"
+      <div className="mx-auto w-full max-w-[1192px] px-5 pb-16 pt-5 lg:px-12 lg:pt-8">
+        <div className="max-w-[680px] space-y-5">
+          <Link
+            to="/billing/plan"
+            className="inline-flex items-center gap-1.5 text-[14px] font-medium text-app-ink-muted transition-colors hover:text-app-ink"
           >
-            {isSyncingEntitlement && <Loader2 className="h-4 w-4 animate-spin" />}
-            {isSyncingEntitlement
-              ? "Đang cập nhật..."
-              : syncFailed && !user
-                ? "Đăng nhập để mở Plus"
-                : syncFailed
-                  ? "Đồng bộ lại quyền Plus"
-                  : "Bắt đầu ngay"}
-          </button>
+            <ArrowLeft className="size-4" aria-hidden="true" />
+            Gói và thanh toán
+          </Link>
+
+          <div className="rounded-card border border-app-line bg-app-surface p-6 sm:p-8 space-y-5">
+            <div className="flex size-14 items-center justify-center rounded-full bg-app-accent text-[var(--app-ink-on-accent)]">
+              <CheckCircle2 className="size-7" aria-hidden="true" />
+            </div>
+            <div className="space-y-2">
+              <h1 className="font-serif text-[26px] font-bold text-app-ink">Thanh toán thành công!</h1>
+              <p className="text-[15px] leading-relaxed text-app-ink-soft">
+                {isSyncingEntitlement
+                  ? "Đã nhận thanh toán. Đang cập nhật quyền Plus trên tài khoản của bạn..."
+                  : syncFailed
+                    ? "Đã nhận thanh toán, nhưng thiết bị này chưa lấy được quyền Plus từ tài khoản."
+                    : "Gói Plus đã được kích hoạt. Chúc bạn có 12 tuần hiệu quả!"}
+              </p>
+              {entitlementSyncMessage ? (
+                <p className={`text-[13px] leading-relaxed ${syncFailed ? "text-app-status-warning" : "text-app-accent"}`}>
+                  {entitlementSyncMessage}
+                </p>
+              ) : null}
+            </div>
+            <div>
+              <Button
+                type="button"
+                size="lg"
+                onClick={handleCompletedOrderContinue}
+                disabled={isSyncingEntitlement}
+                className="min-h-11 bg-app-accent px-6 text-[var(--app-ink-on-accent)] hover:bg-app-accent-hover disabled:opacity-70"
+              >
+                {isSyncingEntitlement ? <Loader2 className="size-4 animate-spin" aria-hidden="true" /> : null}
+                {isSyncingEntitlement
+                  ? "Đang cập nhật..."
+                  : syncFailed && !user
+                    ? "Đăng nhập để mở Plus"
+                    : syncFailed
+                      ? "Đồng bộ lại quyền Plus"
+                      : "Bắt đầu ngay"}
+              </Button>
+            </div>
+          </div>
         </div>
       </div>
     );
@@ -366,54 +405,106 @@ export function BillingCheckoutQR() {
 
   if (order?.status === "expired" || (order?.status === "pending" && timeLeft <= 0 && order?.expiresAt)) {
     return (
-      <div className="mx-auto max-w-md px-4 py-12">
-        <div className="rounded-card border border-app-line bg-app-warm-soft p-8 text-center">
-          <div className="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-full bg-app-warm">
-            <Clock className="h-8 w-8 text-white" />
-          </div>
-          <h2 className="font-serif text-xl font-medium text-app-ink">Hết thời gian thanh toán</h2>
-          <p className="mt-2 text-sm text-app-ink-soft">
-            {paidCheckoutDisabled
-              ? "Đang hoàn tất tích hợp hệ thống thanh toán mới — sẵn sàng trong tuần tới. Quyền hiện có không bị ảnh hưởng."
-              : "Đơn hàng đã hết hạn. Bạn có thể tạo đơn mới để tiếp tục."}
-          </p>
-          <button
-            type="button"
-            onClick={() => {
-              if (paidCheckoutDisabled) {
-                navigate("/billing/plan");
-                return;
-              }
-              navigate("/billing/confirm");
-            }}
-            className="mt-6 inline-flex items-center gap-2 rounded-full bg-app-accent px-6 py-2.5 text-sm font-semibold text-white hover:bg-app-accent"
+      <div className="mx-auto w-full max-w-[1192px] px-5 pb-16 pt-5 lg:px-12 lg:pt-8">
+        <div className="max-w-[680px] space-y-5">
+          <Link
+            to="/billing/plan"
+            className="inline-flex items-center gap-1.5 text-[14px] font-medium text-app-ink-muted transition-colors hover:text-app-ink"
           >
-            <RefreshCw className="h-4 w-4" />
-            {paidCheckoutDisabled ? "Quay lại trang gói" : "Tạo đơn mới"}
-          </button>
+            <ArrowLeft className="size-4" aria-hidden="true" />
+            Gói và thanh toán
+          </Link>
+
+          <h1 className="font-serif text-[29px] font-bold leading-[1.12] tracking-[-0.02em] text-app-ink lg:text-[38px]">
+            Mã thanh toán đã hết hạn
+          </h1>
+
+          <div className="flex items-start gap-3 rounded-control border border-app-status-warning/40 bg-app-status-warning/12 px-4 py-3.5 text-[14px] text-app-ink">
+            <Clock className="mt-0.5 size-5 shrink-0 text-app-status-warning" aria-hidden="true" />
+            <p className="leading-relaxed">
+              {paidCheckoutDisabled
+                ? "Đang hoàn tất tích hợp hệ thống thanh toán mới — sẵn sàng trong tuần tới. Quyền hiện có không bị ảnh hưởng."
+                : "Hết thời gian thanh toán cho đơn này. Nếu bạn chưa chuyển khoản, hãy tạo mã mới để tiếp tục."}
+            </p>
+          </div>
+
+          <p className="text-[15px] leading-relaxed text-app-ink-soft">
+            Nếu bạn đã chuyển khoản trước khi mã hết hạn, tiền vẫn an toàn. Hãy liên hệ{" "}
+            <a
+              href={`mailto:${BILLING_SUPPORT_EMAIL}`}
+              className="font-semibold text-app-accent underline-offset-4 hover:underline"
+            >
+              {BILLING_SUPPORT_EMAIL}
+            </a>{" "}
+            để được hỗ trợ đối chiếu.
+          </p>
+
+          <div className="flex flex-col gap-3 sm:flex-row">
+            <Button
+              type="button"
+              size="lg"
+              onClick={() => navigate(paidCheckoutDisabled ? "/billing/plan" : "/billing/confirm")}
+              className="min-h-12 bg-app-accent px-6 text-[var(--app-ink-on-accent)] hover:bg-app-accent-hover"
+            >
+              <RefreshCw className="size-4" aria-hidden="true" />
+              {paidCheckoutDisabled ? "Quay lại trang gói" : "Tạo đơn mới"}
+            </Button>
+            <Button type="button" size="lg" variant="outline" asChild className="min-h-12 px-5">
+              <Link to="/contact">Liên hệ hỗ trợ</Link>
+            </Button>
+          </div>
         </div>
       </div>
     );
   }
 
-  // ─── Error state ────────────────────────────────────────────────────────
+  // ─── Error state (mockup 40-quet-ma-qr-loi) ─────────────────────────────
 
   if (error && !order) {
     return (
-      <div className="mx-auto max-w-md px-4 py-12">
-        <div className="rounded-card border border-app-status-error/20 bg-app-status-error/8 p-8 text-center">
-          <div className="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-full">
-            <XCircle className="h-8 w-8 text-app-status-error" />
-          </div>
-          <h2 className="font-serif text-lg font-medium text-app-ink">Có lỗi xảy ra</h2>
-          <p className="mt-2 text-sm text-app-ink-soft">{error}</p>
-          <button
-            type="button"
-            onClick={() => navigate("/billing/plan")}
-            className="mt-6 rounded-full bg-app-accent px-6 py-2.5 text-sm font-semibold text-white hover:bg-app-accent"
+      <div className="mx-auto w-full max-w-[1192px] px-5 pb-16 pt-5 lg:px-12 lg:pt-8">
+        <div className="max-w-[680px] space-y-5">
+          <Link
+            to="/billing/plan"
+            className="inline-flex items-center gap-1.5 text-[14px] font-medium text-app-ink-muted transition-colors hover:text-app-ink"
           >
-            Quay lại
-          </button>
+            <ArrowLeft className="size-4" aria-hidden="true" />
+            Gói và thanh toán
+          </Link>
+
+          <h1 className="font-serif text-[29px] font-bold leading-[1.12] tracking-[-0.02em] text-app-ink lg:text-[38px]">
+            Chưa tải được đơn hàng
+          </h1>
+
+          <div
+            role="alert"
+            className="flex items-start gap-3 rounded-control border border-app-status-error/30 bg-app-status-error/10 px-4 py-3.5 text-[15px] text-app-ink"
+          >
+            <WifiOff className="mt-0.5 size-5 shrink-0 text-app-status-error" aria-hidden="true" />
+            <p className="leading-relaxed">
+              <strong>Không kết nối được với hệ thống thanh toán.</strong> {error}
+            </p>
+          </div>
+
+          <p className="text-[15px] leading-relaxed text-app-ink-soft">
+            Nếu bạn đã chuyển khoản, tiền vẫn an toàn. Plus sẽ mở khi hệ thống nhận được giao dịch.
+          </p>
+
+          <div className="flex flex-col gap-3 sm:flex-row">
+            <Button
+              type="button"
+              size="lg"
+              onClick={handleRetryFetch}
+              disabled={retrying}
+              className="min-h-12 bg-app-accent px-6 text-[var(--app-ink-on-accent)] hover:bg-app-accent-hover"
+            >
+              <RefreshCw className={`size-4 ${retrying ? "animate-spin" : ""}`} aria-hidden="true" />
+              {retrying ? "Đang thử lại..." : "Thử lại"}
+            </Button>
+            <Button type="button" size="lg" variant="outline" asChild className="min-h-12 px-5">
+              <Link to="/contact">Liên hệ hỗ trợ</Link>
+            </Button>
+          </div>
         </div>
       </div>
     );
@@ -425,216 +516,211 @@ export function BillingCheckoutQR() {
     return (
       <div className="flex min-h-[50vh] items-center justify-center">
         <div className="flex flex-col items-center gap-3">
-          <Loader2 className="h-8 w-8 animate-spin text-app-accent" />
-          <p className="text-sm text-app-ink-muted">Đang tải...</p>
+          <Loader2 className="size-8 animate-spin text-app-accent" aria-hidden="true" />
+          <p className="text-sm text-app-ink-muted">Đang tải thông tin thanh toán...</p>
         </div>
       </div>
     );
   }
+
+  // ─── Kill-switch disabled state ─────────────────────────────────────────
 
   if (paidCheckoutDisabled && order.status === "pending") {
     return (
-      <div className="mx-auto max-w-md px-4 py-12">
-        <div
-          data-testid="paid-checkout-disabled-banner"
-          className="rounded-card border border-app-warm-border bg-app-warm-soft p-8 text-center"
-        >
-          <div className="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-full bg-app-warm">
-            <LockKeyhole className="h-8 w-8 text-white" />
-          </div>
-          <h2 className="font-serif text-xl font-medium text-app-ink">Thanh toán đang tạm khóa</h2>
-          <p className="mt-2 text-sm leading-6 text-app-ink-soft">
-            Đang hoàn tất tích hợp hệ thống thanh toán mới — sẵn sàng trong tuần tới. Quyền hiện có không bị ảnh hưởng.
-            Nếu bạn muốn nâng cấp ngay, liên hệ{" "}
-            <a
-              href={`mailto:${BILLING_SUPPORT_EMAIL}`}
-              className="font-medium text-app-ink underline-offset-4 hover:underline"
-            >
-              {BILLING_SUPPORT_EMAIL}
-            </a>{" "}
-            để mở Plus thủ công.
-          </p>
-          <button
-            type="button"
-            onClick={() => navigate("/billing/plan")}
-            className="mt-6 rounded-full bg-app-accent px-6 py-2.5 text-sm font-semibold text-white hover:bg-app-accent"
+      <div className="mx-auto w-full max-w-[1192px] px-5 pb-16 pt-5 lg:px-12 lg:pt-8">
+        <div className="max-w-[680px] space-y-5">
+          <Link
+            to="/billing/plan"
+            className="inline-flex items-center gap-1.5 text-[14px] font-medium text-app-ink-muted transition-colors hover:text-app-ink"
           >
-            Quay lại trang gói
-          </button>
+            <ArrowLeft className="size-4" aria-hidden="true" />
+            Gói và thanh toán
+          </Link>
+
+          <div
+            data-testid="paid-checkout-disabled-banner"
+            className="rounded-card border border-app-status-warning/40 bg-app-status-warning/12 p-6 sm:p-8 space-y-4"
+          >
+            <div className="flex size-12 items-center justify-center rounded-full bg-app-status-warning text-[var(--app-ink-on-accent)]">
+              <LockKeyhole className="size-6" aria-hidden="true" />
+            </div>
+            <h1 className="font-serif text-[24px] font-bold text-app-ink">Thanh toán đang tạm khóa</h1>
+            <p className="text-[15px] leading-relaxed text-app-ink-soft">
+              Đang hoàn tất tích hợp hệ thống thanh toán mới — sẵn sàng trong tuần tới. Quyền hiện có không bị ảnh
+              hưởng. Nếu bạn muốn nâng cấp ngay, liên hệ{" "}
+              <a
+                href={`mailto:${BILLING_SUPPORT_EMAIL}`}
+                className="font-semibold text-app-accent underline-offset-4 hover:underline"
+              >
+                {BILLING_SUPPORT_EMAIL}
+              </a>{" "}
+              để mở Plus thủ công.
+            </p>
+            <Button
+              type="button"
+              size="lg"
+              onClick={() => navigate("/billing/plan")}
+              className="min-h-11 bg-app-accent px-6 text-[var(--app-ink-on-accent)] hover:bg-app-accent-hover"
+            >
+              Quay lại trang gói
+            </Button>
+          </div>
         </div>
       </div>
     );
   }
 
-  // ─── Pending — QR checkout ──────────────────────────────────────────────
+  // ─── Pending — QR checkout (mockup 40-quet-ma-qr) ───────────────────────
 
   return (
-    <div className="mx-auto max-w-6xl px-4 py-6 sm:px-6 sm:py-8 lg:px-8">
+    <div className="mx-auto w-full max-w-[1192px] px-5 pb-16 pt-5 lg:px-12 lg:pt-8">
       <div className="sr-only" aria-live="polite">
         {copyMessage ||
           `Trạng thái đơn hàng: ${order.status}. ${timeLeft > 0 ? `Còn ${formatCountdown(timeLeft)} để thanh toán.` : ""}`}
       </div>
-      <div className="overflow-hidden surface-raised rounded-xl border border-app-line bg-app-surface">
-        <div className="grid gap-0 lg:grid-cols-[minmax(320px,0.86fr)_minmax(0,1fr)]">
-          <section className="border-b border-app-line bg-app-bg p-5 text-center sm:p-6 lg:border-b-0 lg:border-r">
-            <div className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-full bg-app-accent-soft">
-              <QrCode className="h-6 w-6 text-app-accent" />
+
+      <header className="space-y-2">
+        <button
+          type="button"
+          onClick={() => navigate("/billing/plan")}
+          className="inline-flex items-center gap-1.5 text-[14px] font-medium text-app-ink-muted transition-colors hover:text-app-ink"
+        >
+          <ArrowLeft className="size-4" aria-hidden="true" />
+          Quay lại
+        </button>
+        <h1 className="font-serif text-[29px] font-bold leading-[1.12] tracking-[-0.02em] text-app-ink lg:text-[38px]">
+          Quét mã để thanh toán
+        </h1>
+        <p className="text-[15px] text-app-ink-muted">Mở ứng dụng ngân hàng, quét mã và xác nhận.</p>
+      </header>
+
+      <div className="mt-6 grid gap-6 lg:mt-7 lg:grid-cols-2 lg:items-start lg:gap-8">
+        {/* Left card: QR on solid white surface + amount + countdown + pending notice */}
+        <section className="flex flex-col items-center gap-5 rounded-card border border-app-line bg-app-surface p-6">
+          {shouldRenderQrImage ? (
+            <div className="rounded-[14px] border border-app-line bg-white p-4">
+              <img
+                src={paymentQrImageSrc ?? undefined}
+                alt="Mã thanh toán tự động"
+                className="h-[240px] w-[240px] object-contain sm:h-[250px] sm:w-[250px]"
+                loading="eager"
+                onError={() => setFailedQrImageSrc(paymentQrImageSrc)}
+              />
             </div>
-            <p className="text-xs font-semibold uppercase tracking-[0.18em] text-app-ink-muted">Thanh toán tự động</p>
-            <h1 className="font-serif text-2xl font-medium text-app-ink mt-2">Nâng cấp gói Plus</h1>
-            <p className="mt-2 text-3xl font-medium text-app-accent">
-              {formatVndAmount(order.amount)}
-              <span className="ml-1 text-sm font-normal text-app-ink-muted">/ chu kỳ 12 tuần</span>
-            </p>
-
-            <div className="mt-6 flex justify-center">
-              {shouldRenderQrImage ? (
-                <div className="space-y-3 text-center">
-                  <div className="overflow-hidden rounded-lg border border-app-line bg-app-surface p-3">
-                    <img
-                      src={paymentQrImageSrc ?? undefined}
-                      alt="Mã thanh toán tự động"
-                      className="h-56 w-56 object-contain sm:h-64 sm:w-64"
-                      loading="eager"
-                      onError={() => setFailedQrImageSrc(paymentQrImageSrc)}
-                    />
-                  </div>
-                  {isHostedPayosCheckout && (
-                    <button
-                      type="button"
-                      onClick={openHostedCheckout}
-                      className="inline-flex items-center gap-2 rounded-full border border-app-line bg-app-surface px-4 py-2 text-sm font-semibold text-app-ink hover:bg-app-bg"
-                    >
-                      <QrCode className="h-4 w-4" />
-                      Mở PayOS nếu quét không được
-                    </button>
-                  )}
-                </div>
-              ) : (
-                <div className="flex min-h-56 w-56 flex-col items-center justify-center rounded-lg border border-app-line bg-app-surface p-5 sm:min-h-64 sm:w-64">
-                  <div className="flex h-12 w-12 items-center justify-center rounded-full bg-app-accent-soft text-app-accent">
-                    <QrCode className="h-6 w-6" />
-                  </div>
-                  <p className="mt-4 text-sm font-semibold text-app-ink">Đang tạo mã QR</p>
-                  <p className="mt-2 text-xs leading-5 text-app-ink-muted">
-                    Nếu QR chưa hiện, hãy kiểm tra thông tin chuyển khoản bên cạnh hoặc mở cổng thanh toán.
-                  </p>
-                  {order.checkoutUrl && (
-                    <button
-                      type="button"
-                      onClick={openHostedCheckout}
-                      className="mt-4 inline-flex items-center gap-2 rounded-full bg-app-accent px-4 py-2 text-sm font-semibold text-white hover:bg-app-accent"
-                    >
-                      <QrCode className="h-4 w-4" />
-                      Mở cổng thanh toán
-                    </button>
-                  )}
-                </div>
-              )}
-            </div>
-
-            <div className="mt-6 text-center">
-              <div
-                className="inline-flex items-center gap-2 rounded-full bg-app-warm-soft px-4 py-2"
-                role="status"
-                aria-live="polite"
-              >
-                <Loader2 className="h-4 w-4 animate-spin text-app-warm" />
-                <span className="text-sm font-medium text-app-ink">Đang chờ xác nhận...</span>
+          ) : (
+            <div className="flex h-[250px] w-[250px] flex-col items-center justify-center rounded-[14px] border border-app-line bg-app-bg-subtle p-5 text-center">
+              <div className="flex size-12 items-center justify-center rounded-full bg-app-accent-soft text-app-accent">
+                <QrCode className="size-6" aria-hidden="true" />
               </div>
-              {timeLeft > 0 && (
-                <p className="mt-2 text-xs text-app-ink-muted">Còn {formatCountdown(timeLeft)} để thanh toán</p>
-              )}
-            </div>
-          </section>
-
-          <section className="p-5 sm:p-6">
-            <div className="stack-stack">
-              <div className="grid gap-4 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-start">
-                <div>
-                  <h2 className="text-base font-semibold text-app-ink">Thông tin chuyển khoản</h2>
-                  <p className="mt-1 text-sm leading-6 text-app-ink-muted">
-                    Chuyển đúng số tiền và giữ nguyên nội dung để hệ thống tự kích hoạt Plus sau khi nhận giao dịch.
-                  </p>
-                </div>
-              </div>
-
-              <div className="stack-tight rounded-lg border border-app-line bg-app-bg p-4">
-                <InfoRow
-                  label="Ngân hàng"
-                  value={displayBankName}
-                  onCopy={() => copyToClipboard(displayBankName, "bank", "ngân hàng")}
-                  isCopied={copied === "bank"}
-                />
-                <InfoRow
-                  label={bankAccountLabel}
-                  value={displayBankAccount ?? "Quét QR hoặc mở cổng PayOS để lấy thông tin chuyển khoản chính xác"}
-                  onCopy={displayBankAccount ? () => copyToClipboard(displayBankAccount, "account", "số tài khoản") : undefined}
-                  isCopied={copied === "account"}
-                />
-                <InfoRow
-                  label="Chủ tài khoản"
-                  value={order.accountName}
-                  onCopy={() => copyToClipboard(order.accountName, "name", "chủ tài khoản")}
-                  isCopied={copied === "name"}
-                />
-                <InfoRow
-                  label="Số tiền"
-                  value={formatVndAmount(order.amount)}
-                  onCopy={() => copyToClipboard(String(order.amount), "amount", "số tiền")}
-                  isCopied={copied === "amount"}
-                />
-                <InfoRow
-                  label="Nội dung CK"
-                  value={order.orderId}
-                  onCopy={() => copyToClipboard(order.orderId, "desc", "nội dung chuyển khoản")}
-                  isCopied={copied === "desc"}
-                  highlight
-                />
-              </div>
-              {copyMessage ? (
-                <p className="text-xs font-medium text-app-accent" aria-live="polite">
-                  {copyMessage}
-                </p>
+              <p className="mt-3 text-[14px] font-semibold text-app-ink">Đang tạo mã QR</p>
+              <p className="mt-1 text-[12px] leading-relaxed text-app-ink-muted">
+                Nếu mã chưa hiện, dùng thông tin chuyển khoản bên cạnh hoặc mở cổng thanh toán.
+              </p>
+              {order.checkoutUrl ? (
+                <Button
+                  type="button"
+                  size="sm"
+                  onClick={openHostedCheckout}
+                  className="mt-3 bg-app-accent text-[var(--app-ink-on-accent)] hover:bg-app-accent-hover"
+                >
+                  <QrCode className="size-4" aria-hidden="true" />
+                  Mở cổng thanh toán
+                </Button>
               ) : null}
-
-              <div className="rounded-lg border border-app-warm-border/30 bg-app-warm-soft px-4 py-3">
-                <p className="text-xs font-medium leading-5 text-app-warm-strong">
-                  Quan trọng: Vui lòng <strong>không sửa nội dung chuyển khoản</strong>. Nếu nội dung khác mã đơn, giao
-                  dịch có thể cần kiểm tra thủ công.
-                </p>
-              </div>
-
-              <div className="space-y-2">
-                <h3 className="text-sm font-semibold text-app-ink">Cách thanh toán</h3>
-                <ol className="grid gap-2 text-sm text-app-ink-soft">
-                  {[
-                    "Mở ứng dụng thanh toán hoặc ngân hàng trên điện thoại.",
-                    "Làm theo hướng dẫn từ cổng thanh toán mới.",
-                    "Kiểm tra số tiền và nội dung thanh toán.",
-                    "Xác nhận giao dịch và giữ trang này mở.",
-                    "Plus sẽ được kích hoạt sau khi hệ thống xác nhận giao dịch.",
-                  ].map((step, index) => (
-                    <li key={step} className="flex gap-3 rounded-lg border border-app-line bg-app-surface px-3 py-2">
-                      <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-app-accent text-xs font-semibold text-white">
-                        {index + 1}
-                      </span>
-                      <span className="leading-6">{step}</span>
-                    </li>
-                  ))}
-                </ol>
-              </div>
-
-              <button
-                type="button"
-                onClick={() => navigate("/billing/plan")}
-                className="text-sm font-medium text-app-ink-muted underline decoration-app-line transition hover:text-app-ink"
-              >
-                Hủy thanh toán
-              </button>
             </div>
-          </section>
-        </div>
+          )}
+
+          <div className="space-y-1 text-center">
+            <p className="font-serif text-[32px] font-extrabold leading-none tabular-nums text-app-ink">
+              {formatCompactVnd(order.amount)}
+            </p>
+            {timeLeft > 0 ? (
+              <p className="text-[14px] tabular-nums text-app-ink-muted">
+                Mã còn hiệu lực {formatCountdown(timeLeft)}
+              </p>
+            ) : null}
+          </div>
+
+          <div
+            role="status"
+            aria-live="polite"
+            className="flex w-full items-start gap-2.5 rounded-control bg-app-accent-soft px-4 py-3 text-[14px] leading-relaxed text-app-ink"
+          >
+            <Loader2 className="mt-0.5 size-4 shrink-0 animate-spin text-app-accent" aria-hidden="true" />
+            <span>
+              <strong>Đang chờ giao dịch.</strong> Giữ trang này mở, Plus sẽ tự kích hoạt sau khi hệ thống xác nhận.
+            </span>
+          </div>
+
+          {isHostedPayosCheckout && shouldRenderQrImage ? (
+            <Button type="button" variant="outline" onClick={openHostedCheckout} className="w-full sm:w-auto">
+              <QrCode className="size-4" aria-hidden="true" />
+              Mở PayOS nếu quét không được
+            </Button>
+          ) : null}
+        </section>
+
+        {/* Right column: Manual transfer list + warning + cancel */}
+        <section className="min-w-0 space-y-4">
+          <h2 className="font-serif text-[20px] font-bold text-app-ink">Hoặc chuyển khoản tay</h2>
+
+          <div className="divide-y divide-app-line overflow-hidden rounded-card border border-app-line bg-app-surface">
+            <TransferInfoRow
+              label="Ngân hàng"
+              value={displayBankName}
+              onCopy={() => copyToClipboard(displayBankName, "bank", "ngân hàng")}
+              isCopied={copied === "bank"}
+            />
+            <TransferInfoRow
+              label={bankAccountLabel}
+              value={displayBankAccount ?? "Quét QR hoặc mở cổng PayOS để lấy thông tin chuyển khoản chính xác"}
+              onCopy={
+                displayBankAccount
+                  ? () => copyToClipboard(displayBankAccount, "account", "số tài khoản")
+                  : undefined
+              }
+              isCopied={copied === "account"}
+            />
+            <TransferInfoRow
+              label="Chủ tài khoản"
+              value={order.accountName}
+              onCopy={() => copyToClipboard(order.accountName, "name", "chủ tài khoản")}
+              isCopied={copied === "name"}
+            />
+            <TransferInfoRow
+              label="Số tiền"
+              value={formatCompactVnd(order.amount)}
+              onCopy={() => copyToClipboard(String(order.amount), "amount", "số tiền")}
+              isCopied={copied === "amount"}
+            />
+            <TransferInfoRow
+              label="Nội dung"
+              value={order.orderId}
+              onCopy={() => copyToClipboard(order.orderId, "desc", "nội dung chuyển khoản")}
+              isCopied={copied === "desc"}
+              mono
+            />
+          </div>
+
+          {copyMessage ? (
+            <p className="text-[13px] font-medium text-app-accent" aria-live="polite">
+              {copyMessage}
+            </p>
+          ) : null}
+
+          <div className="flex items-start gap-2.5 rounded-control border border-app-status-warning/35 bg-app-status-warning/12 px-4 py-3 text-[14px] leading-relaxed text-app-ink">
+            <AlertTriangle className="mt-0.5 size-4 shrink-0 text-app-status-warning" aria-hidden="true" />
+            <span>
+              <strong>Giữ nguyên nội dung chuyển khoản.</strong> Sai nội dung thì phải đối chiếu tay.
+            </span>
+          </div>
+
+          <div className="pt-1">
+            <Button type="button" variant="outline" onClick={() => navigate("/billing/plan")} className="min-h-11 px-5">
+              Hủy thanh toán
+            </Button>
+          </div>
+        </section>
       </div>
     </div>
   );
@@ -642,41 +728,43 @@ export function BillingCheckoutQR() {
 
 // ─── Sub-components ─────────────────────────────────────────────────────────
 
-function InfoRow({
+function TransferInfoRow({
   label,
   value,
   onCopy,
   isCopied,
-  highlight,
+  mono,
 }: {
   label: string;
   value: string;
   onCopy?: () => void;
   isCopied: boolean;
-  highlight?: boolean;
+  mono?: boolean;
 }) {
   return (
-    <div className="flex flex-col gap-1.5 sm:flex-row sm:items-center sm:justify-between sm:gap-3">
-      <span className="text-xs text-app-ink-muted">{label}</span>
-      <div className="flex min-w-0 items-center gap-1.5">
+    <div className="flex items-center justify-between gap-3 px-4 py-3.5 sm:px-5">
+      <span className="shrink-0 text-[14px] text-app-ink-muted">{label}</span>
+      <div className="flex min-w-0 items-center justify-end gap-2">
         <span
-          className={`min-w-0 break-all text-sm font-semibold ${
-            highlight ? "rounded-full bg-app-warm-soft px-2 py-0.5 text-app-warm-strong" : "text-app-ink"
-          }`}
+          className={`min-w-0 break-all text-right text-[15px] font-semibold text-app-ink ${mono ? "font-mono" : ""}`}
         >
           {value}
         </span>
-        {onCopy && (
+        {onCopy ? (
           <button
             type="button"
             onClick={onCopy}
-            className="rounded-full p-1 text-app-ink-muted transition hover:bg-app-bg hover:text-app-ink"
+            className="flex size-8 shrink-0 items-center justify-center rounded-control text-app-ink-muted transition-colors hover:bg-app-bg-subtle hover:text-app-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-app-accent/35"
             title={`Sao chép ${label}`}
             aria-label={`Sao chép ${label}`}
           >
-            {isCopied ? <CheckCircle2 className="h-3.5 w-3.5 text-app-accent" /> : <Copy className="h-3.5 w-3.5" />}
+            {isCopied ? (
+              <CheckCircle2 className="size-4 text-app-accent" aria-hidden="true" />
+            ) : (
+              <Copy className="size-4" aria-hidden="true" />
+            )}
           </button>
-        )}
+        ) : null}
       </div>
     </div>
   );

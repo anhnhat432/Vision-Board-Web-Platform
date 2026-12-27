@@ -1,5 +1,3 @@
-import { ShoppingBag } from "lucide-react";
-
 import { Button } from "@/app/components/ui/button";
 import { INCLUDED_DOCS } from "@/features/order/catalog/included";
 import type { CatalogItem } from "@/features/order/catalog/types";
@@ -21,6 +19,7 @@ export interface OrderSummaryProps {
   selectedFrame: CatalogItem | null;
   selectedThemes: CatalogItem[];
   selectedSticker: CatalogItem | null;
+  hideSubmitButton?: boolean;
 }
 
 export function OrderSummary({
@@ -36,144 +35,144 @@ export function OrderSummary({
   selectedFrame,
   selectedThemes,
   selectedSticker,
+  hideSubmitButton = false,
 }: OrderSummaryProps) {
   const hasSelectedPreview = Boolean(selectedFrame || selectedThemes.length > 0 || selectedSticker);
   const hasDiscount = Boolean(discount && discount.discountAmount > 0);
   const discountLabel = discount?.discountCode
     ? `Mã ${discount.discountCode}`
-    : discount?.discountName ?? (discount?.source === "sale_event" ? "Ưu đãi đang áp dụng" : "Giảm giá");
+    : (discount?.discountName ?? (discount?.source === "sale_event" ? "Ưu đãi đang áp dụng" : "Giảm giá"));
 
   return (
-    <aside className="rounded-[18px] border border-[var(--order-border)] bg-[var(--order-card)] p-5">
-      <h3 className="text-sm font-bold uppercase tracking-wide text-[var(--order-eyebrow)] mb-3 flex items-center gap-2">
-        <ShoppingBag className="h-4 w-4" />
-        Kit của bạn
-      </h3>
+    <aside className="rounded-card border border-app-line bg-app-surface p-5 sm:p-6 space-y-4">
+      <h2 className="font-serif text-[22px] font-bold text-app-ink">Đơn của bạn</h2>
 
-      <div className="mb-4">
+      <div>
         {!hasSelectedPreview ? (
-          <div className="relative flex aspect-[4/3] w-full flex-col justify-end overflow-hidden rounded-[11px] border border-[var(--order-border)] bg-[var(--order-surface)]">
+          <div className="relative flex aspect-[16/10] w-full flex-col justify-end overflow-hidden rounded-[12px] border border-app-line bg-app-bg-subtle">
             <picture className="block h-full w-full">
               <source srcSet="/printed_vision_kit.webp" type="image/webp" />
               <img
                 src="/printed_vision_kit.png"
-                alt="Bộ Vision Board Kit vật lý"
+                alt="Bộ Vision board kit vật lý"
                 className="absolute inset-0 h-full w-full object-cover"
                 loading="eager"
                 decoding="async"
               />
             </picture>
-            <div className="relative bg-white/90 px-4 py-3 text-left backdrop-blur">
-              <p className="text-xs text-[var(--order-text-muted)]">Chọn khung và set ảnh để xem trước</p>
+            <div className="relative bg-app-surface/90 px-3.5 py-2.5 text-left backdrop-blur-sm">
+              <p className="text-[12px] text-app-ink-muted">Chọn khung và set ảnh để xem trước</p>
             </div>
           </div>
         ) : (
           <div className="space-y-3">
-            {selectedFrame && (
+            {selectedFrame ? (
               <div className="flex items-center gap-3">
                 <CatalogThumbnail
                   item={selectedFrame}
-                  className="h-16 w-16 rounded-lg shrink-0"
+                  className="h-14 w-14 shrink-0 rounded-[10px]"
                   showLabel
                   loading="eager"
                 />
-                <div>
-                  <div className="text-sm font-bold text-[var(--order-text)]">{selectedFrame.label}</div>
-                  <div className="font-mono text-xs text-[var(--order-accent)]">{formatVnd(selectedFrame.priceVnd)}</div>
+                <div className="min-w-0">
+                  <div className="truncate text-[14px] font-semibold text-app-ink">{selectedFrame.label}</div>
+                  <div className="text-[13px] tabular-nums text-app-ink-muted">
+                    {formatVnd(selectedFrame.priceVnd)}
+                  </div>
                 </div>
               </div>
-            )}
-            {selectedThemes.length > 0 && (
+            ) : null}
+            {selectedThemes.length > 0 ? (
               <div className="grid grid-cols-3 gap-2">
-                {selectedThemes.map((theme) => (
+                {selectedThemes.slice(0, 6).map((theme) => (
                   <CatalogThumbnail
                     key={theme.itemId}
                     item={theme}
-                    className="aspect-square w-full rounded-lg"
+                    className="aspect-square w-full rounded-[8px]"
                     compact
                     showLabel
                     loading="eager"
                   />
                 ))}
               </div>
-            )}
-            {selectedSticker && (
+            ) : null}
+            {selectedSticker ? (
               <div className="flex items-center gap-3">
                 <CatalogThumbnail
                   item={selectedSticker}
-                  className="h-12 w-12 rounded-lg shrink-0"
+                  className="h-12 w-12 shrink-0 rounded-[10px]"
                   compact
                   showLabel
                   loading="eager"
                 />
-                <div>
-                  <div className="text-sm font-bold text-[var(--order-text)]">{selectedSticker.label}</div>
-                  <div className="font-mono text-xs text-[var(--order-accent)]">{formatVnd(selectedSticker.priceVnd)}</div>
+                <div className="min-w-0">
+                  <div className="truncate text-[14px] font-semibold text-app-ink">{selectedSticker.label}</div>
+                  <div className="text-[13px] tabular-nums text-app-ink-muted">
+                    {formatVnd(selectedSticker.priceVnd)}
+                  </div>
                 </div>
               </div>
-            )}
+            ) : null}
           </div>
         )}
       </div>
 
-      <div className="border-t border-[var(--order-border)] pt-4">
-        <div className="space-y-[6px] text-[13px]">
-          {lines.length === 0 && <p className="text-[var(--order-text-muted)]">Chưa chọn sản phẩm.</p>}
+      <div className="divide-y divide-app-line text-[14px]">
+        <div className="space-y-2.5 pb-3">
+          {lines.length === 0 ? <p className="text-app-ink-muted">Chưa chọn sản phẩm.</p> : null}
           {lines.map((line) => (
-            <div key={`${line.itemId}-${line.qty}`} className="flex items-start justify-between gap-2">
-              <div>
-                <span className="text-[var(--order-text)]">{line.label}</span>
-                {line.qty > 1 && <span className="text-xs text-[var(--order-text-muted)] ml-1">× {line.qty}</span>}
+            <div key={`${line.itemId}-${line.qty}`} className="flex items-start justify-between gap-3">
+              <div className="min-w-0 text-app-ink">
+                <span>{line.label}</span>
+                {line.qty > 1 ? <span className="ml-1 text-[12px] text-app-ink-muted">× {line.qty}</span> : null}
               </div>
-              <span className="shrink-0 tabular-nums text-[var(--order-text)]">{formatVnd(line.lineTotalVnd)}</span>
+              <span className="shrink-0 font-medium tabular-nums text-app-ink">{formatVnd(line.lineTotalVnd)}</span>
             </div>
           ))}
           {INCLUDED_DOCS.map((doc) => (
-            <div key={doc.id} className="flex items-start justify-between gap-2 text-[var(--order-text-muted)]">
+            <div key={doc.id} className="flex items-start justify-between gap-3 text-app-ink-muted">
               <span>{doc.label}</span>
-              <span className="shrink-0 text-xs">Tặng kèm — 0đ</span>
+              <span className="shrink-0 font-medium text-app-ink-muted">Tặng</span>
             </div>
           ))}
         </div>
 
-        <div className="mt-4 space-y-1 border-t border-[var(--order-border)] pt-3 text-[13px]">
-          <div className="flex justify-between">
-            <span className="text-[var(--order-text-soft)]">Tạm tính</span>
-            <span className="tabular-nums text-[var(--order-text)]">{formatVnd(subtotalVnd)}</span>
+        <div className="space-y-2 py-3">
+          <div className="flex items-center justify-between gap-3">
+            <span className="text-app-ink-muted">Tạm tính</span>
+            <span className="font-medium tabular-nums text-app-ink">{formatVnd(subtotalVnd)}</span>
           </div>
-          <div className="flex justify-between text-[var(--order-text-muted)]">
-            <span>
-              Phí ship
-              <span className="ml-1 text-xs">(báo sau khi xác nhận địa chỉ)</span>
+          <div className="flex items-center justify-between gap-3">
+            <span className="text-app-ink-muted">Phí giao hàng</span>
+            <span className="font-medium tabular-nums text-app-ink">
+              {shippingVnd === 0 ? "Báo sau" : formatVnd(shippingVnd)}
             </span>
-            <span className="tabular-nums">{shippingVnd === 0 ? "Tính sau" : formatVnd(shippingVnd)}</span>
           </div>
-          {hasDiscount && (
-            <div className="flex justify-between text-[var(--order-success)] font-medium">
+          {hasDiscount && discount ? (
+            <div className="flex items-center justify-between gap-3 font-medium text-app-accent">
               <span>{discountLabel}</span>
-              <span className="tabular-nums">-{formatVnd(discount!.discountAmount)}</span>
+              <span className="tabular-nums">-{formatVnd(discount.discountAmount)}</span>
             </div>
-          )}
-          <div className="mt-2 flex justify-between text-base font-bold border-t border-[var(--order-border)] pt-2">
-            <span>Tổng tạm tính</span>
-            <span className="tabular-nums text-[var(--order-accent)]">{formatVnd(totalVnd)}</span>
-          </div>
-          <p className="pt-1 text-[11px] text-[var(--order-text-muted)]">
-            {hasDiscount
-              ? "Tổng đơn đã bao gồm giảm giá. Phí ship sẽ được chốt qua email/điện thoại."
-              : "Tổng đơn cuối cùng = tạm tính + phí ship. Shop sẽ chốt phí ship qua email/điện thoại trước khi gửi kit."}
-          </p>
+          ) : null}
         </div>
 
-        {!isSubmittable && missingFields.length > 0 && (
-          <div className="mt-3 rounded-[11px] border border-[var(--order-accent)]/30 bg-[var(--order-accent-soft)] px-3 py-2 text-xs text-[var(--order-eyebrow)]">
-            Còn thiếu: {missingFields.join(", ")}.
-          </div>
-        )}
+        <div className="flex items-baseline justify-between gap-3 pt-3">
+          <span className="text-[15px] font-bold text-app-ink">Tổng tạm tính</span>
+          <span className="font-serif text-[22px] font-bold tabular-nums text-app-ink">{formatVnd(totalVnd)}</span>
+        </div>
+      </div>
 
+      {!isSubmittable && missingFields.length > 0 ? (
+        <div className="rounded-control border border-app-status-warning/35 bg-app-status-warning/12 px-3.5 py-2.5 text-[13px] text-app-ink">
+          Còn thiếu: {missingFields.join(", ")}.
+        </div>
+      ) : null}
+
+      {!hideSubmitButton ? (
         <Button
           type="button"
-          className="mt-4 w-full bg-[var(--order-accent)] text-white shadow-[0_18px_38px_-14px_rgba(176,103,60,0.4)] transition-all duration-[0.18s] ease-[cubic-bezier(0.2,0.7,0.2,1)] hover:-translate-y-[2px] hover:bg-[var(--order-accent)]/90 hover:shadow-[0_24px_46px_-14px_rgba(176,103,60,0.5)]"
+          size="lg"
+          className="min-h-12 w-full bg-app-accent text-[15px] font-semibold text-[var(--app-ink-on-accent)] hover:bg-app-accent-hover disabled:opacity-60"
           disabled={isSubmitting}
           aria-disabled={!isSubmittable || isSubmitting}
           onClick={onSubmit}
@@ -184,7 +183,13 @@ export function OrderSummary({
               ? `Đặt đơn — ${formatVnd(totalVnd)}`
               : "Kiểm tra lại để đặt đơn"}
         </Button>
-      </div>
+      ) : null}
+
+      <p className="text-[12px] leading-relaxed text-app-ink-muted">
+        {hasDiscount
+          ? "Tổng tạm tính đã gồm ưu đãi. Shop sẽ xác nhận phí giao hàng qua email hoặc điện thoại trước khi gửi kit."
+          : "Tổng đơn cuối cùng = tạm tính + phí giao hàng. Shop sẽ xác nhận phí giao hàng qua email hoặc điện thoại trước khi gửi kit."}
+      </p>
     </aside>
   );
 }

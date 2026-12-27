@@ -1,16 +1,15 @@
 import {
+  AlertTriangle,
+  ArrowLeft,
+  Check,
   CheckCircle2,
   ClipboardList,
   Copy,
   Loader2,
   Mail,
-  MapPin,
   Package,
-  Phone,
   QrCode,
   RefreshCw,
-  Target,
-  Truck,
   XCircle,
 } from "lucide-react";
 import * as QRCode from "qrcode";
@@ -22,13 +21,15 @@ import { formatVnd } from "@/features/order/lib/pricing";
 import { apiClient } from "@/lib/api/apiClient";
 import { getBackendOrderId } from "@/lib/api/orderLinkStore";
 import { useAuthContext } from "@/lib/auth/AuthContext";
-import { type ApiOrder, type ApiOrderDiscount, type KitPaymentSessionResponse, createKitPaymentSession, getOrder as getBackendOrder } from "@/services/orderService";
-import { PageHero } from "../components/layout/PageHero";
-import { Badge } from "../components/ui/badge";
+import {
+  type ApiOrder,
+  type ApiOrderDiscount,
+  createKitPaymentSession,
+  getOrder as getBackendOrder,
+  type KitPaymentSessionResponse,
+} from "@/services/orderService";
 import { Button } from "../components/ui/button";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "../components/ui/card";
 import { isDemoMode } from "../utils/app-mode";
-import { formatVndAmount } from "../utils/billing-pricing";
 import { logBillingUiError, toastBillingNetworkError } from "../utils/billing-ui-monitoring";
 import {
   getLatestOrder,
@@ -55,6 +56,19 @@ const REDIRECT_AFTER_SUCCESS_MS = 1_200;
 
 function getSupportEmail(): string {
   return import.meta.env.VITE_BILLING_SUPPORT_EMAIL?.trim() || "support@dearourfuture.com";
+}
+
+function formatCompactVnd(amount: number): string {
+  return `${new Intl.NumberFormat("vi-VN").format(amount)}đ`;
+}
+
+function formatPlacedTimestamp(isoDate: string): string {
+  const parsed = new Date(isoDate);
+  if (Number.isNaN(parsed.getTime())) return "";
+  const time = parsed.toLocaleTimeString("vi-VN", { hour: "2-digit", minute: "2-digit", hour12: false });
+  const day = String(parsed.getDate()).padStart(2, "0");
+  const month = String(parsed.getMonth() + 1).padStart(2, "0");
+  return `Đặt lúc ${time}, ${day}/${month}`;
 }
 
 type PaymentOrderStatus = "pending" | "completed" | "expired" | "failed";
@@ -170,7 +184,7 @@ function createSupportMailto(orderId: string, isKitOrder = false): string {
   return `mailto:${getSupportEmail()}?subject=${subject}&body=${body}`;
 }
 
-/** Map backend status → local display status. Backend has "confirmed"/"cancelled" which local doesn't. */
+/** Map backend status -> local display status. Backend has "confirmed"/"cancelled" which local doesn't. */
 function normalizeBackendStatus(status: string): OrderStatus {
   switch (status) {
     case "printing":
@@ -205,6 +219,20 @@ function getDiscountDisplayLabel(discount: LocalOrderDiscount): string {
   if (discount.source === "sale_event") return "Ưu đãi đang áp dụng";
   if (discount.source === "env_fallback") return "Ưu đãi tự động";
   return "Giảm giá";
+}
+
+function getStatusHeadline(status: OrderStatus, isCancelled: boolean): string {
+  if (isCancelled) return "Đơn kit đã bị hủy";
+  switch (status) {
+    case "pending":
+      return "Đơn kit đang chờ xác nhận";
+    case "printing":
+      return "Kit của bạn đang được in";
+    case "shipping":
+      return "Kit của bạn đang được giao";
+    case "delivered":
+      return "Kit của bạn đã được giao";
+  }
 }
 
 /** Convert an ApiOrder to the LocalOrder display shape so the rest of the page renders unchanged. */
@@ -243,27 +271,22 @@ function mapBackendOrderToLocal(api: ApiOrder, localOrder: LocalOrder | null): L
 const ORDER_TIMELINE_STEPS: ReadonlyArray<{
   status: OrderStatus;
   description: string;
-  icon: typeof ClipboardList;
 }> = [
   {
     status: "pending",
-    description: "Đơn đã được ghi nhận trên thiết bị này và chờ xác nhận.",
-    icon: ClipboardList,
+    description: "Đơn đã được ghi nhận và đang chờ xác nhận.",
   },
   {
     status: "printing",
-    description: "Kit đang được chuẩn bị nội dung và xử lý ở bước in.",
-    icon: Package,
+    description: "Shop đang chuẩn bị và in nội dung kit.",
   },
   {
     status: "shipping",
-    description: "Kit đã sẵn sàng đi giao trong luồng đơn hiện tại.",
-    icon: Truck,
+    description: "Kit sẵn sàng thì được gửi đi.",
   },
   {
     status: "delivered",
-    description: "Đơn đã được đánh dấu giao thành công trong luồng trên thiết bị này.",
-    icon: CheckCircle2,
+    description: "",
   },
 ];
 
@@ -294,7 +317,9 @@ export function OrderStatusPage() {
     async (orderId: string) => {
       setPaymentError(null);
       try {
-        const data = await apiClient.get<PaymentOrderStatusResponse>(`/billing/orders/${encodeURIComponent(orderId)}`);
+        const data = await apiClient.get<PaymentOrderStatusResponse>(
+          `/billing/orders/${encodeURIComponent(orderId)}`,
+        );
         setPaymentOrder(data);
         if (data.status === "completed" && !paymentRedirectedRef.current) {
           paymentRedirectedRef.current = true;
@@ -461,7 +486,7 @@ export function OrderStatusPage() {
   const shouldRenderQrImage = Boolean(paymentQrImageSrc && paymentQrImageSrc !== failedQrImageSrc);
   const displayBankName = paymentOrder ? formatPaymentBankName(paymentOrder.bankName, paymentOrder.provider) : "";
   const displayBankAccount = paymentOrder ? getDisplayBankAccount(paymentOrder.bankAccount, paymentOrder.provider) : null;
-  const bankAccountLabel = isHostedPayosCheckout ? "STK/Mã nhận PayOS" : "STK ngân hàng nhận";
+  const bankAccountLabel = isHostedPayosCheckout ? "STK/Mã nhận PayOS" : "Số tài khoản";
 
   useEffect(() => {
     if (paymentMode) return;
@@ -474,7 +499,6 @@ export function OrderStatusPage() {
     setBackendRawStatus(null);
     document.title = "Trạng thái đơn kit - Dear Our Future";
 
-    // If authenticated and we have a backend link for this order, fetch backend status
     if (user && matchedOrder) {
       const backendId = getBackendOrderId(matchedOrder.id);
       if (backendId) {
@@ -491,12 +515,14 @@ export function OrderStatusPage() {
     }
   }, [params.orderId, paymentMode, user]);
 
+  // ─── Payment-polling mode (VB* orderId) ─────────────────────────────────
+
   if (paymentMode) {
     if (paymentLoading && !paymentOrder) {
       return (
         <div className="flex min-h-[50vh] items-center justify-center">
           <div className="flex flex-col items-center gap-3">
-            <Loader2 className="h-8 w-8 animate-spin text-app-accent" />
+            <Loader2 className="size-8 animate-spin text-app-accent" aria-hidden="true" />
             <p className="text-sm text-app-ink-muted">Đang tải trạng thái thanh toán...</p>
           </div>
         </div>
@@ -505,16 +531,29 @@ export function OrderStatusPage() {
 
     if (paymentError && !paymentOrder) {
       return (
-        <div className="mx-auto max-w-md px-4 py-12">
-          <div className="rounded-card border border-app-status-error/20 bg-app-status-error/8 p-8 text-center">
-            <h1 className="font-serif text-xl font-medium text-app-ink">Không tải được đơn thanh toán</h1>
-            <p className="mt-2 text-sm leading-6 text-app-ink-soft">{paymentError}</p>
+        <div className="mx-auto w-full max-w-[1192px] px-5 pb-16 pt-5 lg:px-12 lg:pt-8">
+          <div className="max-w-[680px] space-y-5">
+            <Link
+              to="/billing/plan"
+              className="inline-flex items-center gap-1.5 text-[14px] font-medium text-app-ink-muted transition-colors hover:text-app-ink"
+            >
+              <ArrowLeft className="size-4" aria-hidden="true" />
+              Gói và thanh toán
+            </Link>
+            <h1 className="font-serif text-[29px] font-bold text-app-ink">Không tải được đơn thanh toán</h1>
+            <div
+              role="alert"
+              className="rounded-control border border-app-status-error/30 bg-app-status-error/10 px-4 py-3.5 text-[15px] text-app-ink"
+            >
+              {paymentError}
+            </div>
             <Button
               type="button"
-              className="mt-6 bg-app-accent text-white hover:bg-app-accent"
+              size="lg"
+              className="min-h-11 bg-app-accent px-5 text-[var(--app-ink-on-accent)] hover:bg-app-accent-hover"
               onClick={() => params.orderId && void fetchPaymentOrder(params.orderId)}
             >
-              <RefreshCw className="h-4 w-4" />
+              <RefreshCw className="size-4" aria-hidden="true" />
               Tải lại trang
             </Button>
           </div>
@@ -527,15 +566,15 @@ export function OrderStatusPage() {
     if (successRedirecting || paymentOrder.status === "completed") {
       const isKitPayment = paymentOrder.purpose === "physical_order";
       return (
-        <div className="mx-auto max-w-md px-4 py-12">
-          <div className="rounded-card border border-app-accent-soft bg-app-accent-soft p-8 text-center">
-            <div className="mx-auto flex h-20 w-20 animate-bounce items-center justify-center rounded-full bg-app-accent text-white">
-              <CheckCircle2 className="h-10 w-10" />
+        <div className="mx-auto w-full max-w-[1192px] px-5 pb-16 pt-5 lg:px-12 lg:pt-8">
+          <div className="max-w-[560px] rounded-card border border-app-line bg-app-surface p-8 text-center space-y-4">
+            <div className="mx-auto flex size-16 items-center justify-center rounded-full bg-app-accent text-[var(--app-ink-on-accent)]">
+              <CheckCircle2 className="size-8" aria-hidden="true" />
             </div>
-            <h1 className="font-serif text-2xl font-medium text-app-ink mt-5">
+            <h1 className="font-serif text-[26px] font-bold text-app-ink">
               {isKitPayment ? "Đơn kit đã thanh toán!" : "Plus đã kích hoạt!"}
             </h1>
-            <p className="mt-2 text-sm leading-6 text-app-ink-soft">
+            <p className="text-[15px] leading-relaxed text-app-ink-soft">
               {isKitPayment
                 ? "Đơn kit đã được xác nhận thanh toán. Đang chuyển bạn về danh sách đơn."
                 : "Đang chuyển bạn về trang gói để tiếp tục sử dụng Plus."}
@@ -548,36 +587,43 @@ export function OrderStatusPage() {
     if (paymentTimedOut || paymentOrder.status === "failed") {
       const isKitPayment = paymentOrder.purpose === "physical_order";
       return (
-        <div className="mx-auto max-w-2xl px-4 py-12">
-          <div className="rounded-card border border-app-status-error/20 bg-app-status-error/8 p-8 text-center">
-            <div className="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-full">
-              <XCircle className="h-8 w-8 text-app-status-error" />
-            </div>
-            <h1 className="font-serif text-2xl font-medium text-app-ink mt-5">Đơn hàng đã huỷ</h1>
-            <p className="mx-auto mt-2 max-w-xl text-sm leading-7 text-app-ink-soft">
-              {isKitPayment
-                ? `Đơn kit đã huỷ, không nhận được chuyển khoản. Nếu bạn đã chuyển khoản, liên hệ ${getSupportEmail()} để đội hỗ trợ kiểm tra.`
-                : `Đơn hàng đã huỷ, không nhận được chuyển khoản. Nếu bạn đã chuyển khoản, liên hệ ${getSupportEmail()} để đội hỗ trợ kiểm tra.`}
-            </p>
-            <div className="mt-6 flex flex-col justify-center gap-3 sm:flex-row">
-              <Button type="button" asChild className="bg-app-accent text-white hover:bg-app-accent">
-                <a href={createSupportMailto(paymentOrder.orderId, isKitPayment)}>
-                  <Mail className="h-4 w-4" />
-                  Liên hệ hỗ trợ
-                </a>
-              </Button>
-              <Button type="button" variant="outline" asChild className="border-app-line text-app-ink hover:bg-app-bg">
-                <Link to="/billing/faq">Xem FAQ thanh toán</Link>
-              </Button>
-              <Button
-                type="button"
-                variant="outline"
-                onClick={() => window.location.reload()}
-                className="border-app-line text-app-ink hover:bg-app-bg"
-              >
-                <RefreshCw className="h-4 w-4" />
-                Tải lại trang
-              </Button>
+        <div className="mx-auto w-full max-w-[1192px] px-5 pb-16 pt-5 lg:px-12 lg:pt-8">
+          <div className="max-w-[680px] space-y-5">
+            <Link
+              to={isKitPayment ? "/order" : "/billing/plan"}
+              className="inline-flex items-center gap-1.5 text-[14px] font-medium text-app-ink-muted transition-colors hover:text-app-ink"
+            >
+              <ArrowLeft className="size-4" aria-hidden="true" />
+              {isKitPayment ? "Đặt kit" : "Gói và thanh toán"}
+            </Link>
+
+            <div className="rounded-card border border-app-status-error/30 bg-app-status-error/8 p-6 sm:p-8 space-y-4">
+              <XCircle className="size-10 text-app-status-error" aria-hidden="true" />
+              <h1 className="font-serif text-[26px] font-bold text-app-ink">Đơn hàng đã huỷ</h1>
+              <p className="text-[15px] leading-relaxed text-app-ink-soft">
+                {isKitPayment
+                  ? `Đơn kit đã huỷ, không nhận được chuyển khoản. Nếu bạn đã chuyển khoản, liên hệ ${getSupportEmail()} để đội hỗ trợ kiểm tra.`
+                  : `Đơn hàng đã huỷ, không nhận được chuyển khoản. Nếu bạn đã chuyển khoản, liên hệ ${getSupportEmail()} để đội hỗ trợ kiểm tra.`}
+              </p>
+              <div className="flex flex-col gap-3 pt-2 sm:flex-row">
+                <Button
+                  type="button"
+                  asChild
+                  className="min-h-11 bg-app-accent text-[var(--app-ink-on-accent)] hover:bg-app-accent-hover"
+                >
+                  <a href={createSupportMailto(paymentOrder.orderId, isKitPayment)}>
+                    <Mail className="size-4" aria-hidden="true" />
+                    Liên hệ hỗ trợ
+                  </a>
+                </Button>
+                <Button type="button" variant="outline" asChild className="min-h-11">
+                  <Link to="/billing/faq">Hỏi đáp thanh toán</Link>
+                </Button>
+                <Button type="button" variant="outline" onClick={() => window.location.reload()} className="min-h-11">
+                  <RefreshCw className="size-4" aria-hidden="true" />
+                  Tải lại trang
+                </Button>
+              </div>
             </div>
           </div>
         </div>
@@ -585,276 +631,271 @@ export function OrderStatusPage() {
     }
 
     return (
-      <div className="mx-auto max-w-5xl px-4 py-8 lg:py-12">
-        <div className="grid gap-6 lg:grid-cols-[minmax(0,0.95fr)_minmax(320px,1.05fr)]">
-          <div className="overflow-hidden surface-raised rounded-card border border-app-line bg-app-surface">
-            <div className="border-b border-app-line p-5 text-center sm:p-6">
-              <div className="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-full bg-app-accent-soft text-app-accent">
-                <QrCode className="h-6 w-6" />
+      <div className="mx-auto w-full max-w-[1192px] px-5 pb-16 pt-5 lg:px-12 lg:pt-8">
+        <header className="space-y-2">
+          <Link
+            to={paymentOrder.purpose === "physical_order" ? "/order" : "/billing/plan"}
+            className="inline-flex items-center gap-1.5 text-[14px] font-medium text-app-ink-muted transition-colors hover:text-app-ink"
+          >
+            <ArrowLeft className="size-4" aria-hidden="true" />
+            Quay lại
+          </Link>
+          <h1 className="font-serif text-[29px] font-bold leading-[1.12] tracking-[-0.02em] text-app-ink lg:text-[38px]">
+            Quét mã để chuyển khoản
+          </h1>
+          <p className="text-[15px] text-app-ink-muted">
+            Giữ nguyên số tiền và nội dung. Hệ thống thường xác nhận trong 1-2 phút.
+          </p>
+        </header>
+
+        <div className="mt-6 grid gap-6 lg:grid-cols-2 lg:items-start lg:gap-8">
+          <section className="flex flex-col items-center gap-5 rounded-card border border-app-line bg-app-surface p-6">
+            {shouldRenderQrImage ? (
+              <div className="rounded-[14px] border border-app-line bg-white p-4">
+                <img
+                  src={paymentQrImageSrc ?? undefined}
+                  alt={`QR chuyển khoản đơn ${paymentOrder.orderId}`}
+                  className="h-[240px] w-[240px] object-contain sm:h-[260px] sm:w-[260px]"
+                  onError={() => setFailedQrImageSrc(paymentQrImageSrc)}
+                />
               </div>
-              <h2 className="font-serif text-2xl font-medium text-app-ink">Quét QR để chuyển khoản</h2>
-              <p className="mt-1 text-sm text-app-ink-muted">
-                Giữ nguyên số tiền và nội dung. Hệ thống thường xác nhận trong 1-2 phút.
-              </p>
-            </div>
-            <div className="space-y-5 p-5 sm:p-6">
-              <div className="rounded-lg border border-app-line bg-app-bg p-4 text-center">
-                <p className="text-xs font-semibold uppercase tracking-[0.18em] text-app-ink-muted">Mã đơn hàng</p>
-                <p className="mt-2 select-all break-all font-serif text-3xl font-medium text-app-ink">
-                  {paymentOrder.orderId}
+            ) : (
+              <div className="flex h-[260px] w-[260px] flex-col items-center justify-center rounded-[14px] border border-app-line bg-app-bg-subtle p-5 text-center text-app-ink-muted">
+                <QrCode className="size-12 text-app-accent" aria-hidden="true" />
+                <p className="mt-3 text-[14px] font-semibold text-app-ink">Đang tạo mã QR</p>
+                <p className="mt-1 text-[12px] leading-relaxed">
+                  Nếu mã chưa hiện, vui lòng dùng đúng số tiền và nội dung chuyển khoản bên cạnh.
                 </p>
-              </div>
-
-              <div className="rounded-lg border border-app-line bg-app-bg p-4">
-                {shouldRenderQrImage ? (
-                  <div className="space-y-3 text-center">
-                    <img
-                      src={paymentQrImageSrc ?? undefined}
-                      alt={`QR chuyển khoản đơn ${paymentOrder.orderId}`}
-                      className="mx-auto aspect-square w-full max-w-[360px] rounded-lg bg-app-surface p-3"
-                      onError={() => setFailedQrImageSrc(paymentQrImageSrc)}
-                    />
-                    {isHostedPayosCheckout && (
-                      <Button
-                        type="button"
-                        variant="outline"
-                        className="border-app-line text-app-ink hover:bg-app-bg"
-                        onClick={openHostedCheckout}
-                      >
-                        <QrCode className="h-4 w-4" />
-                        Mở cổng PayOS nếu quét không được
-                      </Button>
-                    )}
-                  </div>
-                ) : (
-                  <div className="mx-auto flex aspect-square w-full max-w-[360px] flex-col items-center justify-center rounded-lg bg-app-surface p-6 text-center text-app-ink-muted">
-                    <QrCode className="h-16 w-16" />
-                    <p className="mt-3 text-sm font-medium text-app-ink">Đang tạo QR</p>
-                    <p className="mt-1 text-xs leading-5">
-                      Nếu QR chưa hiện, vui lòng dùng đúng số tiền và nội dung chuyển khoản ở cột bên phải.
-                    </p>
-                    {hasHostedCheckout && (
-                      <Button
-                        type="button"
-                        variant="outline"
-                        className="mt-4 border-app-line text-app-ink hover:bg-app-bg"
-                        onClick={openHostedCheckout}
-                      >
-                        <QrCode className="h-4 w-4" />
-                        Mở cổng thanh toán
-                      </Button>
-                    )}
-                  </div>
-                )}
-              </div>
-
-              <div className="text-center" role="status" aria-live="polite">
-                <div className="inline-flex items-center gap-2 rounded-full bg-app-warm-soft px-4 py-2">
-                  <Loader2 className="h-4 w-4 animate-spin text-app-warm" />
-                  <span className="text-sm font-semibold text-app-ink">Đang chờ xác nhận chuyển khoản</span>
-                </div>
-                <p className="mt-2 text-sm font-medium text-app-ink-muted">
-                  Đơn hàng sẽ huỷ trong {formatCountdown(paymentTimeLeftMs)}
-                </p>
-              </div>
-            </div>
-          </div>
-
-          <div className="space-y-5">
-            <div className="surface-raised rounded-card border border-app-line bg-app-surface p-6">
-              <h3 className="mb-1 text-lg font-semibold text-app-ink">Thông tin chuyển khoản</h3>
-              <p className="text-sm text-app-ink-muted">
-                Nhấn nút sao chép từng dòng để tránh nhập sai. Nội dung chuyển khoản là phần quan trọng nhất.
-              </p>
-              <div className="mt-4 space-y-3">
-                <PaymentInfoRow
-                  label="Số tiền cần chuyển"
-                  value={`${formatVndAmount(paymentOrder.amount)} ${paymentOrder.currency}`}
-                  copyValue={String(paymentOrder.amount)}
-                  copyKey="amount"
-                  copiedKey={copiedPaymentField}
-                  onCopy={copyPaymentValue}
-                  highlight
-                />
-                {paymentOrder.discount && paymentOrder.discount.discountAmount > 0 && (
-                  <div className="rounded-lg border border-app-status-success/20 bg-app-status-success/8 p-3 text-sm">
-                    <div className="flex items-center justify-between gap-3 text-app-ink-muted">
-                      <span>Tạm tính trước giảm</span>
-                      <span className="tabular-nums line-through">{formatVndAmount(paymentOrder.discount.originalAmount)}</span>
-                    </div>
-                    <div className="mt-1 flex items-center justify-between gap-3 font-medium text-app-status-success">
-                      <span>{getDiscountDisplayLabel(paymentOrder.discount)}</span>
-                      <span className="tabular-nums">-{formatVndAmount(paymentOrder.discount.discountAmount)}</span>
-                    </div>
-                  </div>
-                )}
-                <PaymentInfoRow
-                  label="Ngân hàng nhận"
-                  value={displayBankName}
-                  copyValue={displayBankName}
-                  copyKey="bank"
-                  copiedKey={copiedPaymentField}
-                  onCopy={copyPaymentValue}
-                />
-                <PaymentInfoRow
-                  label={bankAccountLabel}
-                  value={displayBankAccount ?? "Quét QR hoặc mở cổng PayOS để lấy thông tin chuyển khoản chính xác"}
-                  copyValue={displayBankAccount}
-                  copyKey="account"
-                  copiedKey={copiedPaymentField}
-                  onCopy={copyPaymentValue}
-                  highlight={Boolean(displayBankAccount)}
-                />
-                <PaymentInfoRow
-                  label="Chủ tài khoản"
-                  value={paymentOrder.accountName}
-                  copyValue={paymentOrder.accountName}
-                  copyKey="name"
-                  copiedKey={copiedPaymentField}
-                  onCopy={copyPaymentValue}
-                />
-                <PaymentInfoRow
-                  label="Nội dung chuyển khoản"
-                  value={transferDescription}
-                  copyValue={transferDescription}
-                  copyKey="description"
-                  copiedKey={copiedPaymentField}
-                  onCopy={copyPaymentValue}
-                  highlight
-                />
-              </div>
-            </div>
-
-            {paymentError && (
-              <div className="rounded-lg border border-app-status-error/20 bg-app-status-error/8 p-3 text-sm text-app-status-error">
-                {paymentError}
+                {hasHostedCheckout ? (
+                  <Button type="button" variant="outline" size="sm" className="mt-3" onClick={openHostedCheckout}>
+                    <QrCode className="size-4" aria-hidden="true" />
+                    Mở cổng thanh toán
+                  </Button>
+                ) : null}
               </div>
             )}
 
-            <div className="rounded-card border border-app-line bg-app-bg p-4">
-              <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-                <p className="text-sm leading-6 text-app-ink">
-                  {paymentOrder.purpose === "physical_order"
-                    ? "Cần biết cách xác nhận thanh toán đơn kit hoặc xử lý chuyển khoản sai?"
-                    : "Cần biết cách xác nhận thanh toán, nhận Plus hoặc xử lý chuyển khoản sai?"}
+            <div className="space-y-1 text-center">
+              <p className="font-serif text-[32px] font-extrabold leading-none tabular-nums text-app-ink">
+                {formatCompactVnd(paymentOrder.amount)}
+              </p>
+              <p className="text-[14px] tabular-nums text-app-ink-muted">
+                Đơn hàng sẽ huỷ trong {formatCountdown(paymentTimeLeftMs)}
+              </p>
+            </div>
+
+            <div
+              role="status"
+              aria-live="polite"
+              className="flex w-full items-start gap-2.5 rounded-control bg-app-accent-soft px-4 py-3 text-[14px] leading-relaxed text-app-ink"
+            >
+              <Loader2 className="mt-0.5 size-4 shrink-0 animate-spin text-app-accent" aria-hidden="true" />
+              <span>Đang chờ xác nhận chuyển khoản</span>
+            </div>
+
+            {isHostedPayosCheckout && shouldRenderQrImage ? (
+              <Button type="button" variant="outline" onClick={openHostedCheckout}>
+                <QrCode className="size-4" aria-hidden="true" />
+                Mở cổng PayOS nếu quét không được
+              </Button>
+            ) : null}
+          </section>
+
+          <section className="min-w-0 space-y-4">
+            <h2 className="font-serif text-[20px] font-bold text-app-ink">Hoặc chuyển khoản tay</h2>
+
+            <div className="divide-y divide-app-line overflow-hidden rounded-card border border-app-line bg-app-surface">
+              <PaymentInfoRow
+                label="Ngân hàng"
+                value={displayBankName}
+                copyValue={displayBankName}
+                copyKey="bank"
+                copiedKey={copiedPaymentField}
+                onCopy={copyPaymentValue}
+              />
+              <PaymentInfoRow
+                label={bankAccountLabel}
+                value={displayBankAccount ?? "Quét QR hoặc mở cổng PayOS để lấy thông tin chuyển khoản chính xác"}
+                copyValue={displayBankAccount}
+                copyKey="account"
+                copiedKey={copiedPaymentField}
+                onCopy={copyPaymentValue}
+              />
+              <PaymentInfoRow
+                label="Chủ tài khoản"
+                value={paymentOrder.accountName}
+                copyValue={paymentOrder.accountName}
+                copyKey="name"
+                copiedKey={copiedPaymentField}
+                onCopy={copyPaymentValue}
+              />
+              <PaymentInfoRow
+                label="Số tiền"
+                value={formatCompactVnd(paymentOrder.amount)}
+                copyValue={String(paymentOrder.amount)}
+                copyKey="amount"
+                copiedKey={copiedPaymentField}
+                onCopy={copyPaymentValue}
+              />
+              <PaymentInfoRow
+                label="Nội dung"
+                value={transferDescription}
+                copyValue={transferDescription}
+                copyKey="description"
+                copiedKey={copiedPaymentField}
+                onCopy={copyPaymentValue}
+                mono
+              />
+            </div>
+
+            {paymentOrder.discount && paymentOrder.discount.discountAmount > 0 ? (
+              <div className="rounded-control border border-app-accent/30 bg-app-accent-soft px-4 py-3 text-[14px]">
+                <div className="flex items-center justify-between gap-3 text-app-ink-muted">
+                  <span>Tạm tính trước giảm</span>
+                  <span className="tabular-nums line-through">
+                    {formatCompactVnd(paymentOrder.discount.originalAmount)}
+                  </span>
+                </div>
+                <div className="mt-1 flex items-center justify-between gap-3 font-semibold text-app-accent">
+                  <span>{getDiscountDisplayLabel(paymentOrder.discount)}</span>
+                  <span className="tabular-nums">-{formatCompactVnd(paymentOrder.discount.discountAmount)}</span>
+                </div>
+              </div>
+            ) : null}
+
+            <div className="flex items-start gap-2.5 rounded-control border border-app-status-warning/35 bg-app-status-warning/12 px-4 py-3 text-[14px] text-app-ink">
+              <AlertTriangle className="mt-0.5 size-4 shrink-0 text-app-status-warning" aria-hidden="true" />
+              <span>
+                <strong>Giữ nguyên nội dung chuyển khoản.</strong> Sai nội dung thì phải đối chiếu tay.
+              </span>
+            </div>
+
+            {paymentError ? (
+              <div
+                role="alert"
+                className="rounded-control border border-app-status-error/30 bg-app-status-error/10 p-3.5 text-[14px] text-app-status-error"
+              >
+                {paymentError}
+              </div>
+            ) : null}
+
+            {showTransferConfirmButton ? (
+              <div className="rounded-card border border-app-line bg-app-surface p-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                <p className="text-[14px] text-app-ink">
+                  Đã chuyển khoản? Bấm để đội hỗ trợ thấy bạn đã xác nhận khi cần kiểm tra.
                 </p>
                 <Button
                   type="button"
-                  variant="outline"
-                  asChild
-                  className="border-app-line text-app-ink hover:bg-app-bg"
+                  onClick={handleUserConfirmedTransfer}
+                  disabled={confirmingTransfer}
+                  className="shrink-0 bg-app-accent text-[var(--app-ink-on-accent)] hover:bg-app-accent-hover"
                 >
-                  <Link to="/billing/faq">Xem FAQ thanh toán</Link>
+                  {confirmingTransfer ? (
+                    <Loader2 className="size-4 animate-spin" aria-hidden="true" />
+                  ) : (
+                    <CheckCircle2 className="size-4" aria-hidden="true" />
+                  )}
+                  Tôi đã chuyển khoản xong
                 </Button>
               </div>
-            </div>
+            ) : null}
 
-            {showTransferConfirmButton && (
-              <div className="rounded-card border border-app-line bg-app-accent-soft p-4">
-                <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-                  <p className="text-sm leading-6 text-app-ink">
-                    Đã chuyển khoản? Bấm để đội hỗ trợ thấy bạn đã xác nhận khi cần kiểm tra.
-                  </p>
-                  <Button
-                    type="button"
-                    onClick={handleUserConfirmedTransfer}
-                    disabled={confirmingTransfer}
-                    className="bg-app-accent text-white hover:bg-app-accent"
-                  >
-                    {confirmingTransfer ? (
-                      <Loader2 className="h-4 w-4 animate-spin" />
-                    ) : (
-                      <CheckCircle2 className="h-4 w-4" />
-                    )}
-                    Tôi đã chuyển khoản xong
-                  </Button>
-                </div>
-              </div>
-            )}
-
-            {transferConfirmedByUser && (
-              <div className="rounded-lg border border-app-line bg-app-accent-soft p-4 text-sm font-medium leading-6 text-app-accent">
+            {transferConfirmedByUser ? (
+              <div className="rounded-control border border-app-accent/30 bg-app-accent-soft p-4 text-[14px] font-medium text-app-accent">
                 Cảm ơn bạn! Chúng tôi đang xác nhận giao dịch (thường 1-2 phút).
               </div>
-            )}
+            ) : null}
 
-            {showSlowPaymentHelp && (
-              <div className="rounded-card border border-app-line bg-app-warm-soft p-6">
-                <h3 className="font-serif text-base font-medium text-app-ink">Quá lâu chưa thấy phản hồi?</h3>
-                <p className="mt-1 text-sm text-app-ink-muted">
+            {showSlowPaymentHelp ? (
+              <div className="rounded-card border border-app-status-warning/35 bg-app-status-warning/12 p-5 space-y-3">
+                <h3 className="font-serif text-[18px] font-bold text-app-ink">Quá lâu chưa thấy phản hồi?</h3>
+                <p className="text-[14px] leading-relaxed text-app-ink-soft">
                   {paymentOrder.purpose === "physical_order"
                     ? "Ngân hàng đôi khi chậm 3-5 phút. Nếu bạn đã chuyển và quá 10 phút trạng thái chưa được cập nhật:"
                     : "Ngân hàng đôi khi chậm 3-5 phút. Nếu bạn đã chuyển và quá 10 phút chưa nhận quyền:"}
                 </p>
-                <div className="mt-4 flex flex-col gap-3 sm:flex-row">
-                  <Button
-                    type="button"
-                    asChild
-                    variant="outline"
-                    className="border-app-line text-app-ink hover:bg-app-bg"
-                  >
+                <div className="flex flex-wrap gap-2.5">
+                  <Button type="button" asChild variant="outline">
                     <a href={createSupportMailto(paymentOrder.orderId, paymentOrder.purpose === "physical_order")}>
-                      <Mail className="h-4 w-4" />
+                      <Mail className="size-4" aria-hidden="true" />
                       Liên hệ hỗ trợ
                     </a>
                   </Button>
-                  <Button
-                    type="button"
-                    variant="outline"
-                    asChild
-                    className="border-app-line text-app-ink hover:bg-app-bg"
-                  >
-                    <Link to="/billing/faq">Xem FAQ thanh toán</Link>
+                  <Button type="button" variant="outline" asChild>
+                    <Link to="/billing/faq">Hỏi đáp thanh toán</Link>
                   </Button>
-                  <Button
-                    type="button"
-                    variant="outline"
-                    onClick={() => window.location.reload()}
-                    className="border-app-line text-app-ink hover:bg-app-bg"
-                  >
-                    <RefreshCw className="h-4 w-4" />
+                  <Button type="button" variant="outline" onClick={() => window.location.reload()}>
+                    <RefreshCw className="size-4" aria-hidden="true" />
                     Tải lại trang
                   </Button>
                 </div>
               </div>
-            )}
+            ) : null}
+
+            <div className="flex flex-wrap items-center gap-3 pt-1">
+              <Button type="button" variant="outline" asChild>
+                <Link to="/billing/faq">Hỏi đáp thanh toán</Link>
+              </Button>
+            </div>
+          </section>
+        </div>
+      </div>
+    );
+  }
+
+  // ─── Physical kit order NOT FOUND state ─────────────────────────────────
+
+  if (!order) {
+    return (
+      <div className="mx-auto w-full max-w-[1192px] px-5 pb-16 pt-5 lg:px-12 lg:pt-8">
+        <div className="max-w-[680px] space-y-5">
+          <Link
+            to="/order"
+            className="inline-flex items-center gap-1.5 text-[14px] font-medium text-app-ink-muted transition-colors hover:text-app-ink"
+          >
+            <ArrowLeft className="size-4" aria-hidden="true" />
+            Đặt kit
+          </Link>
+
+          <div className="rounded-card border border-app-line bg-app-surface p-6 sm:p-8 space-y-4">
+            <div className="flex size-12 items-center justify-center rounded-full bg-app-accent-soft text-app-accent">
+              <ClipboardList className="size-6" aria-hidden="true" />
+            </div>
+            <h1 className="font-serif text-[26px] font-bold text-app-ink">
+              {params.orderId ? "Không tìm thấy đơn kit" : "Chưa có đơn kit nào"}
+            </h1>
+            <p className="text-[15px] leading-relaxed text-app-ink-muted">
+              {params.orderId
+                ? `Mã đơn "${params.orderId}" không tồn tại hoặc chưa được lưu trên thiết bị này. Kiểm tra lại mã đơn hoặc tạo đơn kit mới.`
+                : "Bạn chưa đặt đơn kit nào trên thiết bị này. Bạn có thể tạo đơn mới hoặc quay lại danh sách mục tiêu."}
+            </p>
+            <div className="flex flex-col gap-3 pt-1 sm:flex-row">
+              <Button
+                type="button"
+                size="lg"
+                onClick={() => navigate("/order")}
+                className="min-h-11 bg-app-accent px-5 text-[var(--app-ink-on-accent)] hover:bg-app-accent-hover"
+              >
+                <Package className="size-4" aria-hidden="true" />
+                Tạo đơn kit
+              </Button>
+              <Button
+                type="button"
+                size="lg"
+                variant="outline"
+                onClick={() => navigate("/goals")}
+                className="min-h-11 px-5"
+              >
+                Quay lại mục tiêu
+              </Button>
+            </div>
           </div>
         </div>
       </div>
     );
   }
 
-  if (!order) {
-    return (
-      <div className="stack-section pb-12">
-        <div className="surface-empty rounded-card-lg border border-dashed border-app-line bg-app-bg/50 p-8 text-center lg:p-12">
-          <div className="mx-auto mb-4 flex h-20 w-20 items-center justify-center rounded-full bg-app-bg text-app-ink">
-            <ClipboardList className="h-10 w-10 text-app-accent" />
-          </div>
-          <h1 className="font-serif text-3xl font-medium text-app-ink mt-6">
-            Chưa có đơn nào trong không gian làm việc của bạn
-          </h1>
-          <p className="mx-auto mt-2 max-w-2xl text-base text-app-ink-muted">
-            Hiện chưa tìm thấy đơn theo mã đang mở. Bạn có thể tạo đơn mới hoặc quay lại luồng mục tiêu để chọn hướng đi
-            tiếp theo.
-          </p>
-          <div className="mt-8 flex flex-wrap justify-center gap-3">
-            <Button onClick={() => navigate("/order")} className="bg-app-accent text-white hover:bg-app-accent">
-              <Package className="h-4 w-4" />
-              Tạo đơn kit
-            </Button>
-            <Button
-              variant="outline"
-              onClick={() => navigate("/goals")}
-              className="border-app-line text-app-ink hover:bg-app-bg"
-            >
-              Quay lại luồng mục tiêu
-            </Button>
-          </div>
-        </div>
-      </div>
-    );
-  }
+  // ─── Physical kit order tracking (mockup 43-trang-thai-don) ─────────────
 
   const isCancelled = backendRawStatus === "cancelled";
   const shouldShowPaymentCta = order.status === "pending" && !isCancelled;
@@ -863,6 +904,8 @@ export function OrderStatusPage() {
   const hasGoalLink = Boolean(order.goalId || (order.goalTitle.trim() && order.goalTitle !== UNLINKED_GOAL_TITLE));
   const hasKeywords = order.keywords.length > 0;
   const hasNote = order.note.trim().length > 0;
+  const placedTimeText = formatPlacedTimestamp(order.createdAt);
+
   const refreshOrders = (fallbackOrder?: LocalOrder) => {
     const nextRecentOrders = getOrders();
     const matchedOrder = params.orderId ? getOrderById(params.orderId) : getLatestOrder();
@@ -889,380 +932,240 @@ export function OrderStatusPage() {
   };
 
   return (
-    <div className="stack-section mx-auto max-w-6xl px-4 pb-12 pt-8 sm:px-6 lg:px-8">
-      <PageHero
-        className="page-enter"
-        eyebrow="THEO DÕI ĐƠN HÀNG"
-        title="Theo dõi trạng thái đơn kit hiện tại"
-        description={
-          hasGoalLink
-            ? `Đơn này đang bám theo mục tiêu "${order.goalTitle}" trong nhóm ${order.focusArea}.`
-            : "Đơn này chưa gắn với mục tiêu cụ thể, nhưng vẫn có thể theo dõi đầy đủ như một kit độc lập."
-        }
-      />
+    <div className="mx-auto w-full max-w-[1192px] px-5 pb-16 pt-5 lg:px-12 lg:pt-8">
+      <header className="space-y-1.5">
+        <Link
+          to="/order"
+          className="inline-flex items-center gap-1.5 text-[14px] font-medium text-app-ink-muted transition-colors hover:text-app-ink"
+        >
+          <ArrowLeft className="size-4" aria-hidden="true" />
+          Đặt kit
+        </Link>
+        <h1 className="font-serif text-[29px] font-bold leading-[1.12] tracking-[-0.02em] text-app-ink lg:text-[38px]">
+          {getStatusHeadline(order.status, isCancelled)}
+        </h1>
+        <p className="text-[15px] text-app-ink-muted">Đơn {order.id}</p>
+      </header>
 
-      <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_320px]">
-        <div className="stack-section">
-          <Card className="border-0 shadow-app-lg">
-            <CardHeader>
-              <CardTitle>Chi tiết đơn</CardTitle>
-              <CardDescription>
-                Những thông tin chính của đơn, người nhận và kit được gom lại để dễ quét nhanh.
-              </CardDescription>
-            </CardHeader>
+      <div className="mt-6 grid items-start gap-6 lg:mt-7 lg:grid-cols-[minmax(0,1fr)_350px] lg:gap-8">
+        {/* Left column: Vertical timeline + Trong kit */}
+        <div className="min-w-0 space-y-6">
+          <section
+            aria-label="Tiến trình đơn"
+            className="rounded-card border border-app-line bg-app-surface p-6"
+          >
+            <ol className="flex flex-col">
+              {ORDER_TIMELINE_STEPS.map((step, index) => {
+                const isCompleted = !isCancelled && index < visualTimelineStep;
+                const isCurrent = !isCancelled && index === visualTimelineStep;
+                const isLast = index === ORDER_TIMELINE_STEPS.length - 1;
+                const stepDescription =
+                  index === 0 && placedTimeText ? placedTimeText : step.description;
 
-            <CardContent className="stack-section">
-              <div className="space-y-1">
-                <p className="text-xs font-semibold uppercase tracking-[0.16em] text-muted-foreground">
-                  Mục tiêu & kit
-                </p>
-                <p className="text-sm text-muted-foreground">
-                  Giữ phần định hướng và cấu hình kit ở cùng một cụm để quét nhanh hơn.
+                return (
+                  <li key={step.status} className="flex gap-3.5">
+                    <div className="flex flex-col items-center">
+                      <span
+                        className={
+                          isCompleted
+                            ? "flex size-[26px] shrink-0 items-center justify-center rounded-full bg-app-accent text-[var(--app-ink-on-accent)]"
+                            : isCurrent
+                              ? "size-[26px] shrink-0 rounded-full border-[7px] border-app-accent bg-app-surface"
+                              : "size-[26px] shrink-0 rounded-full border-2 border-app-line bg-app-surface"
+                        }
+                        aria-hidden="true"
+                      >
+                        {isCompleted ? <Check className="size-3.5" strokeWidth={2.8} /> : null}
+                      </span>
+                      {!isLast ? (
+                        <span
+                          className={`w-[2px] flex-1 min-h-[28px] ${isCompleted ? "bg-app-accent" : "bg-app-line"}`}
+                          aria-hidden="true"
+                        />
+                      ) : null}
+                    </div>
+
+                    <div className={isLast ? "pt-0.5" : "pb-5 pt-0.5"}>
+                      <p
+                        className={`text-[15px] leading-snug ${
+                          isCompleted || isCurrent ? "font-bold text-app-ink" : "font-medium text-app-ink-muted"
+                        }`}
+                      >
+                        {getOrderStatusLabel(step.status)}
+                      </p>
+                      {stepDescription ? (
+                        <p className="mt-0.5 text-[13px] leading-relaxed text-app-ink-muted">{stepDescription}</p>
+                      ) : null}
+                    </div>
+                  </li>
+                );
+              })}
+            </ol>
+
+            {isCancelled ? (
+              <div className="mt-4 rounded-control border border-app-status-error/30 bg-app-status-error/10 p-4">
+                <p className="text-[14px] font-semibold text-app-status-error">Đơn này đã bị huỷ.</p>
+                <p className="mt-1 text-[13px] text-app-ink-soft">
+                  Bạn có thể tạo đơn mới nếu vẫn muốn đặt kit.
                 </p>
               </div>
+            ) : null}
 
-              <div className="grid gap-4 md:grid-cols-2">
-                <div className="rounded-card border border-app-line bg-app-bg-subtle p-4">
-                  <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.16em] text-muted-foreground">
-                    <Target className="h-3.5 w-3.5 text-app-accent" />
-                    Mục tiêu đang gắn
-                  </div>
-                  <p className="mt-[var(--space-inline)] text-base font-semibold text-foreground">
-                    {hasGoalLink ? order.goalTitle : "Đơn này chưa gắn mục tiêu"}
-                  </p>
-                  <p className="mt-1 text-sm leading-7 text-muted-foreground">
-                    {hasGoalLink
-                      ? `Kit đang bám theo nhóm ${order.focusArea}.`
-                      : "Bạn vẫn có thể theo dõi đơn như một kit độc lập trong flow hiện tại."}
-                  </p>
-                </div>
-
-                <div className="rounded-card border border-app-line bg-app-bg-subtle p-4">
-                  <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.16em] text-muted-foreground">
-                    <Package className="h-3.5 w-3.5" />
-                    Chi tiết đơn
-                  </div>
-                  {order.lines && order.lines.length > 0 ? (
-                    <ul className="mt-[var(--space-inline)] space-y-2 text-sm">
-                      {order.lines.map((line) => (
-                        <li key={`${line.itemId}-${line.qty}`} className="flex items-start justify-between gap-2">
-                          <span className="text-app-ink">
-                            {line.label}
-                            {line.qty > 1 ? ` × ${line.qty}` : ""}
-                          </span>
-                          <span className="shrink-0 tabular-nums text-app-ink-soft">
-                            {formatVnd(line.lineTotalVnd)}
-                          </span>
-                        </li>
-                      ))}
-                      {INCLUDED_DOCS.map((doc) => (
-                        <li key={doc.id} className="flex items-start justify-between gap-2 text-muted-foreground">
-                          <span>{doc.label}</span>
-                          <span className="shrink-0">Tặng kèm — 0đ</span>
-                        </li>
-                      ))}
-                    </ul>
-                  ) : (
-                    <p className="mt-[var(--space-inline)] text-sm leading-7 text-app-ink-soft">
-                      Đơn này được tạo từ phiên bản trước. Vui lòng liên hệ shop để xác nhận chi tiết.
-                    </p>
-                  )}
-                  {order.discount && order.discount.discountAmount > 0 && (
-                    <div className="mt-3 space-y-1 border-t border-app-line pt-3 text-sm">
-                      <div className="flex items-center justify-between gap-2 text-app-ink-muted">
-                        <span>Tạm tính trước giảm</span>
-                        <span className="tabular-nums line-through">{formatVnd(order.discount.originalAmount)}</span>
-                      </div>
-                      <div className="flex items-center justify-between gap-2 font-medium text-app-status-success">
-                        <span>{getDiscountDisplayLabel(order.discount)}</span>
-                        <span className="tabular-nums">-{formatVnd(order.discount.discountAmount)}</span>
-                      </div>
-                    </div>
-                  )}
-                  {typeof order.totalVnd === "number" && order.totalVnd > 0 && (
-                    <div className="mt-3 flex items-center justify-between border-t border-app-line pt-3 text-sm font-semibold">
-                      <span>Tổng đơn</span>
-                      <span className="tabular-nums">{formatVnd(order.totalVnd)}</span>
-                    </div>
-                  )}
-                  <p className="mt-2 text-xs text-app-ink-muted">
-                    {hasKeywords
-                      ? `${order.keywords.length} từ khóa đã được lưu cùng đơn này.`
-                      : "Chưa có từ khóa cụ thể cho kit."}
-                  </p>
-                </div>
+            {demoMode && !isBackendBacked && !isCancelled ? (
+              <div className="mt-5 flex flex-wrap items-center justify-between gap-3 border-t border-app-line pt-4">
+                <p className="text-[13px] text-app-ink-muted">
+                  {nextStatus
+                    ? `Bản demo trên thiết bị · Bước tiếp theo: ${getOrderStatusLabel(nextStatus)}`
+                    : "Đơn đã ở bước cuối cùng trên thiết bị này."}
+                </p>
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="outline"
+                  disabled={!nextStatus}
+                  onClick={handleAdvanceStatus}
+                >
+                  {nextStatus ? "Chuyển sang bước tiếp theo" : "Đã hoàn tất"}
+                </Button>
               </div>
+            ) : null}
+          </section>
 
-              {(!order.lines || order.lines.length === 0) && (
-                <div className="rounded border border-app-status-warning/40 bg-app-status-warning/10 px-3 py-2 text-xs text-app-ink">
+          <section className="space-y-3">
+            <h2 className="font-serif text-[20px] font-bold text-app-ink">Trong kit</h2>
+
+            <div className="divide-y divide-app-line overflow-hidden rounded-card border border-app-line bg-app-surface">
+              {order.lines && order.lines.length > 0 ? (
+                <>
+                  {order.lines.map((line) => (
+                    <div
+                      key={`${line.itemId}-${line.qty}`}
+                      className="flex items-center justify-between gap-4 px-5 py-3.5 text-[15px]"
+                    >
+                      <span className="font-medium text-app-ink">
+                        {line.label}
+                        {line.qty > 1 ? ` × ${line.qty}` : ""}
+                      </span>
+                      <span className="shrink-0 tabular-nums text-app-ink-muted">{formatVnd(line.lineTotalVnd)}</span>
+                    </div>
+                  ))}
+                  {INCLUDED_DOCS.map((doc) => (
+                    <div key={doc.id} className="flex items-center justify-between gap-4 px-5 py-3.5 text-[15px]">
+                      <span className="font-medium text-app-ink">{doc.label}</span>
+                      <span className="shrink-0 text-app-ink-muted">Tặng</span>
+                    </div>
+                  ))}
+                </>
+              ) : (
+                <div className="px-5 py-4 text-[14px] text-app-ink-muted">
                   Đơn này được tạo từ phiên bản trước. Vui lòng liên hệ shop để xác nhận chi tiết và giá.
                 </div>
               )}
 
-              <div className="space-y-1 border-t border-app-line pt-5">
-                <p className="text-xs font-semibold uppercase tracking-[0.18em] text-app-ink-muted">
-                  Người nhận & giao hàng
-                </p>
-                <p className="text-sm text-app-ink-soft">
-                  Thông tin liên hệ và địa chỉ được tách riêng để hạn chế phải dò lại trong card.
-                </p>
+              {order.discount && order.discount.discountAmount > 0 ? (
+                <div className="flex items-center justify-between gap-4 px-5 py-3.5 text-[15px] font-medium text-app-accent">
+                  <span>{getDiscountDisplayLabel(order.discount)}</span>
+                  <span className="shrink-0 tabular-nums">-{formatVnd(order.discount.discountAmount)}</span>
+                </div>
+              ) : null}
+
+              <div className="flex items-center justify-between gap-4 px-5 py-3.5 text-[15px]">
+                <span className="font-medium text-app-ink">Phí giao hàng</span>
+                <span className="shrink-0 tabular-nums text-app-ink-muted">
+                  {typeof order.shippingVnd === "number" && order.shippingVnd > 0 ? formatVnd(order.shippingVnd) : "Báo sau"}
+                </span>
               </div>
 
-              <div className="grid gap-4 md:grid-cols-2">
-                <div className="rounded-card border border-app-line bg-app-surface p-4">
-                  <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.16em] text-app-ink-muted">
-                    <Mail className="h-3.5 w-3.5" />
-                    Người nhận
-                  </div>
-                  <p className="mt-[var(--space-inline)] text-sm font-semibold text-app-ink">{order.fullName}</p>
-                  <p className="mt-1 text-sm text-app-ink-soft">{order.email}</p>
-                  <div className="mt-1 flex items-center gap-2 text-sm text-app-ink-soft">
-                    <Phone className="h-3.5 w-3.5" />
-                    {order.phone || "Chưa bổ sung số điện thoại"}
-                  </div>
+              {typeof order.totalVnd === "number" && order.totalVnd > 0 ? (
+                <div className="flex items-center justify-between gap-4 px-5 py-4">
+                  <span className="text-[15px] font-bold text-app-ink">Tổng đơn</span>
+                  <span className="font-serif text-[20px] font-bold tabular-nums text-app-ink">
+                    {formatVnd(order.totalVnd)}
+                  </span>
                 </div>
-
-                <div className="rounded-card border border-app-line bg-app-surface p-4">
-                  <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.16em] text-app-ink-muted">
-                    <MapPin className="h-3.5 w-3.5" />
-                    Địa chỉ giao
-                  </div>
-                  <p className="mt-[var(--space-inline)] text-sm leading-7 text-app-ink-soft">
-                    {order.shippingAddress}
-                  </p>
-                </div>
-              </div>
-
-              {(hasKeywords || hasNote) && (
-                <div className="stack-stack border-t border-app-line pt-5">
-                  <div className="space-y-1">
-                    <p className="text-xs font-semibold uppercase tracking-[0.18em] text-app-ink-muted">
-                      Từ khóa & ghi chú
-                    </p>
-                    <p className="text-sm text-app-ink-soft">
-                      Những thông tin tinh chỉnh cho kit được gom riêng để đỡ lẫn với thông tin giao hàng.
-                    </p>
-                  </div>
-
-                  <div className="rounded-card border border-app-line bg-app-bg-subtle p-4">
-                    <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.16em] text-app-ink-muted">
-                      <Package className="h-3.5 w-3.5" />
-                      Ghi chú cho kit
-                    </div>
-
-                    {hasKeywords && (
-                      <div className="mt-[var(--space-inline)] flex flex-wrap gap-2">
-                        {order.keywords.map((keyword) => (
-                          <Badge
-                            key={keyword}
-                            variant="outline"
-                            className="border-app-line bg-app-surface text-app-ink-soft"
-                          >
-                            {keyword}
-                          </Badge>
-                        ))}
-                      </div>
-                    )}
-
-                    {hasNote && (
-                      <p className="mt-[var(--space-inline)] text-sm leading-7 text-app-ink-soft">{order.note}</p>
-                    )}
-                  </div>
-                </div>
-              )}
-            </CardContent>
-          </Card>
-
-          <Card className="border-0 shadow-app-lg">
-            <CardHeader>
-              <CardTitle>Tiến trình đơn</CardTitle>
-              <CardDescription>
-                Dòng thời gian nhỏ cho luồng đơn hiện tại, gồm đủ 4 bước từ chờ xác nhận đến đã giao.
-              </CardDescription>
-            </CardHeader>
-
-            <CardContent className="stack-section">
-              {ORDER_TIMELINE_STEPS.map((step, index) => {
-                const Icon = step.icon;
-                const isCompleted = index < visualTimelineStep;
-                const isCurrent = index === visualTimelineStep;
-                const isActive = index <= visualTimelineStep;
-
-                return (
-                  <div
-                    key={step.status}
-                    className={`flex items-start gap-4 rounded-card border px-4 py-4 ${
-                      isActive
-                        ? "border-app-status-success/40 bg-app-status-success/10"
-                        : "border-app-line bg-app-surface"
-                    }`}
-                  >
-                    <div
-                      className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-[var(--r-tile)] ${
-                        isActive ? "bg-app-status-success text-white" : "bg-app-bg-subtle text-app-ink-muted"
-                      }`}
-                    >
-                      <Icon className="h-4 w-4" />
-                    </div>
-
-                    <div className="min-w-0">
-                      <div className="flex flex-wrap items-center gap-2">
-                        <p className={`text-sm font-semibold ${isActive ? "text-app-ink" : "text-app-ink-soft"}`}>
-                          {getOrderStatusLabel(step.status)}
-                        </p>
-                        {isCurrent && (
-                          <Badge
-                            variant="outline"
-                            className="border-app-status-success/40 bg-app-surface text-app-status-success"
-                          >
-                            Trạng thái hiện tại
-                          </Badge>
-                        )}
-                        {!isCurrent && isCompleted && (
-                          <Badge
-                            variant="outline"
-                            className="border-app-status-success/40 bg-app-surface text-app-status-success"
-                          >
-                            Đã hoàn thành
-                          </Badge>
-                        )}
-                      </div>
-                      <p className={`mt-1 text-sm leading-7 ${isActive ? "text-app-ink-soft" : "text-app-ink-muted"}`}>
-                        {step.description}
-                      </p>
-                    </div>
-                  </div>
-                );
-              })}
-
-              {isCancelled && (
-                <div className="rounded-card border border-app-status-error/30 bg-app-status-error/10 p-4">
-                  <p className="text-sm font-semibold text-app-status-error">Đơn này đã bị huỷ.</p>
-                  <p className="mt-1 text-sm leading-7 text-app-ink-soft">
-                    Bạn có thể tạo đơn mới nếu vẫn muốn đặt kit.
-                  </p>
-                </div>
-              )}
-
-              {demoMode && !isBackendBacked && !isCancelled && (
-                <div className="stack-stack border-t border-app-line pt-5">
-                  <div className="space-y-1">
-                    <p className="text-xs font-semibold uppercase tracking-[0.18em] text-app-ink-muted">
-                      Điều khiển trạng thái
-                    </p>
-                    <p className="text-sm text-app-ink-soft">Phần này chỉ xuất hiện khi đơn chưa kết nối máy chủ.</p>
-                  </div>
-
-                  <div className="rounded-card border border-app-line bg-app-bg-subtle p-4">
-                    <div className="flex flex-wrap items-start justify-between gap-3">
-                      <div>
-                        <p className="text-xs font-semibold uppercase tracking-[0.16em] text-app-ink-muted">
-                          Cập nhật trạng thái
-                        </p>
-                        <p className="mt-2 text-sm leading-7 text-app-ink-soft">
-                          Dùng để cập nhật đơn lưu trên thiết bị khi chưa có dữ liệu từ máy chủ.
-                        </p>
-                      </div>
-                      <Badge variant="outline" className="border-app-line bg-app-surface text-app-ink-soft">
-                        Trên thiết bị
-                      </Badge>
-                    </div>
-
-                    <div className="mt-4 flex flex-col gap-3 sm:flex-row sm:items-center">
-                      {nextStatus ? (
-                        <>
-                          <p className="text-sm text-app-ink-soft">
-                            Bước tiếp theo:{" "}
-                            <span className="font-medium text-app-ink">{getOrderStatusLabel(nextStatus)}</span>
-                          </p>
-                          <Button type="button" size="sm" variant="outline" onClick={handleAdvanceStatus}>
-                            Chuyển sang bước tiếp theo
-                          </Button>
-                        </>
-                      ) : (
-                        <>
-                          <p className="text-sm text-app-ink-soft">Đơn đã ở bước cuối cùng trên thiết bị này.</p>
-                          <Button type="button" size="sm" variant="outline" disabled>
-                            Đã hoàn tất
-                          </Button>
-                        </>
-                      )}
-                    </div>
-                  </div>
-                </div>
-              )}
-            </CardContent>
-          </Card>
+              ) : null}
+            </div>
+          </section>
         </div>
 
-        <div className="stack-section">
+        {/* Right column: Payment CTA (if pending) + Giao tới + Từ khóa + Đơn gần đây */}
+        <aside className="min-w-0 space-y-5">
           {shouldShowPaymentCta ? (
-            <KitPaymentCta
-              order={order}
-              user={user}
-              demoMode={demoMode}
-              navigate={navigate}
-            />
+            <KitPaymentCta order={order} user={user} demoMode={demoMode} navigate={navigate} />
           ) : null}
 
-          <Card className="border-0 shadow-app-lg">
-            <CardHeader>
-              <CardTitle>Đơn gần đây</CardTitle>
-              <CardDescription>Giữ luồng đơn gọn và cho phép mở nhanh lại các đơn vừa tạo.</CardDescription>
-            </CardHeader>
+          <section className="rounded-card border border-app-line bg-app-surface p-5 sm:p-6 space-y-4">
+            <h2 className="font-serif text-[20px] font-bold text-app-ink">Giao tới</h2>
+            <div className="space-y-1 text-[14px] leading-relaxed">
+              <p className="text-[15px] font-semibold text-app-ink">{order.fullName}</p>
+              <p className="text-app-ink-muted">{order.phone || "Chưa bổ sung số điện thoại"}</p>
+              {order.email ? <p className="break-all text-app-ink-muted">{order.email}</p> : null}
+              <p className="text-app-ink-muted">{order.shippingAddress}</p>
+            </div>
 
-            <CardContent className="stack-tight">
-              {recentOrders.slice(0, 5).map((item) => (
-                <button
-                  key={item.id}
-                  type="button"
-                  className={`w-full rounded-card border px-4 py-4 text-left transition-colors ${
-                    item.id === order.id
-                      ? "border-app-status-info/40 bg-app-status-info/10"
-                      : "border-app-line bg-app-surface hover:bg-app-bg-subtle"
-                  }`}
-                  onClick={() => navigate(`/order-status/${item.id}`)}
-                >
-                  <div className="flex items-start justify-between gap-3">
-                    <div className="min-w-0">
-                      <p className="truncate text-sm font-semibold text-app-ink">{item.goalTitle}</p>
-                      <p className="mt-1 text-xs text-app-ink-muted">
-                        {getOrderStatusLabel(item.status)}
-                        {typeof item.totalVnd === "number" && item.totalVnd > 0 ? ` · ${formatVnd(item.totalVnd)}` : ""}
-                      </p>
-                      <p className="mt-1 text-xs text-app-ink-muted">
-                        {formatCalendarDate(item.createdAt, "vi-VN", {
-                          day: "2-digit",
-                          month: "short",
-                          year: "numeric",
-                        })}
-                      </p>
-                    </div>
+            {hasNote ? <p className="text-[14px] leading-relaxed text-app-ink-muted">{order.note}</p> : null}
 
-                    {item.id === order.id && (
-                      <Badge
-                        variant="outline"
-                        className="border-app-status-info/40 bg-app-surface text-app-status-info"
-                      >
-                        Đang xem
-                      </Badge>
-                    )}
-                  </div>
-                </button>
-              ))}
-            </CardContent>
-          </Card>
+            {hasGoalLink ? (
+              <p className="border-t border-app-line pt-3 text-[13px] text-app-ink-muted">
+                Mục tiêu: <span className="font-semibold text-app-ink">{order.goalTitle}</span>
+              </p>
+            ) : null}
 
-          <div className="flex flex-col gap-3 sm:flex-row">
-            <Button className="w-full sm:w-auto" onClick={handleCreateAnotherOrder}>
-              <Package className="h-4 w-4" />
+            <Button type="button" variant="outline" className="min-h-11 w-full" onClick={handleCreateAnotherOrder}>
               {hasGoalLink ? "Tạo thêm kit từ mục tiêu này" : "Tạo đơn mới"}
             </Button>
-            <Button variant="outline" className="w-full sm:w-auto" onClick={() => navigate("/goals")}>
-              {hasGoalLink ? "Quay lại danh sách mục tiêu" : "Quay lại mục tiêu"}
-            </Button>
-          </div>
-        </div>
+          </section>
+
+          {hasKeywords ? (
+            <section className="rounded-card border border-app-line bg-app-surface p-5 sm:p-6 space-y-3">
+              <h3 className="font-serif text-[18px] font-bold text-app-ink">Từ khóa in trên kit</h3>
+              <div className="flex flex-wrap gap-2">
+                {order.keywords.map((keyword) => (
+                  <span
+                    key={keyword}
+                    className="rounded-full border border-app-line bg-app-bg-subtle px-3 py-1 text-[13px] font-medium text-app-ink"
+                  >
+                    {keyword}
+                  </span>
+                ))}
+              </div>
+            </section>
+          ) : null}
+
+          {recentOrders.length > 1 ? (
+            <section className="rounded-card border border-app-line bg-app-surface p-5 space-y-3">
+              <h3 className="font-serif text-[18px] font-bold text-app-ink">Đơn gần đây</h3>
+              <div className="space-y-2">
+                {recentOrders.slice(0, 5).map((item) => (
+                  <button
+                    key={item.id}
+                    type="button"
+                    className={`w-full rounded-control border px-3.5 py-3 text-left transition-colors ${
+                      item.id === order.id
+                        ? "border-app-accent bg-app-accent-soft/50"
+                        : "border-app-line bg-app-surface hover:bg-app-bg-subtle"
+                    }`}
+                    onClick={() => navigate(`/order-status/${item.id}`)}
+                  >
+                    <p className="truncate text-[14px] font-semibold text-app-ink">
+                      {item.goalTitle || `Đơn ${item.id}`}
+                    </p>
+                    <p className="mt-0.5 text-[12px] text-app-ink-muted">
+                      {getOrderStatusLabel(item.status)}
+                      {typeof item.totalVnd === "number" && item.totalVnd > 0 ? ` · ${formatVnd(item.totalVnd)}` : ""}
+                      {" · "}
+                      {formatCalendarDate(item.createdAt, "vi-VN", {
+                        day: "2-digit",
+                        month: "short",
+                        year: "numeric",
+                      })}
+                    </p>
+                  </button>
+                ))}
+              </div>
+            </section>
+          ) : null}
+        </aside>
       </div>
     </div>
   );
@@ -1291,10 +1194,20 @@ function KitPaymentCta({
       const session: KitPaymentSessionResponse = await createKitPaymentSession(backendOrderId);
       navigate(`/order-status/${session.paymentOrderId}`);
     } catch (error: unknown) {
-      if (toastBillingNetworkError(error, { surface: "OrderStatusPage", action: "create_kit_payment", orderId: backendOrderId })) {
+      if (
+        toastBillingNetworkError(error, {
+          surface: "OrderStatusPage",
+          action: "create_kit_payment",
+          orderId: backendOrderId,
+        })
+      ) {
         setPaymentError("Mạng có vấn đề, vui lòng thử lại");
       } else {
-        logBillingUiError(error, { surface: "OrderStatusPage", action: "create_kit_payment", orderId: backendOrderId });
+        logBillingUiError(error, {
+          surface: "OrderStatusPage",
+          action: "create_kit_payment",
+          orderId: backendOrderId,
+        });
         setPaymentError(error instanceof Error ? error.message : "Không tạo được phiên thanh toán.");
       }
     } finally {
@@ -1303,75 +1216,78 @@ function KitPaymentCta({
   }, [backendOrderId, creating, navigate]);
 
   const canPayOnline = Boolean(user && backendOrderId);
-  const showLocalOnly = demoMode || (!user || !backendOrderId);
+  const showLocalOnly = demoMode || !user || !backendOrderId;
 
   return (
-    <Card className="border border-app-accent/20 bg-app-accent-soft/40 shadow-app-sm">
-      <CardHeader>
-        <CardTitle className="flex items-center gap-2 text-base">
-          <QrCode className="h-4 w-4 text-app-accent" />
+    <section className="rounded-card border border-app-accent/30 bg-app-surface p-5 sm:p-6 space-y-3.5">
+      <div className="space-y-1">
+        <h2 className="flex items-center gap-2 font-serif text-[18px] font-bold text-app-ink">
+          <QrCode className="size-4 text-app-accent" aria-hidden="true" />
           Thanh toán đơn kit
-        </CardTitle>
-        <CardDescription>
+        </h2>
+        <p className="text-[13px] leading-relaxed text-app-ink-muted">
           Hoàn tất thanh toán để đội Dear Our Future xác nhận và chuẩn bị kit của bạn.
-        </CardDescription>
-      </CardHeader>
-      <CardContent className="space-y-3">
-        {typeof order.totalVnd === "number" && order.totalVnd > 0 ? (
-          <div className="rounded-lg border border-app-line bg-app-surface px-3 py-2 text-sm">
-            {order.discount && order.discount.discountAmount > 0 ? (
-              <div className="space-y-1">
-                <div className="flex items-center justify-between gap-3 text-app-ink-muted">
-                  <span>Tạm tính</span>
-                  <span className="tabular-nums line-through">{formatVnd(order.discount.originalAmount)}</span>
-                </div>
-                <div className="flex items-center justify-between gap-3 font-medium text-app-status-success">
-                  <span>{getDiscountDisplayLabel(order.discount)}</span>
-                  <span className="tabular-nums">-{formatVnd(order.discount.discountAmount)}</span>
-                </div>
-                <div className="flex items-center justify-between gap-3 border-t border-app-line pt-1 font-semibold text-app-accent">
-                  <span>Tổng thanh toán</span>
-                  <span className="tabular-nums">{formatVnd(order.totalVnd)}</span>
-                </div>
-              </div>
-            ) : (
-              <div className="flex items-center justify-between">
-                <span className="text-app-ink-soft">Tổng đơn</span>
-                <span className="font-semibold tabular-nums text-app-accent">{formatVnd(order.totalVnd)}</span>
-              </div>
-            )}
-          </div>
-        ) : null}
+        </p>
+      </div>
 
-        {showLocalOnly ? (
-          <div className="rounded-lg border border-app-warm-border/30 bg-app-warm-soft p-3 text-sm text-app-warm-strong">
-            {!user
-              ? "Đăng nhập để tạo QR thanh toán trực tuyến cho đơn kit."
-              : "Đơn kit đang đồng bộ lên máy chủ. QR thanh toán trực tuyến sẽ khả dụng sau khi đồng bộ hoàn tất."}
-          </div>
-        ) : (
-          <Button
-            type="button"
-            className="w-full bg-app-accent text-white hover:bg-app-accent"
-            onClick={handleCreatePayment}
-            disabled={creating || !canPayOnline}
-          >
-            {creating ? (
-              <Loader2 className="h-4 w-4 animate-spin" />
-            ) : (
-              <QrCode className="h-4 w-4" />
-            )}
-            {creating ? "Đang tạo QR..." : "Thanh toán ngay / Xem mã QR"}
-          </Button>
-        )}
+      {typeof order.totalVnd === "number" && order.totalVnd > 0 ? (
+        <div className="rounded-control border border-app-line bg-app-bg-subtle px-3.5 py-2.5 text-[14px]">
+          {order.discount && order.discount.discountAmount > 0 ? (
+            <div className="space-y-1">
+              <div className="flex items-center justify-between gap-3 text-app-ink-muted">
+                <span>Tạm tính</span>
+                <span className="tabular-nums line-through">{formatVnd(order.discount.originalAmount)}</span>
+              </div>
+              <div className="flex items-center justify-between gap-3 font-medium text-app-accent">
+                <span>{getDiscountDisplayLabel(order.discount)}</span>
+                <span className="tabular-nums">-{formatVnd(order.discount.discountAmount)}</span>
+              </div>
+              <div className="flex items-center justify-between gap-3 border-t border-app-line pt-1.5 font-bold text-app-ink">
+                <span>Tổng thanh toán</span>
+                <span className="tabular-nums">{formatVnd(order.totalVnd)}</span>
+              </div>
+            </div>
+          ) : (
+            <div className="flex items-center justify-between">
+              <span className="text-app-ink-muted">Tổng đơn</span>
+              <span className="font-bold tabular-nums text-app-ink">{formatVnd(order.totalVnd)}</span>
+            </div>
+          )}
+        </div>
+      ) : null}
 
-        {paymentError && (
-          <div className="rounded-lg border border-app-status-error/20 bg-app-status-error/8 p-3 text-sm text-app-status-error">
-            {paymentError}
-          </div>
-        )}
-      </CardContent>
-    </Card>
+      {showLocalOnly ? (
+        <div className="rounded-control border border-app-status-warning/35 bg-app-status-warning/12 p-3 text-[13px] leading-relaxed text-app-ink">
+          {!user
+            ? "Đăng nhập để tạo QR thanh toán trực tuyến cho đơn kit."
+            : "Đơn kit đang đồng bộ lên máy chủ. QR thanh toán trực tuyến sẽ khả dụng sau khi đồng bộ hoàn tất."}
+        </div>
+      ) : (
+        <Button
+          type="button"
+          size="lg"
+          className="min-h-11 w-full bg-app-accent text-[var(--app-ink-on-accent)] hover:bg-app-accent-hover"
+          onClick={handleCreatePayment}
+          disabled={creating || !canPayOnline}
+        >
+          {creating ? (
+            <Loader2 className="size-4 animate-spin" aria-hidden="true" />
+          ) : (
+            <QrCode className="size-4" aria-hidden="true" />
+          )}
+          {creating ? "Đang tạo QR..." : "Thanh toán ngay / Xem mã QR"}
+        </Button>
+      )}
+
+      {paymentError ? (
+        <div
+          role="alert"
+          className="rounded-control border border-app-status-error/30 bg-app-status-error/10 p-3 text-[13px] text-app-status-error"
+        >
+          {paymentError}
+        </div>
+      ) : null}
+    </section>
   );
 }
 
@@ -1382,7 +1298,7 @@ function PaymentInfoRow({
   copyKey,
   copiedKey,
   onCopy,
-  highlight,
+  mono,
 }: {
   label: string;
   value: string;
@@ -1390,37 +1306,34 @@ function PaymentInfoRow({
   copyKey: string;
   copiedKey: string | null;
   onCopy: (value: string, key: string) => void;
-  highlight?: boolean;
+  mono?: boolean;
 }) {
   const canCopy = Boolean(copyValue);
   const copied = canCopy && copiedKey === copyKey;
 
   return (
-    <div
-      className={`rounded-lg border p-4 ${highlight ? "border-app-warm-border/30 bg-app-warm-soft" : "border-app-line bg-app-bg"}`}
-    >
-      <div className="flex items-start justify-between gap-3">
-        <div className="min-w-0">
-          <p className="text-xs font-semibold uppercase tracking-[0.18em] text-app-ink-muted">{label}</p>
-          <p
-            className={`mt-2 select-all break-all font-semibold ${highlight ? "text-lg text-app-warm-strong" : "text-base text-app-ink"}`}
-          >
-            {value}
-          </p>
-        </div>
-        {canCopy && (
-          <Button
+    <div className="flex items-center justify-between gap-3 px-4 py-3.5 sm:px-5">
+      <span className="shrink-0 text-[14px] text-app-ink-muted">{label}</span>
+      <div className="flex min-w-0 items-center justify-end gap-2">
+        <span
+          className={`min-w-0 select-all break-all text-right text-[15px] font-semibold text-app-ink ${mono ? "font-mono" : ""}`}
+        >
+          {value}
+        </span>
+        {canCopy ? (
+          <button
             type="button"
-            size="sm"
-            variant="outline"
             onClick={() => copyValue && onCopy(copyValue, copyKey)}
             aria-label={`Sao chép ${label}`}
-            className="border-app-line text-app-ink-muted hover:bg-app-bg"
+            className="flex size-8 shrink-0 items-center justify-center rounded-control text-app-ink-muted transition-colors hover:bg-app-bg-subtle hover:text-app-ink"
           >
-            {copied ? <CheckCircle2 className="h-4 w-4 text-app-accent" /> : <Copy className="h-4 w-4" />}
-            {copied ? "Đã copy" : "Copy"}
-          </Button>
-        )}
+            {copied ? (
+              <CheckCircle2 className="size-4 text-app-accent" aria-hidden="true" />
+            ) : (
+              <Copy className="size-4" aria-hidden="true" />
+            )}
+          </button>
+        ) : null}
       </div>
     </div>
   );

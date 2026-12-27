@@ -1,19 +1,18 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
-import { useNavigate } from "react-router";
 import { CalendarCheck, MapPin } from "lucide-react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useNavigate } from "react-router";
 import { toast } from "sonner";
-import { Button } from "@/app/components/ui/button";
-import { PageBackLink } from "@/app/components/PageBackLink";
 import {
   AlertDialog,
   AlertDialogContent,
   AlertDialogDescription,
   AlertDialogTitle,
 } from "@/app/components/ui/alert-dialog";
+import { Button } from "@/app/components/ui/button";
 import { isRealMode } from "@/app/utils/app-mode";
 import { ENV_DISCOUNT_PERCENT } from "@/app/utils/billing-pricing";
-import { apiClient, isRateLimitError } from "@/lib/api/apiClient";
-import { useAuthContext } from "@/lib/auth/AuthContext";
+import { BillingDiscountSection } from "@/features/billing/BillingDiscountSection";
+import type { DiscountInfo } from "@/features/billing/useCouponValidation";
 import { useOrderCatalog } from "@/features/order/hooks/useOrderCatalog";
 import {
   buildOrderLines,
@@ -25,21 +24,17 @@ import {
 } from "@/features/order/lib/pricing";
 import { type ValidateErrorKey, validateOrderDraft } from "@/features/order/lib/validators";
 import { createLocalOrder, type LocalOrderDiscount } from "@/features/order/storage/order";
+import { apiClient, isRateLimitError } from "@/lib/api/apiClient";
 import { saveOrderLink } from "@/lib/api/orderLinkStore";
+import { useAuthContext } from "@/lib/auth/AuthContext";
 import { createOrder } from "@/services/orderService";
 
 import { FrameSizePicker } from "../components/FrameSizePicker";
 import { NotesField, type NotesFieldValue } from "../components/NotesField";
-import { OrderHero } from "../components/OrderHero";
-import { OrderProgressBar } from "../components/OrderProgressBar";
 import { OrderSummary } from "../components/OrderSummary";
 import { ShippingForm, type ShippingFormValue } from "../components/ShippingForm";
-import { StepCard } from "../components/StepCard";
 import { StickerAddon } from "../components/StickerAddon";
 import { ThemePicker } from "../components/ThemePicker";
-import { BillingDiscountSection } from "@/features/billing/BillingDiscountSection";
-import type { DiscountInfo } from "@/features/billing/useCouponValidation";
-
 
 interface OrderSaleEventInfo {
   active: boolean;
@@ -61,13 +56,13 @@ function discountAmountFromInfo(discount: DiscountInfo | null, originalAmount: n
   if (!discount || originalAmount <= 0) return 0;
   if (discount.minAmount !== undefined && originalAmount < discount.minAmount) return 0;
   if (discount.discountType === "percentage" && Number.isFinite(discount.discountValue)) {
-    return Math.round(originalAmount * (discount.discountValue ?? 0) / 100);
+    return Math.round((originalAmount * (discount.discountValue ?? 0)) / 100);
   }
   if (discount.discountType === "fixed" && Number.isFinite(discount.discountValue)) {
     return Math.min(discount.discountValue ?? 0, originalAmount);
   }
   if (Number.isFinite(discount.discountPercent)) {
-    return Math.round(originalAmount * (discount.discountPercent ?? 0) / 100);
+    return Math.round((originalAmount * (discount.discountPercent ?? 0)) / 100);
   }
   return Number.isFinite(discount.discountAmount) ? Math.max(0, discount.discountAmount ?? 0) : 0;
 }
@@ -76,7 +71,7 @@ function discountAmountFromSaleEvent(saleEvent: OrderSaleEventInfo | null, origi
   if (!saleEvent?.active || originalAmount <= 0) return 0;
   if (Number.isFinite(saleEvent.discountAmount)) return Math.max(0, saleEvent.discountAmount ?? 0);
   if (saleEvent.discountType === "percentage" && Number.isFinite(saleEvent.discountValue)) {
-    return Math.round(originalAmount * (saleEvent.discountValue ?? 0) / 100);
+    return Math.round((originalAmount * (saleEvent.discountValue ?? 0)) / 100);
   }
   if (saleEvent.discountType === "fixed" && Number.isFinite(saleEvent.discountValue)) {
     return Math.min(saleEvent.discountValue ?? 0, originalAmount);
@@ -118,7 +113,7 @@ function buildSaleOrderDiscount(saleEvent: OrderSaleEventInfo | null, originalAm
 
 function buildEnvFallbackDiscount(hasSaleEvent: boolean, originalAmount: number): LocalOrderDiscount | undefined {
   if (hasSaleEvent || !ENV_DISCOUNT_PERCENT || originalAmount <= 0) return undefined;
-  const discountAmount = Math.round(originalAmount * ENV_DISCOUNT_PERCENT / 100);
+  const discountAmount = Math.round((originalAmount * ENV_DISCOUNT_PERCENT) / 100);
   if (discountAmount <= 0) return undefined;
   return {
     source: "env_fallback",
@@ -187,6 +182,7 @@ export function OrderPage() {
   const [showConfirmDialog, setShowConfirmDialog] = useState(false);
   const [couponDiscount, setCouponDiscount] = useState<DiscountInfo | null>(null);
   const [saleEvent, setSaleEvent] = useState<OrderSaleEventInfo | null>(null);
+  const submittingRef = useRef(false);
 
   const { user } = useAuthContext();
   const emailVerified = isRealMode() ? (user?.emailVerified ?? false) : true;
@@ -252,37 +248,9 @@ export function OrderPage() {
     ? (Object.keys(validation.errors) as ValidateErrorKey[]).map((k) => FIELD_LABELS[k])
     : [];
 
-  const completedSteps: number[] = [];
-  if (draft.frameItemId) completedSteps.push(1);
-  if (draft.themeItemIds.length > 0) completedSteps.push(2);
-  completedSteps.push(3); // sticker optional
-  const shippingFieldsOk =
-    validation.ok || !(["fullName", "email", "phone", "shippingAddress"] as const).some((k) => k in errorMap);
-  if (shippingFieldsOk && shipping.fullName && shipping.email && shipping.phone && shipping.shippingAddress) {
-    completedSteps.push(4);
-  }
-  completedSteps.push(5); // notes optional
-
-  const currentStep = [1, 2, 3, 4, 5].find((s) => !completedSteps.includes(s)) ?? 5;
-
-  const REQUIRED_STEPS = [1, 2, 4] as const;
-  const requiredDone = REQUIRED_STEPS.filter((s) => completedSteps.includes(s)).length;
-  const progressPercent = Math.round((requiredDone / REQUIRED_STEPS.length) * 100);
-
   const selectedFrame = frames.find((f) => f.itemId === draft.frameItemId) ?? null;
   const selectedThemes = themes.filter((t) => draft.themeItemIds.includes(t.itemId));
   const selectedSticker = draft.stickerSelection ? sticker : null;
-
-  function scrollToStep(step: number) {
-    const el = document.getElementById(`step-${step}`);
-    if (el) el.scrollIntoView({ behavior: "smooth", block: "start" });
-  }
-
-  function statusFor(step: number): "pending" | "current" | "done" {
-    if (completedSteps.includes(step) && step !== currentStep) return "done";
-    if (step === currentStep) return "current";
-    return "pending";
-  }
 
   function extractApiErrorMessage(err: unknown): string {
     if (isRateLimitError(err)) {
@@ -337,6 +305,8 @@ export function OrderPage() {
   function handleBackendError(err: unknown) {
     setSubmitError(extractApiErrorMessage(err));
     setSubmitting(false);
+    submittingRef.current = false;
+    setShowConfirmDialog(false);
   }
 
   function navigateToOrderStatus(orderId: string) {
@@ -361,6 +331,8 @@ export function OrderPage() {
   }
 
   async function handleConfirmSubmit() {
+    if (submittingRef.current) return;
+    submittingRef.current = true;
     setSubmitting(true);
     setSubmitError(null);
 
@@ -384,6 +356,7 @@ export function OrderPage() {
     } catch {
       setSubmitError("Không thể tạo đơn lúc này. Vui lòng thử lại.");
       setSubmitting(false);
+      submittingRef.current = false;
       setShowConfirmDialog(false);
       return;
     }
@@ -395,12 +368,14 @@ export function OrderPage() {
       const backendOrder = await createOrder(payload);
       saveOrderLink(order.id, backendOrder.id);
       setSubmitting(false);
+      submittingRef.current = false;
       setShowConfirmDialog(false);
       toast.success("Đặt đơn thành công!");
       setTimeout(() => navigateToOrderStatus(order.id), 600);
     } catch (err: unknown) {
       if (isOfflineError(err)) {
         setSubmitting(false);
+        submittingRef.current = false;
         setShowConfirmDialog(false);
         toast.info("Đơn đã được lưu cục bộ. Sẽ tự động đồng bộ khi có kết nối mạng.");
         setTimeout(() => navigateToOrderStatus(order.id), 400);
@@ -411,8 +386,9 @@ export function OrderPage() {
   }
 
   async function retryBackendSync() {
-    if (!pendingLocalOrderId) return;
+    if (!pendingLocalOrderId || submittingRef.current) return;
 
+    submittingRef.current = true;
     setSubmitting(true);
     setSubmitError(null);
 
@@ -421,10 +397,12 @@ export function OrderPage() {
       const backendOrder = await createOrder(payload);
       saveOrderLink(pendingLocalOrderId, backendOrder.id);
       setSubmitting(false);
+      submittingRef.current = false;
       navigateToOrderStatus(pendingLocalOrderId);
     } catch (err: unknown) {
       if (isOfflineError(err)) {
         setSubmitting(false);
+        submittingRef.current = false;
         navigateToOrderStatus(pendingLocalOrderId);
         return;
       }
@@ -433,105 +411,94 @@ export function OrderPage() {
   }
 
   return (
-    <div className="order-page bg-[var(--order-bg)] min-h-screen">
-      <div className="mx-auto max-w-[1180px] px-4 py-[22px] sm:px-9 sm:py-[22px] flex flex-col gap-[18px]">
-        <PageBackLink fallback="/goals" label="Quay lại mục tiêu" ariaLabel="Quay lại danh sách mục tiêu" />
-        <OrderHero />
+    <div className="mx-auto w-full max-w-[1192px] px-5 pb-40 pt-5 lg:px-12 lg:pb-16 lg:pt-8">
+      <header className="space-y-1.5">
+        <h1 className="font-serif text-[29px] font-bold leading-[1.12] tracking-[-0.02em] text-app-ink lg:text-[38px]">
+          Đặt kit vision board
+        </h1>
+        <p className="text-[15px] text-app-ink-muted">Khung gỗ, ảnh và sticker được đóng gói gửi tận nhà.</p>
+      </header>
 
-        <OrderProgressBar
-          currentStep={currentStep}
-          completedSteps={completedSteps.filter((s) => s !== currentStep)}
-          progressPercent={progressPercent}
-          onStepClick={scrollToStep}
-        />
+      {isFromFallback ? (
+        <div className="mt-4 rounded-control border border-app-status-warning/35 bg-app-status-warning/12 px-4 py-2.5 text-[13px] text-app-ink">
+          Đang dùng giá đã lưu — vui lòng kiểm tra lại trước khi đặt.
+        </div>
+      ) : null}
 
-        {isFromFallback && (
-          <div className="rounded-[11px] border border-[var(--order-accent)]/40 bg-[var(--order-accent-soft)] px-3 py-2 text-xs text-[var(--order-eyebrow)]">
-            Đang dùng giá đã lưu — vui lòng kiểm tra lại trước khi đặt.
-          </div>
-        )}
-
-        <section className="grid gap-[18px] lg:grid-cols-[1fr_312px] items-start">
-          <div className="flex flex-col gap-[18px] pb-28 lg:pb-0">
-            <StepCard
-              step={1}
-              id="step-1"
-              title="Chọn kích thước khung"
-              status={statusFor(1)}
-              hint={selectedFrame ? selectedFrame.label : undefined}
-              errorText={shouldShowError("frame") && !validation.ok ? validation.errors.frame : undefined}
-            >
-              {isLoading ? (
-                <Skeleton />
-              ) : (
-                <FrameSizePicker
-                  frames={frames}
-                  selected={draft.frameItemId}
-                  onChange={(id) => {
-                    setDraft((d) => ({ ...d, frameItemId: id }));
-                    markTouched("frame");
-                  }}
-                />
-              )}
-            </StepCard>
-
-            <StepCard
-              step={2}
-              id="step-2"
-              title="Chọn set ảnh chủ đề"
-              status={statusFor(2)}
-              hint={draft.themeItemIds.length > 0 ? `đã chọn ${draft.themeItemIds.length} set` : undefined}
-              errorText={shouldShowError("themes") && !validation.ok ? validation.errors.themes : undefined}
-            >
-              {isLoading ? (
-                <Skeleton />
-              ) : (
-                <ThemePicker
-                  themes={themes}
-                  selected={draft.themeItemIds}
-                  onChange={(ids) => {
-                    setDraft((d) => ({ ...d, themeItemIds: ids }));
-                    markTouched("themes");
-                  }}
-                />
-              )}
-            </StepCard>
-
-            <StepCard
-              step={3}
-              id="step-3"
-              title="Sticker"
-              subtitle="(tuỳ chọn)"
-              status={statusFor(3)}
-              hint={draft.stickerSelection ? "đã thêm" : undefined}
-            >
-              <StickerAddon
-                sticker={sticker}
-                value={draft.stickerSelection}
-                onChange={(v) => setDraft((d) => ({ ...d, stickerSelection: v }))}
-              />
-            </StepCard>
-
-            <StepCard step={4} id="step-4" title="Thông tin giao hàng" status={statusFor(4)}>
-              <ShippingForm
-                value={shipping}
-                onChange={(next) => {
-                  setShipping(next);
-                  if (next.fullName !== shipping.fullName) markTouched("fullName");
-                  if (next.email !== shipping.email) markTouched("email");
-                  if (next.phone !== shipping.phone) markTouched("phone");
-                  if (next.shippingAddress !== shipping.shippingAddress) markTouched("shippingAddress");
+      <section className="mt-6 grid items-start gap-7 lg:mt-8 lg:grid-cols-[minmax(0,1fr)_360px] lg:gap-8">
+        {/* Left column: 4 clean numbered sections matching mockup 42 */}
+        <div className="min-w-0 space-y-8">
+          <section id="step-1" className="space-y-3">
+            <h2 className="font-serif text-[20px] font-bold text-app-ink">1. Chọn khung</h2>
+            {isLoading ? (
+              <CatalogSkeleton />
+            ) : (
+              <FrameSizePicker
+                frames={frames}
+                selected={draft.frameItemId}
+                onChange={(id) => {
+                  setDraft((d) => ({ ...d, frameItemId: id }));
+                  markTouched("frame");
                 }}
-                errors={visibleShippingErrors}
               />
-            </StepCard>
+            )}
+            {shouldShowError("frame") && !validation.ok && validation.errors.frame ? (
+              <p role="alert" className="text-[13px] font-medium text-app-status-error">
+                {validation.errors.frame}
+              </p>
+            ) : null}
+          </section>
 
-            <StepCard step={5} id="step-5" title="Ghi chú" status={statusFor(5)}>
+          <section id="step-2" className="space-y-3">
+            <h2 className="font-serif text-[20px] font-bold text-app-ink">2. Chọn set ảnh</h2>
+            {isLoading ? (
+              <CatalogSkeleton />
+            ) : (
+              <ThemePicker
+                themes={themes}
+                selected={draft.themeItemIds}
+                onChange={(ids) => {
+                  setDraft((d) => ({ ...d, themeItemIds: ids }));
+                  markTouched("themes");
+                }}
+              />
+            )}
+            {shouldShowError("themes") && !validation.ok && validation.errors.themes ? (
+              <p role="alert" className="text-[13px] font-medium text-app-status-error">
+                {validation.errors.themes}
+              </p>
+            ) : null}
+          </section>
+
+          <section id="step-3" className="space-y-3">
+            <h2 className="font-serif text-[20px] font-bold text-app-ink">3. Sticker</h2>
+            <StickerAddon
+              sticker={sticker}
+              value={draft.stickerSelection}
+              onChange={(v) => setDraft((d) => ({ ...d, stickerSelection: v }))}
+            />
+          </section>
+
+          <section id="step-4" className="space-y-4">
+            <h2 className="font-serif text-[20px] font-bold text-app-ink">4. Giao tới đâu?</h2>
+            <ShippingForm
+              value={shipping}
+              onChange={(next) => {
+                setShipping(next);
+                if (next.fullName !== shipping.fullName) markTouched("fullName");
+                if (next.email !== shipping.email) markTouched("email");
+                if (next.phone !== shipping.phone) markTouched("phone");
+                if (next.shippingAddress !== shipping.shippingAddress) markTouched("shippingAddress");
+              }}
+              errors={visibleShippingErrors}
+            />
+            <div id="step-5" className="pt-1">
               <NotesField value={notes} onChange={setNotes} />
-            </StepCard>
-          </div>
+            </div>
+          </section>
 
-          <div className="hidden lg:block lg:sticky lg:top-[100px] lg:self-start">
+          {/* Mobile inline summary + coupon above sticky CTA matching mobile/42-dat-kit.png */}
+          <div className="space-y-4 lg:hidden">
             <OrderSummary
               lines={lines}
               subtotalVnd={subtotal}
@@ -545,244 +512,187 @@ export function OrderPage() {
               selectedFrame={selectedFrame}
               selectedThemes={selectedThemes}
               selectedSticker={selectedSticker}
+              hideSubmitButton
             />
-            <div className="mt-3">
-              <BillingDiscountSection
-                originalAmount={total}
-                purpose="physical_order"
-                saleEvent={discountSectionSaleEvent}
-                onCouponChange={handleCouponChange}
-              />
-            </div>
-            {submitError && (
-              <div className="mt-3 space-y-2">
-                <p className="text-sm text-destructive">{submitError}</p>
-                <div className="flex gap-2">
-                  <Button variant="outline" size="sm" onClick={retryBackendSync}>
-                    Thử lại
-                  </Button>
-                </div>
-              </div>
-            )}
+            <BillingDiscountSection
+              originalAmount={total}
+              purpose="physical_order"
+              saleEvent={discountSectionSaleEvent}
+              onCouponChange={handleCouponChange}
+            />
           </div>
-        </section>
+        </div>
 
-        {/* Mobile bottom bar */}
-        <div className="fixed inset-x-0 bottom-0 z-30 border-t border-[var(--order-border)] bg-[var(--order-bg)]/95 px-4 py-3 shadow-[0_-4px_12px_rgba(0,0,0,0.04)] backdrop-blur lg:hidden">
-          <div className="mx-auto flex max-w-[1180px] items-center gap-3">
-            <div className="min-w-0 flex-1">
-              <div className="text-xs uppercase tracking-wide text-[var(--order-text-muted)]">Tổng đơn</div>
-              <div className="truncate text-base font-bold tabular-nums text-[var(--order-accent)]">
-                {formatVnd(orderTotal)}
-              </div>
-              {!validation.ok && missingFields.length > 0 && (
-                <div className="truncate text-xs text-[var(--order-text-muted)]">
-                  Còn thiếu: {missingFields.slice(0, 2).join(", ")}
-                  {missingFields.length > 2 ? `, +${missingFields.length - 2}` : ""}
-                </div>
-              )}
-            </div>
-            <Button
-              type="button"
-              className="shrink-0 bg-[var(--order-accent)] text-white hover:bg-[var(--order-accent)]/90"
-              disabled={submitting}
-              onClick={handlePlaceOrder}
+        {/* Desktop sticky summary column */}
+        <div className="hidden space-y-4 lg:sticky lg:top-6 lg:block">
+          <OrderSummary
+            lines={lines}
+            subtotalVnd={subtotal}
+            shippingVnd={shippingCost}
+            totalVnd={orderTotal}
+            discount={orderDiscount}
+            isSubmittable={validation.ok}
+            isSubmitting={submitting}
+            missingFields={missingFields}
+            onSubmit={handlePlaceOrder}
+            selectedFrame={selectedFrame}
+            selectedThemes={selectedThemes}
+            selectedSticker={selectedSticker}
+          />
+          <BillingDiscountSection
+            originalAmount={total}
+            purpose="physical_order"
+            saleEvent={discountSectionSaleEvent}
+            onCouponChange={handleCouponChange}
+          />
+          {submitError ? (
+            <div
+              role="alert"
+              className="space-y-2.5 rounded-card border border-app-status-error/30 bg-app-status-error/10 p-4"
             >
-              {submitting ? "Đang gửi..." : validation.ok ? "Đặt đơn" : "Kiểm tra lại"}
-            </Button>
+              <p className="text-[14px] text-app-status-error">{submitError}</p>
+              {pendingLocalOrderId ? (
+                <Button type="button" variant="outline" size="sm" onClick={retryBackendSync} disabled={submitting}>
+                  Thử lại
+                </Button>
+              ) : null}
+            </div>
+          ) : null}
+        </div>
+      </section>
+
+      {/* Mobile sticky bar above the 64px bottom tab bar */}
+      <div className="fixed inset-x-0 bottom-[64px] z-30 border-t border-app-line bg-app-surface/95 px-5 py-3 backdrop-blur lg:hidden">
+        <div className="mx-auto flex max-w-[1192px] items-center justify-between gap-3">
+          <div className="min-w-0 flex-1">
+            <div className="truncate font-serif text-[20px] font-bold leading-tight tabular-nums text-app-ink">
+              {formatVnd(orderTotal)}
+            </div>
+            <div className="truncate text-[12px] text-app-ink-muted">
+              {!validation.ok && missingFields.length > 0
+                ? `Còn thiếu: ${missingFields.slice(0, 2).join(", ")}${missingFields.length > 2 ? `, +${missingFields.length - 2}` : ""}`
+                : "Chưa gồm phí giao"}
+            </div>
           </div>
-          {submitError && (
-            <div className="mx-auto mt-2 max-w-[1180px] space-y-2">
-              <p className="text-xs text-destructive">{submitError}</p>
-              <Button variant="outline" size="sm" onClick={retryBackendSync}>
+          <Button
+            type="button"
+            size="lg"
+            className="min-h-11 shrink-0 bg-app-accent px-5 text-[15px] font-semibold text-[var(--app-ink-on-accent)] hover:bg-app-accent-hover"
+            disabled={submitting}
+            onClick={handlePlaceOrder}
+          >
+            {submitting ? "Đang gửi..." : validation.ok ? "Đặt đơn" : "Kiểm tra lại"}
+          </Button>
+        </div>
+        {submitError ? (
+          <div className="mx-auto mt-2 flex items-center justify-between gap-2 border-t border-app-line pt-2">
+            <p className="text-[12px] text-app-status-error">{submitError}</p>
+            {pendingLocalOrderId ? (
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={retryBackendSync}
+                disabled={submitting}
+                className="shrink-0"
+              >
                 Thử lại
               </Button>
-            </div>
-          )}
-        </div>
+            ) : null}
+          </div>
+        ) : null}
       </div>
 
+      {/* Confirm Order Dialog (dark-mode safe tokens, scrollable on small viewports) */}
       <AlertDialog open={showConfirmDialog} onOpenChange={setShowConfirmDialog}>
-        <AlertDialogContent className="max-w-[420px] rounded-[18px] border border-[rgba(23,21,15,0.08)] bg-white p-0 shadow-[0_40px_80px_-30px_rgba(23,21,15,0.5)]">
-          <div className="w-full" style={{ padding: "24px 26px" }}>
-            <AlertDialogTitle style={{
-              fontFamily: "'Be Vietnam Pro', system-ui, sans-serif",
-              fontSize: 18,
-              fontWeight: 800,
-              margin: "0 0 8px",
-              letterSpacing: "-0.01em",
-              color: "#17150F",
-            }}>
-              Xác nhận đặt đơn
-            </AlertDialogTitle>
-            <AlertDialogDescription style={{
-              fontSize: "12.5px",
-              lineHeight: 1.55,
-              color: "#7A6E5E",
-              margin: "0 0 18px",
-            }}>
-              Vui lòng kiểm tra kỹ thông tin — đơn hàng sẽ được gửi đi và không thể thay đổi sau khi xác nhận.
-            </AlertDialogDescription>
-
-            {/* Sản phẩm */}
-            <div style={{
-              border: "1px solid rgba(23,21,15,0.1)",
-              borderRadius: 12,
-              padding: "14px 16px",
-              marginBottom: 13,
-            }}>
-              <div style={{
-                fontSize: 10,
-                fontWeight: 800,
-                letterSpacing: "0.1em",
-                textTransform: "uppercase",
-                color: "#A8A296",
-                marginBottom: 11,
-              }}>Sản phẩm</div>
-              <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
-                {selectedFrame ? (
-                  <div style={{ display: "flex", alignItems: "baseline", justifyContent: "space-between", gap: 12 }}>
-                    <span style={{ fontSize: "12.5px", color: "#5C574B" }}>Khung</span>
-                    <span style={{ fontSize: "12.5px", fontWeight: 600, color: "#17150F", textAlign: "right" }}>{selectedFrame.label}</span>
-                  </div>
-                ) : (
-                  <div style={{ display: "flex", alignItems: "baseline", justifyContent: "space-between", gap: 12 }}>
-                    <span style={{ fontSize: "12.5px", color: "#5C574B" }}>Khung</span>
-                    <span style={{ fontSize: "12.5px", fontWeight: 600, color: "#17150F", textAlign: "right" }}>—</span>
-                  </div>
-                )}
-                <div style={{ display: "flex", alignItems: "baseline", justifyContent: "space-between", gap: 12 }}>
-                  <span style={{ fontSize: "12.5px", color: "#5C574B" }}>Set ảnh</span>
-                  <span style={{ fontSize: "12.5px", fontWeight: 600, color: "#17150F", textAlign: "right", maxWidth: 160, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
-                    {selectedThemes.length > 0 ? selectedThemes.map((t) => t.label).join(", ") : "—"}
-                  </span>
-                </div>
-                <div style={{ display: "flex", alignItems: "baseline", justifyContent: "space-between", gap: 12 }}>
-                  <span style={{ fontSize: "12.5px", color: "#5C574B" }}>Sticker</span>
-                  <span style={{ fontSize: "12.5px", fontWeight: 600, color: "#17150F", textAlign: "right" }}>
-                    {selectedSticker ? `${selectedSticker.label} ×${draft.stickerSelection?.qty ?? 1}` : "Không"}
-                  </span>
-                </div>
-              </div>
+        <AlertDialogContent className="max-h-[calc(100dvh-2rem)] max-w-[440px] overflow-y-auto rounded-card border border-app-line bg-app-surface p-6 shadow-app-lg">
+          <div className="space-y-4">
+            <div className="space-y-1.5">
+              <AlertDialogTitle className="font-serif text-[22px] font-bold text-app-ink">
+                Xác nhận đặt đơn
+              </AlertDialogTitle>
+              <AlertDialogDescription className="text-[14px] leading-relaxed text-app-ink-muted">
+                Vui lòng kiểm tra kỹ thông tin — đơn hàng sẽ được gửi đi và không thể thay đổi sau khi xác nhận.
+              </AlertDialogDescription>
             </div>
 
-            {/* Thanh toán */}
-            <div style={{
-              border: "1px solid rgba(23,21,15,0.1)",
-              borderRadius: 12,
-              padding: "14px 16px",
-              marginBottom: 13,
-            }}>
-              <div style={{
-                fontSize: 10,
-                fontWeight: 800,
-                letterSpacing: "0.1em",
-                textTransform: "uppercase",
-                color: "#A8A296",
-                marginBottom: 11,
-              }}>Thanh toán</div>
-              <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
-                <div style={{ display: "flex", alignItems: "baseline", justifyContent: "space-between" }}>
-                  <span style={{ fontSize: "12.5px", color: "#5C574B" }}>Tạm tính</span>
-                  <span style={{ fontFamily: "'JetBrains Mono', monospace", fontSize: "12.5px", fontWeight: 600, color: "#17150F" }}>{formatVnd(subtotal)}</span>
-                </div>
-                <div style={{ display: "flex", alignItems: "baseline", justifyContent: "space-between" }}>
-                  <span style={{ fontSize: "12.5px", color: "#5C574B" }}>Vận chuyển</span>
-                  <span style={{ fontFamily: "'JetBrains Mono', monospace", fontSize: "12.5px", fontWeight: 600, color: "#17150F" }}>{formatVnd(shippingCost)}</span>
-                </div>
-                {orderDiscount && orderDiscount.discountAmount > 0 && (
-                  <div style={{
-                    display: "flex",
-                    alignItems: "baseline",
-                    justifyContent: "space-between",
-                    background: "#EDF7E0",
-                    borderRadius: 8,
-                    padding: "6px 8px",
-                    margin: "0 -8px",
-                  }}>
-                    <span style={{ display: "flex", alignItems: "center", gap: 6, fontSize: "12.5px", fontWeight: 500, color: "#0C5E3A" }}>
-                      <span style={{ display: "inline-flex", width: 16, height: 16, alignItems: "center", justifyContent: "center", borderRadius: "50%", background: "rgba(12,94,58,0.2)", fontSize: 10 }}>%</span>
-                      {orderDiscount.discountCode ? `Mã ${orderDiscount.discountCode}` : orderDiscount.discountName ?? "Giảm giá"}
-                    </span>
-                    <span style={{ fontSize: "12.5px", fontWeight: 600, color: "#0C5E3A" }}>-{formatVnd(orderDiscount.discountAmount)}</span>
-                  </div>
-                )}
-                <div style={{
-                  display: "flex",
-                  alignItems: "baseline",
-                  justifyContent: "space-between",
-                  borderTop: "1px solid rgba(23,21,15,0.08)",
-                  paddingTop: 10,
-                  marginTop: 2,
-                }}>
-                  <span style={{ fontSize: 14, fontWeight: 700, color: "#17150F" }}>Tổng thanh toán</span>
-                  <span style={{ fontFamily: "'JetBrains Mono', monospace", fontSize: 16, fontWeight: 700, color: "#17150F" }}>{formatVnd(orderTotal)}</span>
-                </div>
+            <div className="space-y-2.5 rounded-card border border-app-line bg-app-bg-subtle p-4 text-[14px]">
+              <p className="text-[12px] font-semibold uppercase tracking-[0.06em] text-app-ink-muted">Sản phẩm</p>
+              <div className="flex items-baseline justify-between gap-3">
+                <span className="text-app-ink-muted">Khung</span>
+                <span className="text-right font-semibold text-app-ink">{selectedFrame?.label ?? "—"}</span>
               </div>
-            </div>
-
-            {/* Địa chỉ giao hàng */}
-            {shipping.shippingAddress && (
-              <div style={{
-                display: "flex",
-                alignItems: "center",
-                gap: 9,
-                background: "#FAF8F3",
-                border: "1px solid rgba(23,21,15,0.08)",
-                borderRadius: 11,
-                padding: "11px 14px",
-                marginBottom: 20,
-              }}>
-                <MapPin style={{ width: 15, height: 15, flexShrink: 0, color: "#B0673C" }} />
-                <span style={{ fontSize: "12.5px", color: "#5C574B" }}>
-                  Giao đến: <span style={{ fontWeight: 600, color: "#17150F" }}>{shipping.shippingAddress}</span>
+              <div className="flex items-baseline justify-between gap-3">
+                <span className="text-app-ink-muted">Set ảnh</span>
+                <span className="max-w-[200px] truncate text-right font-semibold text-app-ink">
+                  {selectedThemes.length > 0 ? selectedThemes.map((t) => t.label).join(", ") : "—"}
                 </span>
               </div>
-            )}
+              <div className="flex items-baseline justify-between gap-3">
+                <span className="text-app-ink-muted">Sticker</span>
+                <span className="text-right font-semibold text-app-ink">
+                  {selectedSticker ? `${selectedSticker.label} ×${draft.stickerSelection?.qty ?? 1}` : "Không"}
+                </span>
+              </div>
+            </div>
 
-            {/* Nút */}
-            <div style={{ display: "flex", alignItems: "center", justifyContent: "flex-end", gap: 11 }}>
-              <button
+            <div className="space-y-2.5 rounded-card border border-app-line bg-app-bg-subtle p-4 text-[14px]">
+              <p className="text-[12px] font-semibold uppercase tracking-[0.06em] text-app-ink-muted">Thanh toán</p>
+              <div className="flex items-baseline justify-between gap-3">
+                <span className="text-app-ink-muted">Tạm tính</span>
+                <span className="font-semibold tabular-nums text-app-ink">{formatVnd(subtotal)}</span>
+              </div>
+              <div className="flex items-baseline justify-between gap-3">
+                <span className="text-app-ink-muted">Phí giao hàng</span>
+                <span className="font-semibold tabular-nums text-app-ink">
+                  {shippingCost === 0 ? "Báo sau" : formatVnd(shippingCost)}
+                </span>
+              </div>
+              {orderDiscount && orderDiscount.discountAmount > 0 ? (
+                <div className="flex items-baseline justify-between gap-3 rounded-control bg-app-accent-soft px-2.5 py-1.5 font-medium text-app-accent">
+                  <span>
+                    {orderDiscount.discountCode
+                      ? `Mã ${orderDiscount.discountCode}`
+                      : (orderDiscount.discountName ?? "Giảm giá")}
+                  </span>
+                  <span className="tabular-nums">-{formatVnd(orderDiscount.discountAmount)}</span>
+                </div>
+              ) : null}
+              <div className="flex items-baseline justify-between gap-3 border-t border-app-line pt-2.5">
+                <span className="font-bold text-app-ink">Tổng thanh toán</span>
+                <span className="font-serif text-[18px] font-bold tabular-nums text-app-ink">
+                  {formatVnd(orderTotal)}
+                </span>
+              </div>
+            </div>
+
+            {shipping.shippingAddress ? (
+              <div className="flex items-start gap-2.5 rounded-control border border-app-line bg-app-bg-subtle px-3.5 py-3 text-[13px] text-app-ink-muted">
+                <MapPin className="mt-0.5 size-4 shrink-0 text-app-accent" aria-hidden="true" />
+                <span>
+                  Giao đến: <strong className="font-semibold text-app-ink">{shipping.shippingAddress}</strong>
+                </span>
+              </div>
+            ) : null}
+
+            <div className="flex flex-col-reverse gap-2.5 pt-1 sm:flex-row sm:justify-end">
+              <Button
                 type="button"
+                variant="outline"
                 onClick={() => setShowConfirmDialog(false)}
-                style={{
-                  background: "#fff",
-                  border: "1px solid rgba(23,21,15,0.14)",
-                  color: "#5C574B",
-                  fontSize: "13.5px",
-                  fontWeight: 600,
-                  padding: "11px 20px",
-                  borderRadius: 11,
-                  cursor: "pointer",
-                  fontFamily: "inherit",
-                }}
+                className="min-h-11 px-5"
               >
                 Xem lại
-              </button>
-              <button
+              </Button>
+              <Button
                 type="button"
                 onClick={handleConfirmSubmit}
                 disabled={submitting}
-                style={{
-                  display: "inline-flex",
-                  alignItems: "center",
-                  gap: 8,
-                  background: "#0C5E3A",
-                  color: "#fff",
-                  fontSize: "13.5px",
-                  fontWeight: 700,
-                  padding: "11px 20px",
-                  border: "none",
-                  borderRadius: 11,
-                  cursor: submitting ? "not-allowed" : "pointer",
-                  fontFamily: "inherit",
-                  boxShadow: "0 12px 26px -14px rgba(12,94,58,0.8)",
-                  opacity: submitting ? 0.7 : 1,
-                }}
+                className="min-h-11 bg-app-accent px-5 text-[var(--app-ink-on-accent)] hover:bg-app-accent-hover disabled:opacity-60"
               >
-                <CalendarCheck style={{ width: 15, height: 15, flexShrink: 0 }} strokeWidth={2.2} aria-hidden="true" />
+                <CalendarCheck className="size-4" aria-hidden="true" />
                 Xác nhận đặt đơn
-              </button>
+              </Button>
             </div>
           </div>
         </AlertDialogContent>
@@ -791,12 +701,12 @@ export function OrderPage() {
   );
 }
 
-function Skeleton() {
+function CatalogSkeleton() {
   return (
-    <div className="grid grid-cols-3 gap-[14px]">
-      <div className="h-20 animate-pulse rounded-[var(--r-card)] bg-[var(--order-border)]" />
-      <div className="h-20 animate-pulse rounded-[var(--r-card)] bg-[var(--order-border)]" />
-      <div className="h-20 animate-pulse rounded-[var(--r-card)] bg-[var(--order-border)]" />
+    <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+      <div className="h-20 animate-pulse rounded-card bg-app-line/50" />
+      <div className="h-20 animate-pulse rounded-card bg-app-line/50" />
+      <div className="h-20 animate-pulse rounded-card bg-app-line/50" />
     </div>
   );
 }

@@ -1265,10 +1265,10 @@ describe("production billing surfaces", () => {
       render(<RouterProvider router={router} />);
 
       expect(
-        await screen.findByRole("heading", { name: "Bạn đang mua gì?" }),
+        await screen.findByRole("heading", { name: "Xác nhận trước khi thanh toán" }),
       ).toBeInTheDocument();
 
-      const receiptEmailInput = screen.getByLabelText(/Email sẽ nhận biên nhận/i);
+      const receiptEmailInput = screen.getByLabelText(/Gửi biên nhận tới/i);
       expect(receiptEmailInput).toHaveAttribute("name", "receiptEmail");
       expect(receiptEmailInput).toHaveAttribute("autocomplete", "email");
       expect(receiptEmailInput).toHaveAttribute("inputmode", "email");
@@ -1313,15 +1313,15 @@ describe("production billing surfaces", () => {
       render(<RouterProvider router={router} />);
 
       expect(
-        await screen.findByRole("heading", { name: "Bạn đang mua gì?" }),
+        await screen.findByRole("heading", { name: "Xác nhận trước khi thanh toán" }),
       ).toBeInTheDocument();
       await userEvent.type(
-        screen.getByLabelText(/Email sẽ nhận biên nhận/i),
+        screen.getByLabelText(/Gửi biên nhận tới/i),
         "buyer@example.test",
       );
       await userEvent.click(screen.getByRole("checkbox"));
       await userEvent.click(
-        screen.getByRole("button", { name: /Xác nhận và tạo thanh toán/i }),
+        screen.getAllByRole("button", { name: /Tới trang thanh toán/i })[0],
       );
 
       await waitFor(() => {
@@ -1375,7 +1375,7 @@ describe("production billing surfaces", () => {
       render(<RouterProvider router={router} />);
 
       expect(
-        await screen.findByRole("heading", { name: "Bạn đang mua gì?" }),
+        await screen.findByRole("heading", { name: "Xác nhận trước khi thanh toán" }),
       ).toBeInTheDocument();
       expect(
         screen.queryByText("Vui lòng xác thực email trước khi thanh toán."),
@@ -1383,7 +1383,7 @@ describe("production billing surfaces", () => {
 
       await userEvent.click(screen.getByRole("checkbox"));
       await userEvent.click(
-        screen.getByRole("button", { name: /Xác nhận và tạo thanh toán/i }),
+        screen.getAllByRole("button", { name: /Tới trang thanh toán/i })[0],
       );
 
       await waitFor(() => {
@@ -1445,15 +1445,15 @@ describe("production billing surfaces", () => {
       render(<RouterProvider router={router} />);
 
       expect(
-        await screen.findByRole("heading", { name: "Bạn đang mua gì?" }),
+        await screen.findByRole("heading", { name: "Xác nhận trước khi thanh toán" }),
       ).toBeInTheDocument();
       await userEvent.type(
-        screen.getByLabelText(/Email sẽ nhận biên nhận/i),
+        screen.getByLabelText(/Gửi biên nhận tới/i),
         "buyer@example.test",
       );
       await userEvent.click(screen.getByRole("checkbox"));
       await userEvent.click(
-        screen.getByRole("button", { name: /Xác nhận và tạo thanh toán/i }),
+        screen.getAllByRole("button", { name: /Tới trang thanh toán/i })[0],
       );
 
       const alert = await screen.findByRole("alert");
@@ -1507,14 +1507,14 @@ describe("production billing surfaces", () => {
       );
       expect(alert).not.toHaveTextContent(/PrismaClientKnownRequestError|backend/i);
       await userEvent.type(
-        screen.getByLabelText(/Email sẽ nhận biên nhận/i),
+        screen.getByLabelText(/Gửi biên nhận tới/i),
         "buyer@example.test",
       );
       await userEvent.click(screen.getByRole("checkbox"));
       expect(
-        screen.getByRole("button", {
-          name: /Xác nhận và tạo thanh toán|Không thể tải thông tin thanh toán/i,
-        }),
+        screen.getAllByRole("button", {
+          name: /Tới trang thanh toán|Không thể tải thông tin thanh toán/i,
+        })[0],
       ).toBeDisabled();
       expect(apiClient.post).not.toHaveBeenCalled();
     },

@@ -15,8 +15,8 @@ export interface ShippingFormProps {
 }
 
 const fieldClass =
-  "w-full h-11 border border-[var(--order-border)] rounded-[11px] px-[14px] text-[13.5px] text-[var(--order-text)] bg-white outline-none font-[inherit] transition-all focus:border-[var(--order-accent)] focus:shadow-[0_0_0_3px_var(--order-accent-soft)]";
-const labelClass = "block text-xs font-semibold text-[var(--order-text-soft)] mb-[7px]";
+  "h-12 w-full rounded-control border border-app-line bg-app-surface px-4 text-[15px] text-app-ink outline-none transition placeholder:text-app-ink-muted focus:border-app-accent focus:ring-2 focus:ring-app-accent/25";
+const labelClass = "mb-1.5 block text-[14px] font-semibold text-app-ink";
 
 export function ShippingForm({ value, onChange, errors, goalOptions = [] }: ShippingFormProps) {
   function set<K extends keyof ShippingFormValue>(key: K, v: ShippingFormValue[K]) {
@@ -24,59 +24,87 @@ export function ShippingForm({ value, onChange, errors, goalOptions = [] }: Ship
   }
 
   return (
-    <div className="flex flex-col gap-4">
-      <div>
-        <label className={labelClass} htmlFor="order-fullname">Họ và tên</label>
-        <input
-          id="order-fullname"
-          type="text"
-          className={fieldClass}
-          value={value.fullName}
-          onChange={(e) => set("fullName", e.target.value)}
-        />
-        {errors?.fullName && <p className="mt-1 text-xs text-destructive">{errors.fullName}</p>}
-      </div>
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-[14px]">
+    <div className="space-y-4">
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
         <div>
-          <label className={labelClass} htmlFor="order-email">Email</label>
+          <label className={labelClass} htmlFor="order-fullname">
+            Họ và tên
+          </label>
           <input
-            id="order-email"
-            type="email"
+            id="order-fullname"
+            type="text"
+            autoComplete="name"
+            placeholder="Nguyễn Minh Anh"
+            aria-invalid={Boolean(errors?.fullName)}
             className={fieldClass}
-            value={value.email}
-            onChange={(e) => set("email", e.target.value)}
+            value={value.fullName}
+            onChange={(e) => set("fullName", e.target.value)}
           />
-          {errors?.email && <p className="mt-1 text-xs text-destructive">{errors.email}</p>}
+          {errors?.fullName ? <p className="mt-1.5 text-[13px] text-app-status-error">{errors.fullName}</p> : null}
         </div>
+
         <div>
-          <label className={labelClass} htmlFor="order-phone">Số điện thoại</label>
+          <label className={labelClass} htmlFor="order-phone">
+            Số điện thoại
+          </label>
           <input
             id="order-phone"
             type="tel"
+            autoComplete="tel"
+            placeholder="09xx xxx xxx"
+            aria-invalid={Boolean(errors?.phone)}
             className={fieldClass}
             value={value.phone}
             onChange={(e) => set("phone", e.target.value)}
           />
-          {errors?.phone && <p className="mt-1 text-xs text-destructive">{errors.phone}</p>}
+          {errors?.phone ? <p className="mt-1.5 text-[13px] text-app-status-error">{errors.phone}</p> : null}
         </div>
       </div>
+
       <div>
-        <label className={labelClass} htmlFor="order-address">Địa chỉ giao hàng</label>
+        <label className={labelClass} htmlFor="order-email">
+          Email
+        </label>
+        <input
+          id="order-email"
+          type="email"
+          autoComplete="email"
+          placeholder="ban@example.com"
+          aria-invalid={Boolean(errors?.email)}
+          className={fieldClass}
+          value={value.email}
+          onChange={(e) => set("email", e.target.value)}
+        />
+        {errors?.email ? <p className="mt-1.5 text-[13px] text-app-status-error">{errors.email}</p> : null}
+      </div>
+
+      <div>
+        <label className={labelClass} htmlFor="order-address">
+          Địa chỉ giao hàng
+        </label>
         <input
           id="order-address"
           type="text"
+          autoComplete="street-address"
+          placeholder="Số nhà, đường, phường, tỉnh"
+          aria-invalid={Boolean(errors?.shippingAddress)}
           className={fieldClass}
           value={value.shippingAddress}
           onChange={(e) => set("shippingAddress", e.target.value)}
         />
-        {errors?.shippingAddress && <p className="mt-1 text-xs text-destructive">{errors.shippingAddress}</p>}
+        {errors?.shippingAddress ? (
+          <p className="mt-1.5 text-[13px] text-app-status-error">{errors.shippingAddress}</p>
+        ) : null}
       </div>
-      {goalOptions.length > 0 && (
+
+      {goalOptions.length > 0 ? (
         <div>
-          <label className={labelClass} htmlFor="order-goal">Gắn với mục tiêu (tuỳ chọn)</label>
+          <label className={labelClass} htmlFor="order-goal">
+            Gắn với mục tiêu <span className="font-normal text-app-ink-muted">(không bắt buộc)</span>
+          </label>
           <select
             id="order-goal"
-            className="w-full h-11 rounded-[11px] border border-[var(--order-border)] bg-white px-[14px] text-[13.5px] text-[var(--order-text)] outline-none font-[inherit]"
+            className={fieldClass}
             value={value.goalId ?? ""}
             onChange={(e) => {
               const id = e.target.value || null;
@@ -92,7 +120,7 @@ export function ShippingForm({ value, onChange, errors, goalOptions = [] }: Ship
             ))}
           </select>
         </div>
-      )}
+      ) : null}
     </div>
   );
 }

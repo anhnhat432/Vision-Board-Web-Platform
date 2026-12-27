@@ -23,28 +23,31 @@ export function StickerAddon({ sticker, value, onChange }: StickerAddonProps) {
   }
 
   return (
-    <div className="flex items-center gap-[15px] bg-[var(--order-surface)] border border-[var(--order-border)] rounded-[13px] p-[14px_16px]">
+    <div className="flex flex-wrap items-center gap-4 rounded-card border border-app-line bg-app-surface p-4">
       {sticker.thumbnail ? (
         <CatalogThumbnail
           item={sticker}
-          className="w-[52px] h-[52px] rounded-[10px] shrink-0"
+          className="h-16 w-16 shrink-0 rounded-[12px]"
           compact
           loading="eager"
         />
       ) : (
         <div
-          className="w-[52px] h-[52px] rounded-[10px] flex items-center justify-center shrink-0 text-[22px]"
-          style={{ background: "linear-gradient(135deg, #F6D8E4, #FCEFC7)", border: "1px solid rgba(23,21,15,0.08)" }}
+          className="flex h-16 w-16 shrink-0 items-center justify-center rounded-[12px] border border-app-line bg-app-bg-subtle text-[24px]"
+          aria-hidden="true"
         >
           🌸
         </div>
       )}
-      <div className="flex-1 min-w-0">
-        <div className="text-[13.5px] font-bold text-[var(--order-text)]">{sticker.label}</div>
-        <div className="font-mono text-xs text-[var(--order-text-muted)] mt-[2px]">{formatVnd(sticker.priceVnd)} / tờ</div>
-        {expanded && value && (
-          <div className="flex items-center gap-3 mt-3">
-            <label className="text-sm text-[var(--order-text-muted)]" htmlFor="sticker-qty">
+
+      <div className="min-w-0 flex-1 space-y-1">
+        <div className="text-[15px] font-semibold text-app-ink">{sticker.label}</div>
+        <div className="text-[13px] text-app-ink-muted">
+          {formatVnd(sticker.priceVnd)} mỗi tờ, không bắt buộc
+        </div>
+        {expanded && value ? (
+          <div className="flex flex-wrap items-center gap-2.5 pt-2">
+            <label className="text-[13px] font-medium text-app-ink-muted" htmlFor="sticker-qty">
               Số lượng
             </label>
             <input
@@ -54,15 +57,16 @@ export function StickerAddon({ sticker, value, onChange }: StickerAddonProps) {
               max={maxQty}
               value={value.qty}
               onChange={(e) => setQty(Number(e.target.value))}
-              className="w-20 rounded-md border border-[var(--order-border)] px-2 py-1 text-sm bg-white"
+              className="h-9 w-20 rounded-control border border-app-line bg-app-surface px-2.5 text-[14px] text-app-ink outline-none focus:border-app-accent focus:ring-2 focus:ring-app-accent/25"
             />
-            <span className="text-xs text-[var(--order-text-muted)]">Tối đa {maxQty}</span>
+            <span className="text-[12px] text-app-ink-muted">Tối đa {maxQty}</span>
           </div>
-        )}
+        ) : null}
       </div>
+
       <Button
         type="button"
-        variant={expanded ? "ghost" : "outline"}
+        variant="outline"
         size="sm"
         onClick={() => {
           if (expanded) {
@@ -71,7 +75,11 @@ export function StickerAddon({ sticker, value, onChange }: StickerAddonProps) {
             onChange({ itemId: sticker.itemId, qty: 1 });
           }
         }}
-        className={expanded ? "" : "bg-[var(--order-accent)] text-white border-[var(--order-accent)] hover:bg-[var(--order-accent)]/90"}
+        className={
+          expanded
+            ? "min-h-10 shrink-0 px-4 text-app-ink-muted hover:text-app-ink"
+            : "min-h-10 shrink-0 border-app-line bg-app-surface px-4 font-semibold text-app-ink hover:border-app-accent hover:text-app-accent"
+        }
       >
         {expanded ? "Bỏ" : "Thêm sticker"}
       </Button>
