@@ -100,14 +100,20 @@ function rememberPendingScreenGuide(screenId: string, options: { force?: boolean
   pendingScreenGuideRequests.set(screenId, { ...options, requestedAt: Date.now() });
 }
 
-function consumePendingScreenGuide(screenId: string): { force?: boolean } | null {
+function peekPendingScreenGuide(screenId: string): { force?: boolean } | null {
   const pendingRequest = pendingScreenGuideRequests.get(screenId);
   if (!pendingRequest) return null;
 
-  pendingScreenGuideRequests.delete(screenId);
-  if (Date.now() - pendingRequest.requestedAt > PENDING_SCREEN_GUIDE_TTL_MS) return null;
+  if (Date.now() - pendingRequest.requestedAt > PENDING_SCREEN_GUIDE_TTL_MS) {
+    pendingScreenGuideRequests.delete(screenId);
+    return null;
+  }
 
   return { force: pendingRequest.force };
+}
+
+function clearPendingScreenGuide(screenId: string): void {
+  pendingScreenGuideRequests.delete(screenId);
 }
 
 export function startScreenGuide(screenId: string, options: { force?: boolean } = {}): void {
@@ -146,6 +152,27 @@ export function ScreenGuide({
   const isMobile = useIsMobile();
   const hiddenTriggerRef = useRef<HTMLSpanElement | null>(null);
   const autoOpenedRef = useRef(false);
+  const pendingClearTimerRef = useRef<number | null>(null);
+
+  const schedulePendingClear = useCallback(() => {
+    if (typeof window === "undefined") return;
+    if (pendingClearTimerRef.current !== null) {
+      window.clearTimeout(pendingClearTimerRef.current);
+    }
+    // Defer clearing briefly so a Suspense fallback -> resolved remount preserves the user's click.
+    pendingClearTimerRef.current = window.setTimeout(() => {
+      clearPendingScreenGuide(screenId);
+      pendingClearTimerRef.current = null;
+    }, 250);
+  }, [screenId]);
+
+  const cancelAndClearPending = useCallback(() => {
+    if (typeof window !== "undefined" && pendingClearTimerRef.current !== null) {
+      window.clearTimeout(pendingClearTimerRef.current);
+      pendingClearTimerRef.current = null;
+    }
+    clearPendingScreenGuide(screenId);
+  }, [screenId]);
 
   const openGuide = useCallback(
     (force = false) => {
@@ -182,23 +209,33 @@ export function ScreenGuide({
     const handleGuideStart = (event: Event) => {
       const detail = (event as CustomEvent<ScreenGuideEventDetail>).detail;
       if (detail?.screenId === screenId) {
-        consumePendingScreenGuide(screenId);
         openGuide(Boolean(detail.force));
+        schedulePendingClear();
       }
     };
 
     window.addEventListener(SCREEN_GUIDE_EVENT, handleGuideStart);
-    const pendingRequest = consumePendingScreenGuide(screenId);
+    const pendingRequest = peekPendingScreenGuide(screenId);
     if (pendingRequest) {
       openGuide(Boolean(pendingRequest.force));
+      schedulePendingClear();
     }
 
-    return () => window.removeEventListener(SCREEN_GUIDE_EVENT, handleGuideStart);
-  }, [openGuide, screenId]);
+    return () => {
+      window.removeEventListener(SCREEN_GUIDE_EVENT, handleGuideStart);
+      if (pendingClearTimerRef.current !== null) {
+        window.clearTimeout(pendingClearTimerRef.current);
+        pendingClearTimerRef.current = null;
+      }
+    };
+  }, [openGuide, schedulePendingClear, screenId]);
 
   const handleOpenChange = useCallback(
     (next: boolean) => {
       setOpen(next);
+      if (!next) {
+        cancelAndClearPending();
+      }
       if (next && !seen) {
         markGuideSeen(screenId);
         setSeen(true);
@@ -209,14 +246,15 @@ export function ScreenGuide({
         setSeen(true);
       }
     },
-    [screenId, seen],
+    [cancelAndClearPending, screenId, seen],
   );
 
   const handleGotIt = useCallback(() => {
+    cancelAndClearPending();
     markGuideSeen(screenId);
     setSeen(true);
     setOpen(false);
-  }, [screenId]);
+  }, [cancelAndClearPending, screenId]);
 
   const handleOpenAutoFocus = useCallback((event: Event) => {
     if (!autoOpenedRef.current) return;

@@ -51,7 +51,7 @@ const AlertDialogContent = React.forwardRef<
         data-slot="alert-dialog-content"
         className={cn(
           "bg-app-surface border-app-line data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 data-[state=closed]:zoom-out-95 data-[state=open]:zoom-in-95 fixed left-1/2 z-50 grid max-h-[calc(100dvh-2rem)] w-full -translate-x-1/2 transform-gpu gap-4 overflow-y-auto border p-6 shadow-app-lg duration-200 [contain:layout_paint_style] [will-change:transform,opacity]",
-          "max-sm:bottom-0 max-sm:top-auto max-sm:max-w-none max-sm:translate-y-0 max-sm:rounded-b-none max-sm:rounded-t-[20px] max-sm:pb-[calc(1.5rem+env(safe-area-inset-bottom))]",
+          "max-sm:bottom-0 max-sm:top-auto max-sm:max-w-none max-sm:translate-y-0 max-sm:rounded-b-none max-sm:rounded-t-[var(--app-radius-card-lg)] max-sm:pb-[calc(1.5rem+env(safe-area-inset-bottom))]",
           "sm:top-1/2 sm:max-w-[460px] sm:-translate-y-1/2 sm:rounded-[18px] sm:p-7",
           className,
         )}

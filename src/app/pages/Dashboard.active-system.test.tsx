@@ -423,12 +423,12 @@ describe("Dashboard active 12-week system UX", () => {
     renderDashboard();
 
     const taskButton = await screen.findByRole("button", { name: "Đánh dấu xong: Finish before review" });
-    expect(screen.getByRole("link", { name: /Mở review/ })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: /Mở đánh giá tuần/ })).toBeInTheDocument();
 
     await user.click(taskButton);
 
     expect(await screen.findByRole("link", { name: "Review tuần" })).toBeInTheDocument();
-    expect(screen.queryByRole("link", { name: /Mở review/ })).not.toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: /Mở đánh giá tuần/ })).not.toBeInTheDocument();
   });
 
   it("refreshes from the shared local truth after an external user-data update event", async () => {

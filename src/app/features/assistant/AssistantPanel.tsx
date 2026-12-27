@@ -446,7 +446,7 @@ export function AssistantPanel({ open, onClose, route }: AssistantPanelProps) {
         animate={{ opacity: 1, x: 0 }}
         exit={{ opacity: 0, x: 24 }}
         transition={{ duration: 0.18 }}
-        className="fixed inset-x-0 bottom-0 z-[60] flex h-[86dvh] flex-col overflow-hidden rounded-t-[20px] border-t border-app-line bg-app-surface shadow-app-lg sm:inset-y-0 sm:left-auto sm:right-0 sm:h-dvh sm:w-[420px] sm:max-w-[calc(100vw-2rem)] sm:rounded-none sm:border-l sm:border-t-0"
+        className="fixed inset-x-0 bottom-0 z-[60] flex h-[86dvh] flex-col overflow-hidden rounded-t-[var(--app-radius-card-lg)] border-t border-app-line bg-app-surface shadow-app-lg sm:inset-y-0 sm:left-auto sm:right-0 sm:h-dvh sm:w-[420px] sm:max-w-[calc(100vw-2rem)] sm:rounded-none sm:border-l sm:border-t-0"
         role="dialog"
         aria-modal="true"
         aria-label="Trợ lý AI"
@@ -456,7 +456,7 @@ export function AssistantPanel({ open, onClose, route }: AssistantPanelProps) {
           <OwlBadge size={42} className="shrink-0" />
           <div className="min-w-0 flex-1">
             <h2 className="font-serif text-[16px] font-bold leading-tight text-app-ink">Cú</h2>
-            <p className="mt-0.5 truncate text-[13px] text-app-ink-muted">Biết kế hoạch và tuần này của bạn</p>
+            <p className="mt-0.5 text-[13px] leading-snug text-app-ink-muted">Biết kế hoạch và tuần này của bạn</p>
           </div>
 
           <div className="flex shrink-0 items-center gap-1">

@@ -771,15 +771,6 @@ export function VisionBoardEditor() {
     setHasUnsavedChanges(true);
   }, []);
 
-  useEffect(() => {
-    const el = boardNameInputRef.current;
-    if (!el || isResolvingBoard || !board) return;
-    el.style.height = "auto";
-    el.style.height = `${el.scrollHeight}px`;
-    el.setAttribute("data-title-len", String(boardName.length));
-    el.setAttribute("data-layout", isDesktop ? "desktop" : "mobile");
-  }, [board, boardName.length, isDesktop, isResolvingBoard]);
-
   if (isResolvingBoard || !board) return null;
 
   const selectedItem = selectedItemId ? board.items.find((item) => item.id === selectedItemId) : undefined;
@@ -1482,29 +1473,40 @@ export function VisionBoardEditor() {
           <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
             <div className="flex min-w-0 flex-1 flex-col gap-2.5 sm:flex-row sm:items-center sm:gap-2.5">
               <h1 className="sr-only">{boardName.trim() || "Bảng tầm nhìn mới"}</h1>
-              <textarea
-                ref={boardNameInputRef}
-                rows={1}
-                aria-label="Tên vision board"
-                placeholder="Tên vision board của bạn"
-                value={boardName}
-                onChange={(event) => {
-                  setBoardName(event.target.value.replace(/\r?\n/g, " "));
-                  setHasUnsavedChanges(true);
-                }}
-                onKeyDown={(event) => {
-                  if (event.key === "Enter") {
-                    event.preventDefault();
-                    event.currentTarget.blur();
-                  }
-                }}
-                className={cn(
-                  "min-h-[38px] w-full min-w-0 flex-1 resize-none overflow-hidden rounded-control border py-1 font-serif text-[26px] font-extrabold leading-[1.18] tracking-tight text-app-ink shadow-none outline-none transition-colors focus-visible:ring-2 focus-visible:ring-app-accent/35 sm:text-[32px]",
-                  boardName.trim()
-                    ? "border-transparent bg-transparent px-0 hover:border-app-line focus-visible:border-app-accent focus-visible:bg-app-surface focus-visible:px-3"
-                    : "border-app-line bg-app-surface px-3",
-                )}
-              />
+              <div className="grid w-full min-w-0 flex-1">
+                <div
+                  aria-hidden="true"
+                  className={cn(
+                    "invisible pointer-events-none col-start-1 row-start-1 min-h-[38px] whitespace-pre-wrap break-words border border-transparent py-1 font-serif text-[26px] font-extrabold leading-[1.18] tracking-tight sm:text-[32px]",
+                    boardName.trim() ? "px-0" : "px-3",
+                  )}
+                >
+                  {`${boardName || "Tên vision board của bạn"}\u200b`}
+                </div>
+                <textarea
+                  ref={boardNameInputRef}
+                  rows={1}
+                  aria-label="Tên vision board"
+                  placeholder="Tên vision board của bạn"
+                  value={boardName}
+                  onChange={(event) => {
+                    setBoardName(event.target.value.replace(/\r?\n/g, " "));
+                    setHasUnsavedChanges(true);
+                  }}
+                  onKeyDown={(event) => {
+                    if (event.key === "Enter") {
+                      event.preventDefault();
+                      event.currentTarget.blur();
+                    }
+                  }}
+                  className={cn(
+                    "col-start-1 row-start-1 min-h-[38px] w-full min-w-0 resize-none overflow-hidden rounded-control border py-1 font-serif text-[26px] font-extrabold leading-[1.18] tracking-tight text-app-ink shadow-none outline-none transition-colors focus-visible:ring-2 focus-visible:ring-app-accent/35 sm:text-[32px]",
+                    boardName.trim()
+                      ? "border-transparent bg-transparent px-0 hover:border-app-line focus-visible:border-app-accent focus-visible:bg-app-surface focus-visible:px-3"
+                      : "border-app-line bg-app-surface px-3",
+                  )}
+                />
+              </div>
               <Input
                 type="number"
                 aria-label="Năm"

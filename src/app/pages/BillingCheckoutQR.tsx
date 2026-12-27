@@ -746,7 +746,7 @@ function TransferInfoRow({
       <span className="shrink-0 text-[14px] text-app-ink-muted">{label}</span>
       <div className="flex min-w-0 items-center justify-end gap-2">
         <span
-          className={`min-w-0 break-all text-right text-[15px] font-semibold text-app-ink ${mono ? "font-mono" : ""}`}
+          className={`min-w-0 text-right text-[15px] font-semibold text-app-ink ${mono ? "font-mono break-all" : "break-words"}`}
         >
           {value}
         </span>

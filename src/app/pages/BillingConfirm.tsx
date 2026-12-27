@@ -563,7 +563,7 @@ export function BillingConfirm() {
             Cần hỗ trợ? Liên hệ{" "}
             <a
               href={`mailto:${BILLING_SUPPORT_EMAIL}`}
-              className="break-all font-semibold text-app-accent underline-offset-4 hover:underline"
+              className="break-words font-semibold text-app-accent underline-offset-4 hover:underline"
             >
               {BILLING_SUPPORT_EMAIL}
             </a>

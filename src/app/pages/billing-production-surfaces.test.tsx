@@ -1143,11 +1143,11 @@ describe("production billing surfaces", () => {
         within(dialog).getByText("Thanh toán qua VNPay"),
       ).toBeInTheDocument();
       expect(
-        within(dialog).getByText(/99\.000\s*₫\s*\/\s*tháng/i),
+        within(dialog).getByText(/99\.000đ\s*\/\s*tháng/i),
       ).toBeInTheDocument();
       expect(
         within(dialog).getByText(
-          /Bạn sẽ thanh toán 99\.000 ₫ qua nhà cung cấp thanh toán/i,
+          /Bạn sẽ thanh toán 99\.000đ qua nhà cung cấp thanh toán/i,
         ),
       ).toBeInTheDocument();
       expect(
@@ -1225,7 +1225,7 @@ describe("production billing surfaces", () => {
       );
       const dialog = await findUpgradeDialog();
       expect(
-        within(dialog).getByText(/99\.000\s*₫\s*\/\s*tháng/i),
+        within(dialog).getByText(/99\.000đ\s*\/\s*tháng/i),
       ).toBeInTheDocument();
       expect(
         within(dialog).queryByText(/demo|dùng thử miễn phí|thử miễn phí/i),

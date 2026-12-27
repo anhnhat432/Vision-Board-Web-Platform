@@ -72,8 +72,10 @@ vi.mock("@/app/features/assistant/HeaderAssistantButton", () => ({
 }));
 
 describe("AppShellLayout contextual ScreenGuide compass trigger", () => {
-  beforeAll(() => {
+  beforeAll(async () => {
     Object.defineProperty(window, "innerWidth", { configurable: true, writable: true, value: 1280 });
+    // Preload lazy MotionPageTransition so React Suspense does not unmount the outlet mid-click on the first test.
+    await import("../motion/MotionPageTransition");
   });
 
   beforeEach(() => {
@@ -138,17 +140,26 @@ describe("AppShellLayout contextual ScreenGuide compass trigger", () => {
 
       render(<RouterProvider router={router} />);
 
-      const compassButton = await screen.findByRole("button", { name: "Mở hướng dẫn sử dụng" });
+      await screen.findByRole("heading", { level: 1 }, { timeout: 5000 });
+      const compassButton = await screen.findByRole("button", { name: "Mở hướng dẫn sử dụng" }, { timeout: 5000 });
       expect(compassButton.querySelector("span.rounded-full")).toBeInTheDocument();
       expect(screen.queryByRole("button", { name: `Hướng dẫn nhanh: ${expectedTitle}` })).not.toBeInTheDocument();
 
       fireEvent.click(compassButton);
 
-      expect(await screen.findByRole("dialog", { name: expectedTitle })).toBeInTheDocument();
+      expect(await screen.findByRole("dialog", { name: expectedTitle }, { timeout: 5000 })).toBeInTheDocument();
       expect(localStorage.getItem(`${SCREEN_GUIDE_SEEN_STORAGE_PREFIX}${screenId}`)).toBe("true");
 
+      await waitFor(
+        () => {
+          expect(compassButton.querySelector("span.rounded-full")).not.toBeInTheDocument();
+        },
+        { timeout: 5000 },
+      );
+
+      fireEvent.click(screen.getByRole("button", { name: "Tôi đã hiểu" }));
       await waitFor(() => {
-        expect(compassButton.querySelector("span.rounded-full")).not.toBeInTheDocument();
+        expect(screen.queryByRole("dialog", { name: expectedTitle })).not.toBeInTheDocument();
       });
     },
   );

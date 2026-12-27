@@ -312,9 +312,11 @@ const TRIGGER_SUBTEXT: Record<RescueTriggerId, (status: RescueModeStatus) => str
       : "Chưa có check-in nào — chỉ cần 30 giây để giữ nhịp ghi nhớ.",
   "low-week-completion-near-end": (status) =>
     status.daysRemainingInWeek !== null
-      ? `Tuần này còn ${status.daysRemainingInWeek} ngày, tiến độ chưa quá 50% — chốt 1 việc cốt lõi là đủ.`
+      ? status.daysRemainingInWeek <= 0
+        ? "Hôm nay là ngày cuối tuần, tiến độ chưa quá 50% — chốt 1 việc cốt lõi là đủ."
+        : `Tuần này còn ${status.daysRemainingInWeek} ngày, tiến độ chưa quá 50% — chốt 1 việc cốt lõi là đủ.`
       : "Tuần này tiến độ còn thấp — chốt 1 việc cốt lõi là đủ.",
-  "weekly-review-missed": () => "Bạn chưa chốt review tuần trước — 3 phút phản tư sẽ giúp tuần này nhẹ hơn.",
+  "weekly-review-missed": () => "Bạn chưa chốt đánh giá tuần trước — 3 phút nhìn lại sẽ giúp tuần này nhẹ hơn.",
 };
 
 export function getRescueModeMessage(status: RescueModeStatus): RescueModeMessage {

@@ -174,7 +174,6 @@ export function OrderSummary({
           size="lg"
           className="min-h-12 w-full bg-app-accent text-[15px] font-semibold text-[var(--app-ink-on-accent)] hover:bg-app-accent-hover disabled:opacity-60"
           disabled={isSubmitting}
-          aria-disabled={!isSubmittable || isSubmitting}
           onClick={onSubmit}
         >
           {isSubmitting

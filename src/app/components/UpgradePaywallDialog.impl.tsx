@@ -4,12 +4,7 @@ import { Link, useNavigate } from "react-router";
 import { toast } from "sonner";
 import { apiClient } from "@/lib/api/apiClient";
 import * as appMode from "../utils/app-mode";
-import {
-  formatVndAmount,
-  getPlusPriceLabel,
-  PLUS_MONTHLY_PRICE_VND,
-  PLUS_PRICE_CYCLE_LABEL,
-} from "../utils/billing-pricing";
+import { PLUS_MONTHLY_PRICE_VND, PLUS_PRICE_CYCLE_LABEL } from "../utils/billing-pricing";
 import { logBillingUiError, toastBillingNetworkError } from "../utils/billing-ui-monitoring";
 import { trackPaywallCtaClicked, trackPaywallViewed } from "../utils/monetization-analytics";
 import { getBillingProviderStatus } from "../utils/production";
@@ -32,6 +27,10 @@ interface SaleEventInfo {
 }
 
 const { refundWindowDays, refundMaxUsedPercent } = REFUND_POLICY_CONFIG;
+
+function formatCompactVnd(amount: number): string {
+  return `${new Intl.NumberFormat("vi-VN").format(amount)}đ`;
+}
 
 function getNumberField(value: unknown): number | undefined {
   return typeof value === "number" && Number.isFinite(value) ? value : undefined;
@@ -83,10 +82,8 @@ export function UpgradePaywallDialog({
         : undefined);
   const displayAmount = saleFinalAmount ?? baseAmount;
   const hasActiveSale = saleEvent !== null && saleFinalAmount !== undefined && saleFinalAmount < baseAmount;
-  const plusPriceAmountLabel = formatVndAmount(displayAmount);
-  const plusPriceLabel = hasActiveSale
-    ? `${formatVndAmount(saleFinalAmount)} / ${PLUS_PRICE_CYCLE_LABEL}`
-    : getPlusPriceLabel();
+  const plusPriceAmountLabel = formatCompactVnd(displayAmount);
+  const plusPriceLabel = `${formatCompactVnd(displayAmount)} / ${PLUS_PRICE_CYCLE_LABEL}`;
   const isCurrentPlus = currentPlan === "PLUS" || currentPlan === "PRO";
 
   const fetchSaleEvent = useCallback(() => {
@@ -169,7 +166,7 @@ export function UpgradePaywallDialog({
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent
-        className="flex max-h-[calc(100dvh-1.5rem)] w-full flex-col gap-0 overflow-hidden border border-app-line bg-app-surface p-0 shadow-app-lg [&>button[data-slot=dialog-close]]:hidden max-sm:fixed max-sm:bottom-0 max-sm:left-0 max-sm:top-auto max-sm:max-w-none max-sm:translate-x-0 max-sm:translate-y-0 max-sm:rounded-b-none max-sm:rounded-t-[20px] sm:max-w-[500px] sm:rounded-[20px]"
+        className="flex max-h-[calc(100dvh-1.5rem)] w-full flex-col gap-0 overflow-hidden border border-app-line bg-app-surface p-0 shadow-app-lg [&>button[data-slot=dialog-close]]:hidden max-sm:fixed max-sm:bottom-0 max-sm:left-0 max-sm:top-auto max-sm:max-w-none max-sm:translate-x-0 max-sm:translate-y-0 max-sm:rounded-b-none max-sm:rounded-t-[var(--app-radius-card-lg)] sm:max-w-[500px] sm:rounded-[var(--app-radius-card-lg)]"
         onOpenAutoFocus={(event) => {
           event.preventDefault();
           dialogTitleRef.current?.focus({ preventScroll: true });
@@ -222,10 +219,10 @@ export function UpgradePaywallDialog({
             {hasActiveSale ? (
               <div className="flex flex-wrap items-baseline gap-x-2.5 gap-y-1">
                 <span className="font-serif text-[32px] font-extrabold leading-none tabular-nums text-app-ink">
-                  {formatVndAmount(displayAmount)}
+                  {formatCompactVnd(displayAmount)}
                 </span>
                 <span className="text-[14px] text-app-ink-muted">
-                  / {PLUS_PRICE_CYCLE_LABEL}, giá thường <s className="tabular-nums">{formatVndAmount(baseAmount)}</s>
+                  / {PLUS_PRICE_CYCLE_LABEL}, giá thường <s className="tabular-nums">{formatCompactVnd(baseAmount)}</s>
                 </span>
               </div>
             ) : (
