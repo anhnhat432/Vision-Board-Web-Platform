@@ -351,7 +351,7 @@ function detectInsights(metrics: AggregateMetrics): ExecutionInsight[] {
       makeInsight(
         "review_missing",
         "warning",
-        "Tuần trước chưa có review",
+        "Tuần trước chưa đánh giá",
         "3 phút nhìn lại tuần trước sẽ giúp bạn quyết định nhịp tuần này nhẹ hơn — không cần dài, chỉ cần chốt.",
         "open_week_review",
         {
@@ -496,7 +496,7 @@ function detectInsights(metrics: AggregateMetrics): ExecutionInsight[] {
         "progress_without_consistency",
         "neutral",
         "Mục tiêu di chuyển dù tuần chưa đầy đặn",
-        "Chỉ số chính có cập nhật, nhưng tuần này khá lệch nhịp. Có vẻ bạn đang dựa vào vài bước lớn hơn là nhịp đều — cần thêm consistency để giữ kết quả.",
+        "Chỉ số chính có cập nhật, nhưng tuần này khá lệch nhịp. Có vẻ bạn đang dựa vào vài bước lớn hơn là nhịp đều — cần thêm sự đều đặn để giữ kết quả.",
         "open_today",
         {
           completionPercent: metrics.executionToDateCompletionPercent,

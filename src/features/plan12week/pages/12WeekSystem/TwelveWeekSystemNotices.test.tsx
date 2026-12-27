@@ -40,13 +40,13 @@ describe("TwelveWeekSystemNotices", () => {
 
     expect(screen.getAllByRole("alert")).toHaveLength(1);
     expect(screen.getByText("Chưa sao lưu được dữ liệu đám mây")).toBeInTheDocument();
-    expect(screen.queryByText("Đến lúc chốt review tuần")).not.toBeInTheDocument();
+    expect(screen.queryByText("Đến lúc đánh giá tuần")).not.toBeInTheDocument();
     expect(screen.queryByText("Chu kỳ chưa đầy đủ cấu trúc")).not.toBeInTheDocument();
   });
 
   it("falls through from review to incomplete plan and then rescue", () => {
     const { rerender } = renderNotices({ hasBackendSyncIssue: false });
-    expect(screen.getByText("Đến lúc chốt review tuần")).toBeInTheDocument();
+    expect(screen.getByText("Đến lúc đánh giá tuần")).toBeInTheDocument();
 
     rerender(
       <TwelveWeekSystemNotices

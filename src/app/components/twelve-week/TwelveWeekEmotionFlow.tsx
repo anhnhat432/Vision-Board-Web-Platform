@@ -136,109 +136,105 @@ export function TwelveWeekEmotionFlow({ system, currentWeekRange, currentWeek }:
         </span>
       </div>
 
-      {/* Biểu đồ SVG Emotion Wave Flow */}
-      <div className="relative w-full h-[150px] bg-app-bg/40 rounded-xl border border-app-line/40 p-2 overflow-visible select-none flex items-center justify-center">
-        {/* Lưới đường viền phụ ngang */}
-        <div className="absolute inset-x-4 top-[30px] border-t border-dashed border-app-line/30 flex justify-between px-2 pointer-events-none">
-          <span className="text-[8px] font-bold text-app-status-warning/40 uppercase tracking-widest -mt-1.5">Tích cực</span>
-        </div>
-        <div className="absolute inset-x-4 top-[75px] border-t border-dashed border-app-line/30 flex justify-between px-2 pointer-events-none">
-          <span className="text-[8px] font-bold text-app-accent/40 uppercase tracking-widest -mt-1.5">Bình ổn</span>
-        </div>
-        <div className="absolute inset-x-4 top-[120px] border-t border-dashed border-app-line/30 flex justify-between px-2 pointer-events-none">
-          <span className="text-[8px] font-bold text-app-status-info/40 uppercase tracking-widest -mt-1.5">Trầm lắng</span>
-        </div>
+      {/* Biểu đồ SVG Emotion Wave Flow — tách cột nhãn bên trái và nhãn ngày >= 12px để không chồng lên nhau trên điện thoại */}
+      <div className="rounded-xl border border-app-line/50 bg-app-bg-subtle/60 p-3 select-none">
+        <div className="flex items-stretch gap-2">
+          <div className="flex w-[68px] shrink-0 flex-col justify-between py-2 text-[12px] font-medium text-app-ink-muted">
+            <span className="text-app-status-warning">Tích cực</span>
+            <span className="text-app-accent">Bình ổn</span>
+            <span className="text-app-status-info">Trầm lắng</span>
+          </div>
 
-        <svg
-          viewBox="0 0 320 150"
-          className="w-full h-full overflow-visible"
-          role="img"
-          aria-label="Đường cong dòng chảy cảm xúc trong tuần"
-        >
-          {/* Đường cong cảm xúc */}
-          <path
-            d={svgPath}
-            fill="none"
-            stroke="url(#emotion-grad)"
-            strokeWidth="3.5"
-            strokeLinecap="round"
-            className="opacity-80"
-          />
+          <div className="min-w-0 flex-1">
+            <div className="relative h-[120px] w-full">
+              <div className="pointer-events-none absolute inset-x-0 top-[20%] border-t border-dashed border-app-line/50" />
+              <div className="pointer-events-none absolute inset-x-0 top-[50%] border-t border-dashed border-app-line/50" />
+              <div className="pointer-events-none absolute inset-x-0 top-[80%] border-t border-dashed border-app-line/50" />
 
-          {/* Cấu hình dải màu cho đường cong */}
-          <defs>
-            <linearGradient id="emotion-grad" x1="0%" y1="0%" x2="100%" y2="0%">
-              <stop offset="0%" stopColor="#10b981" />
-              <stop offset="50%" stopColor="#fbbf24" />
-              <stop offset="100%" stopColor="#6366f1" />
-            </linearGradient>
-          </defs>
-
-          {/* Các điểm ngày lượn sóng tương tác */}
-          {daysData.map((d, index) => {
-            const x = 30 + index * 43.33;
-            let y = 75;
-            if (d.mood === "high") y = 30;
-            else if (d.mood === "low") y = 120;
-
-            const isSelected = selectedDay?.dateStr === d.dateStr;
-
-            // Xác định màu điểm
-            let pColor = "#94a3b8"; // none (xám)
-            if (d.mood === "high")
-              pColor = "#f59e0b"; // vàng
-            else if (d.mood === "steady")
-              pColor = "#10b981"; // emerald
-            else if (d.mood === "low") pColor = "#6366f1"; // indigo
-
-            return (
-              // biome-ignore lint/a11y/useSemanticElements: SVG groups can act as buttons in visual charts
-              <g
-                key={d.dateStr}
-                role="button"
-                tabIndex={0}
-                className="cursor-pointer group focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-app-accent/30 rounded"
-                aria-label={`Chi tiết cảm xúc ${d.dayName}`}
-                onClick={() => setSelectedDay(isSelected ? null : d)}
-                onKeyDown={(e) => {
-                  if (e.key === "Enter" || e.key === " ") {
-                    e.preventDefault();
-                    setSelectedDay(isSelected ? null : d);
-                  }
-                }}
+              <svg
+                viewBox="0 0 320 150"
+                preserveAspectRatio="none"
+                className="h-full w-full overflow-visible"
+                role="img"
+                aria-label="Đường cong dòng chảy cảm xúc trong tuần"
               >
-                {/* Vòng tròn hiệu ứng hào quang hover */}
-                <circle
-                  cx={x}
-                  cy={y}
-                  r={isSelected ? "11" : "8"}
-                  className="fill-current text-app-line/20 opacity-0 group-hover:opacity-100 transition-all duration-300"
+                <defs>
+                  <linearGradient id="emotion-grad" x1="0%" y1="0%" x2="100%" y2="0%">
+                    <stop offset="0%" stopColor="#10b981" />
+                    <stop offset="50%" stopColor="#fbbf24" />
+                    <stop offset="100%" stopColor="#6366f1" />
+                  </linearGradient>
+                </defs>
+                <path
+                  d={svgPath}
+                  fill="none"
+                  stroke="url(#emotion-grad)"
+                  strokeWidth="3.5"
+                  strokeLinecap="round"
+                  className="opacity-80"
                 />
-                {/* Vòng tròn viền trắng sang trọng */}
-                <circle cx={x} cy={y} r="6.5" className="fill-app-surface stroke-2" style={{ stroke: pColor }} />
-                {/* Điểm nhân chính */}
-                <circle
-                  cx={x}
-                  cy={y}
-                  r="3.5"
-                  style={{ fill: pColor }}
-                  className={d.mood !== "none" ? "animate-pulse" : ""}
-                />
-                {/* Nhãn Thứ bên dưới */}
-                <text
-                  x={x}
-                  y="142"
-                  textAnchor="middle"
-                  className={`text-[9px] font-bold font-mono tracking-wider ${
-                    isSelected ? "fill-app-accent font-extrabold" : "fill-app-ink-muted"
-                  }`}
-                >
-                  {d.label}
-                </text>
-              </g>
-            );
-          })}
-        </svg>
+                {daysData.map((d, index) => {
+                  const x = 30 + index * 43.33;
+                  let y = 75;
+                  if (d.mood === "high") y = 30;
+                  else if (d.mood === "low") y = 120;
+
+                  const isSelected = selectedDay?.dateStr === d.dateStr;
+
+                  let pColor = "#94a3b8";
+                  if (d.mood === "high") pColor = "#f59e0b";
+                  else if (d.mood === "steady") pColor = "#10b981";
+                  else if (d.mood === "low") pColor = "#6366f1";
+
+                  return (
+                    // biome-ignore lint/a11y/useSemanticElements: SVG groups act as interactive points in chart
+                    <g
+                      key={d.dateStr}
+                      role="button"
+                      tabIndex={0}
+                      className="group cursor-pointer rounded focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-app-accent/30"
+                      aria-label={`Chi tiết cảm xúc ${d.dayName}`}
+                      onClick={() => setSelectedDay(isSelected ? null : d)}
+                      onKeyDown={(e) => {
+                        if (e.key === "Enter" || e.key === " ") {
+                          e.preventDefault();
+                          setSelectedDay(isSelected ? null : d);
+                        }
+                      }}
+                    >
+                      <circle
+                        cx={x}
+                        cy={y}
+                        r={isSelected ? "11" : "8"}
+                        className="fill-current text-app-line/20 opacity-0 transition-all duration-300 group-hover:opacity-100"
+                      />
+                      <circle cx={x} cy={y} r="6.5" className="fill-app-surface stroke-2" style={{ stroke: pColor }} />
+                      <circle cx={x} cy={y} r="3.5" style={{ fill: pColor }} />
+                    </g>
+                  );
+                })}
+              </svg>
+            </div>
+
+            <div className="mt-1 grid grid-cols-7 text-center">
+              {daysData.map((d) => {
+                const isSelected = selectedDay?.dateStr === d.dateStr;
+                return (
+                  <button
+                    key={d.dateStr}
+                    type="button"
+                    onClick={() => setSelectedDay(isSelected ? null : d)}
+                    className={`rounded py-0.5 text-[12px] font-semibold transition-colors ${
+                      isSelected ? "text-app-accent" : "text-app-ink-muted hover:text-app-ink"
+                    }`}
+                  >
+                    {d.label}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        </div>
       </div>
 
       {/* POP-OVER CHI TIẾT CẢM XÚC HÀNG NGÀY KHI CLICK */}

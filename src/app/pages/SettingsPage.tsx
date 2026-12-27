@@ -570,7 +570,7 @@ export function SettingsPage() {
         <div className="divide-y divide-app-line overflow-hidden rounded-card border border-app-line bg-app-surface">
           {/* Backup status row */}
           <div className="space-y-2.5 px-4 py-4 sm:px-5">
-            <div className="flex items-start justify-between gap-3">
+            <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
               <div className="flex min-w-0 items-start gap-3.5">
                 <SyncIcon
                   className={cn(

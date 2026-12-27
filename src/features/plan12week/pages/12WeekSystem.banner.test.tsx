@@ -9,7 +9,7 @@ import { WEEKLY_REVIEW_SNOOZE_STORAGE_KEY } from "./12WeekSystem";
 vi.setConfig({ testTimeout: 30_000, hookTimeout: 30_000 });
 
 const REVIEW_DAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"] as const;
-const BANNER_TITLE = "Đến lúc chốt review tuần";
+const BANNER_TITLE = "Đến lúc đánh giá tuần";
 const TWENTY_THREE_HOURS_MS = 23 * 60 * 60 * 1000;
 
 function getTodayReviewDay() {
@@ -36,7 +36,7 @@ describe("12WeekSystem weekly review banner", () => {
     expect(banner).toBeInstanceOf(HTMLElement);
     if (!(banner instanceof HTMLElement)) throw new Error("Weekly review banner alert was not rendered.");
     expect(within(banner).queryByRole("button", { name: "Đã đánh giá xong tuần này" })).not.toBeInTheDocument();
-    await user.click(within(banner).getByRole("button", { name: "Mở review tuần" }));
+    await user.click(within(banner).getByRole("button", { name: "Mở đánh giá tuần" }));
 
     await waitFor(() => {
       expect(screen.getByRole("tab", { name: "Mở tab Tuần" })).toHaveAttribute("aria-selected", "true");

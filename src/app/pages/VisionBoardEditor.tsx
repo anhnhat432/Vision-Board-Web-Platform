@@ -831,7 +831,6 @@ export function VisionBoardEditor() {
       />
 
       <div aria-hidden={isWizardOpen} className={isWizardOpen ? "hidden" : "contents"}>
-        <ScreenGuide {...SCREEN_GUIDES.visionBoardEditor} className="mb-2" />
 
         {/* Export Dialog */}
         <Dialog open={isExportDialogOpen} onOpenChange={setIsExportDialogOpen}>
@@ -1460,16 +1459,19 @@ export function VisionBoardEditor() {
 
         {/* Page Header matching mockup 36 */}
         <header className="space-y-2">
-          <Link
-            to="/gallery"
-            className="inline-flex items-center gap-1.5 text-[14px] font-medium text-app-ink-muted transition-colors hover:text-app-ink"
-          >
-            <ArrowLeft className="h-4 w-4" aria-hidden="true" />
-            Thư viện
-          </Link>
+          <div className="flex items-center justify-between gap-2">
+            <Link
+              to="/gallery"
+              className="inline-flex items-center gap-1.5 text-[14px] font-medium text-app-ink-muted transition-colors hover:text-app-ink"
+            >
+              <ArrowLeft className="h-4 w-4" aria-hidden="true" />
+              Thư viện
+            </Link>
+            <ScreenGuide {...SCREEN_GUIDES.visionBoardEditor} />
+          </div>
 
           <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
-            <div className="flex min-w-0 flex-1 flex-wrap items-center gap-2.5">
+            <div className="flex min-w-0 flex-1 flex-col gap-2 sm:flex-row sm:items-center sm:gap-2.5">
               <h1 className="sr-only">{boardName.trim() || "Bảng tầm nhìn mới"}</h1>
               <Input
                 ref={boardNameInputRef}
@@ -1481,7 +1483,7 @@ export function VisionBoardEditor() {
                   setHasUnsavedChanges(true);
                 }}
                 className={cn(
-                  "h-auto min-w-[200px] max-w-full flex-1 rounded-control py-1 font-serif text-[26px] font-extrabold leading-tight tracking-tight text-app-ink shadow-none transition-colors sm:text-[32px]",
+                  "h-auto w-full min-w-0 flex-1 rounded-control py-1 font-serif text-[26px] font-extrabold leading-tight tracking-tight text-app-ink shadow-none transition-colors sm:text-[32px]",
                   boardName.trim()
                     ? "border-transparent bg-transparent px-0 hover:border-app-line focus-visible:border-app-accent focus-visible:bg-app-surface focus-visible:px-3"
                     : "border-app-line bg-app-surface px-3",

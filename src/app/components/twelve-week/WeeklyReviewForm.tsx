@@ -189,7 +189,7 @@ export function WeeklyReviewForm({
               rows={3}
               className="mt-3 rounded-xl border-app-line-strong bg-app-surface text-sm"
               value={weeklyForm.keepTactic}
-              placeholder={isNoTaskWeek ? "Ví dụ: Mình đã dành được một khoảng yên tĩnh để nghĩ lại hướng đi." : "Ví dụ: Deep work buổi sáng trước khi mở tin nhắn."}
+              placeholder={isNoTaskWeek ? "Ví dụ: Mình đã dành được một khoảng yên tĩnh để nghĩ lại hướng đi." : "Ví dụ: Làm việc sâu buổi sáng trước khi mở tin nhắn."}
               onChange={(event) => onWeeklyFormChange("keepTactic", event.target.value)}
             />
           </div>
@@ -225,7 +225,7 @@ export function WeeklyReviewForm({
               3. {questionThree}
             </Label>
             <p className="mt-1 text-xs leading-relaxed text-app-ink-muted">
-              Chọn 1-3 thay đổi đủ cụ thể. Review sẽ lưu trước; plan chỉ đổi sau bước xác nhận riêng.
+              Chọn 1-3 thay đổi đủ cụ thể. Đánh giá sẽ lưu trước; kế hoạch chỉ đổi sau bước xác nhận riêng.
             </p>
             <NextWeekCommitmentsEditor
               value={nextWeekCommitments}
@@ -348,7 +348,7 @@ export function WeeklyReviewForm({
           )}
           <Button
             type="button"
-            className="min-h-11 bg-app-warm text-[var(--app-ink-on-warm)] hover:bg-app-warm-hover"
+            className="min-h-11 bg-app-accent text-[var(--app-ink-on-accent)] hover:bg-app-accent-hover"
             onClick={onSaveWeeklyReview}
             disabled={isSavingReview || !canSubmitWeeklyReview}
             aria-busy={isSavingReview}
@@ -395,7 +395,7 @@ export function WeeklyReviewForm({
           <Button
             type="button"
             size="lg"
-            className="min-h-12 w-full rounded-xl bg-app-warm text-sm font-bold text-[var(--app-ink-on-warm)] hover:bg-app-warm-hover"
+            className="min-h-12 w-full rounded-xl bg-app-accent text-sm font-bold text-[var(--app-ink-on-accent)] hover:bg-app-accent-hover"
             onClick={onSaveWeeklyReview}
             disabled={isSavingReview || !canSubmitWeeklyReview}
             aria-busy={isSavingReview}

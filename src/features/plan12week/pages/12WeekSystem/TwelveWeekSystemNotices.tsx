@@ -87,7 +87,7 @@ export function TwelveWeekSystemNotices({
       {visibleNoticeKind === "review" && (
         <TwelveWeekDashboardNotice
           tone="warning"
-          title="Đến lúc chốt review tuần"
+          title="Đến lúc đánh giá tuần"
           description="Hãy đúc kết bài học thực thi và kết quả tuần này trước khi sang tuần mới."
         >
           <button
@@ -95,7 +95,7 @@ export function TwelveWeekSystemNotices({
             className="inline-flex min-h-11 w-full items-center justify-center rounded-[var(--app-radius-control)] bg-app-status-warning px-4 py-2 text-[14px] font-semibold text-white transition-colors duration-150 hover:bg-app-status-warning/90 active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-app-status-warning/40 dark:text-[var(--app-ink-on-accent)] sm:w-auto"
             onClick={() => handleTabChange("week")}
           >
-            Mở review tuần
+            Mở đánh giá tuần
           </button>
           <button
             type="button"

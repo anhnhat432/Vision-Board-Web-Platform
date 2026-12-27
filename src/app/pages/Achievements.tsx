@@ -118,7 +118,9 @@ function AchievementsContent() {
 
   const sortedAchievements = useMemo(() => {
     if (!userData) return [];
-    return [...userData.achievements].sort((a, b) => new Date(b.earnedAt).getTime() - new Date(a.earnedAt).getTime());
+    return [...userData.achievements]
+      .filter((achievement) => Boolean(achievement.earnedAt))
+      .sort((a, b) => new Date(b.earnedAt).getTime() - new Date(a.earnedAt).getTime());
   }, [userData]);
 
   const achievementCards = useMemo<AchievementCard[]>(() => {

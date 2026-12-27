@@ -141,6 +141,12 @@ export function ProgressSummaryCard({
     .filter((review) => review.reviewCompleted)
     .map((review) => review.weekNumber);
   const reviewedWeeks = new Set(reviewedWeekNumbers);
+  const reviewedWeeksCaption =
+    reviewedWeekNumbers.length > 0
+      ? formatReviewedWeeksSummary(reviewedWeekNumbers)
+      : reviewDoneCount > 0
+        ? formatReviewedWeeksSummary(system.scoreboard.filter((entry) => entry.reviewDone).map((entry) => entry.weekNumber))
+        : "Chưa có tuần nào";
   const milestoneWeekList = [4, 8, 12].filter((weekNumber) => weekNumber <= boundedTotalWeeks);
   const milestoneWeeks = new Set(milestoneWeekList);
   const cycleWeeks = Array.from({ length: boundedTotalWeeks }, (_, index) => index + 1);
@@ -233,7 +239,7 @@ export function ProgressSummaryCard({
             {reviewDoneCount}
           </p>
           <p className="mt-1 text-[14px] font-semibold text-app-ink">Tuần đã đánh giá</p>
-          <p className="mt-0.5 text-[13px] text-app-ink-muted">{formatReviewedWeeksSummary(reviewedWeekNumbers)}</p>
+          <p className="mt-0.5 text-[13px] text-app-ink-muted">{reviewedWeeksCaption}</p>
         </div>
 
         <div className="p-4 sm:p-5">
