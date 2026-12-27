@@ -91,7 +91,7 @@ describe("PersonalCoachCard", () => {
 
   it.each([
     ["open_today", "Mở Hôm nay", "/12-week-system?tab=today"],
-    ["open_week_review", "Review tuần", "/12-week-system?tab=week"],
+    ["open_week_review", "Đánh giá tuần", "/12-week-system?tab=week"],
     ["open_week_plan", "Xem kế hoạch tuần", "/12-week-system?tab=week"],
   ] as const)("maps %s to a trusted route", (type, label, href) => {
     hookMock.state = {

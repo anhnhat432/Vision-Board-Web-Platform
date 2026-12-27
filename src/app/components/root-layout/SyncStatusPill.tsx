@@ -1,4 +1,5 @@
 import {
+  AlertTriangle,
   CheckCircle2,
   Clock3,
   Loader2,
@@ -15,6 +16,7 @@ import {
   SyncSyncingDot,
 } from "@/app/components/illustrations";
 import { getLastOutboxSyncSnapshot } from "@/app/utils/production";
+import { resolveSyncDisplayState } from "@/app/utils/sync-display-status";
 import { useAutoCloudSyncContext } from "@/features/plan12week/hooks/AutoCloudSyncProvider";
 
 // Chỉ dùng cho test/harness (twoDeviceSync.e2e, AutoCloudConflictDialog.test).
@@ -27,6 +29,7 @@ type SyncPillState =
   | "syncing"
   | "email_unverified"
   | "offline"
+  | "error"
   | "pending"
   | "ok"
   | "idle";
@@ -50,19 +53,6 @@ function formatRelativeSyncTime(value: string | null): string | null {
   return `${diffHours} giờ trước`;
 }
 
-function getSyncState(input: {
-  syncing: boolean;
-  online: boolean;
-  pendingCount: number;
-  lastSyncedAt: string | null;
-}): SyncPillState {
-  if (input.syncing) return "syncing";
-  if (!input.online) return "offline";
-  if (input.pendingCount > 0) return "pending";
-  if (input.lastSyncedAt) return "ok";
-  return "idle";
-}
-
 function getPendingCopy(count: number): string {
   return count > 0
     ? `${count} thay đổi chưa sao lưu`
@@ -74,6 +64,7 @@ function getTooltip(
   relativeTime: string | null,
   pendingCount: number,
   emailUnverifiedMessage?: string,
+  errorMessage?: string,
 ): string {
   if (state === "email_unverified") {
     return emailUnverifiedMessage
@@ -88,6 +79,11 @@ function getTooltip(
     return `Đã lưu trên thiết bị này. Chưa sao lưu. Sẽ sao lưu vào tài khoản khi có mạng; ${getPendingCopy(
       pendingCount,
     )}.`;
+  if (state === "error") {
+    return errorMessage
+      ? `Lần đồng bộ gần nhất gặp lỗi: ${errorMessage}. Dữ liệu trên thiết bị vẫn an toàn.`
+      : `Lần đồng bộ gần nhất gặp lỗi. Dữ liệu trên thiết bị vẫn an toàn; ${getPendingCopy(pendingCount)}.`;
+  }
   if (state === "pending")
     return `Đã lưu trên thiết bị này. Chưa sao lưu. Bấm để sao lưu ngay; ${getPendingCopy(pendingCount)}.`;
 
@@ -131,14 +127,19 @@ export function SyncStatusPill({ compact = false }: SyncStatusPillProps) {
   const pendingCountForCopy = syncBlockedByEmailVerification
     ? lastOutboxSyncSnapshot.pendingCount
     : syncState.pendingCount;
-  const state = syncBlockedByEmailVerification
-    ? "email_unverified"
-    : getSyncState({
-        syncing: syncState.syncing,
-        online: syncState.online,
-        pendingCount: syncState.pendingCount,
-        lastSyncedAt: syncState.lastSyncedAt,
-      });
+  const resolvedSharedState = resolveSyncDisplayState({
+    pauseReason: syncState.pauseReason,
+    emailUnverified: syncBlockedByEmailVerification,
+    syncing: syncState.syncing,
+    online: syncState.online,
+    pendingCount: syncState.pendingCount,
+    lastSyncedAt: syncState.lastSyncedAt,
+    lastResult: syncState.lastResult,
+  });
+  const state: SyncPillState =
+    resolvedSharedState === "local_import_pending" || resolvedSharedState === "account_unavailable"
+      ? "idle"
+      : resolvedSharedState;
 
   const [showSuccess, setShowSuccess] = useState(false);
   const prevSyncStateRef = useRef<SyncPillState | null>(null);
@@ -185,6 +186,7 @@ export function SyncStatusPill({ compact = false }: SyncStatusPillProps) {
     relativeTime,
     pendingCountForCopy,
     lastOutboxSyncSnapshot?.message,
+    syncState.lastResult?.message,
   );
   const baseClass =
     "inline-flex max-w-full items-center gap-1.5 rounded-full border px-2 py-1 text-xs font-medium leading-none transition-all duration-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-app-accent/30 animate-in fade-in zoom-in-95 duration-200";
@@ -201,7 +203,7 @@ export function SyncStatusPill({ compact = false }: SyncStatusPillProps) {
       dot: <SyncIdleDot className="h-4 w-4" />,
       icon: <ShieldAlert className="h-3 w-3" />,
       label: "Email chưa xác thực. Chưa sao lưu",
-      tone: "border-app-warm-border bg-app-warm-soft text-app-warm",
+      tone: "border-app-status-warning/40 bg-[var(--app-status-warning-soft)] text-app-ink",
     },
     offline: {
       dot: <SyncIdleDot className="h-4 w-4" />,
@@ -209,11 +211,17 @@ export function SyncStatusPill({ compact = false }: SyncStatusPillProps) {
       label: "Đã lưu trên thiết bị này. Chưa sao lưu",
       tone: "border-app-line bg-app-surface text-app-ink-soft",
     },
+    error: {
+      dot: <SyncIdleDot className="h-4 w-4" />,
+      icon: <AlertTriangle className="h-3 w-3 text-app-status-error" />,
+      label: "Sao lưu gặp lỗi",
+      tone: "border-app-status-error/40 bg-[var(--app-status-error-soft)] text-app-status-error",
+    },
     pending: {
       dot: <SyncSyncingDot className="h-4 w-4" />,
       icon: <Upload className="h-3 w-3" />,
       label: "Đã lưu trên thiết bị này. Chưa sao lưu",
-      tone: "border-app-warm-border bg-app-warm-soft text-app-warm",
+      tone: "border-app-status-warning/40 bg-[var(--app-status-warning-soft)] text-app-ink",
     },
     ok: {
       dot: <SyncOkDot className="h-4 w-4" />,

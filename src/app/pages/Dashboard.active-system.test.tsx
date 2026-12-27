@@ -427,7 +427,7 @@ describe("Dashboard active 12-week system UX", () => {
 
     await user.click(taskButton);
 
-    expect(await screen.findByRole("link", { name: "Review tuần" })).toBeInTheDocument();
+    expect(await screen.findByRole("link", { name: "Đánh giá tuần" })).toBeInTheDocument();
     expect(screen.queryByRole("link", { name: /Mở đánh giá tuần/ })).not.toBeInTheDocument();
   });
 

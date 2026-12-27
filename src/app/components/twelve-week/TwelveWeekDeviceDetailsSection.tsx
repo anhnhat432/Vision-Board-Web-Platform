@@ -414,7 +414,7 @@ export function TwelveWeekDataSafety({
               Dữ liệu lưu trên thiết bị
             </p>
             <ul className="mt-2 space-y-1 text-sm leading-6 text-app-ink">
-              <li>• Mục tiêu, tactic, check-in, review hàng tuần</li>
+              <li>• Mục tiêu, hành động lặp lại, check-in, đánh giá hàng tuần</li>
               <li>• Nhật ký phản tư và vision board</li>
               <li>• Nhật ký thao tác trên thiết bị (nếu bật)</li>
               <li>• Cài đặt ưu tiên và trạng thái gói Plus trên thiết bị</li>

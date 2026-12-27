@@ -141,12 +141,12 @@ export function buildAdaptiveTemplateSupport(input: {
         week1CadenceHint: "Giữ 3-4 slot tiến độ chính đẹp trong tuần, rồi mới tính phần bổ sung.",
         recommendedReviewDay: "Sunday",
         recommendedReviewReason:
-          "Review cuối tuần hợp hơn với kiểu tích lũy đều, vì bạn sẽ có đủ cả tuần để nhìn ra nhịp thật.",
+          "Đánh giá cuối tuần hợp hơn với kiểu tích lũy đều, vì bạn sẽ có đủ cả tuần để nhìn ra nhịp thật.",
         recommendedLoadPreference: "balanced",
         recommendedLoadReason:
           "Kiểu mục tiêu này thắng nhờ đều và bền, nên cân bằng thường tốt hơn là ép mạnh hay hạ quá nhẹ.",
         week4MilestoneSuggestion: `Đã có một nhịp đều cho ${goalLabel}, tuần nào cũng chạm được phần việc chính thay vì làm theo hứng.`,
-        week8MilestoneSuggestion: "Tiến độ đi lên đều hơn và review tuần không còn cảm giác phải kéo lại từ đầu.",
+        week8MilestoneSuggestion: "Tiến độ đi lên đều hơn và đánh giá tuần không còn cảm giác phải kéo lại từ đầu.",
       };
     case "job-search-pipeline":
       return {
@@ -177,7 +177,7 @@ export function buildAdaptiveTemplateSupport(input: {
         week1CadenceHint: "Đầu tuần tạo bản đầu, giữa tuần hoàn thiện, cuối tuần chốt hoặc gửi đi.",
         recommendedReviewDay: "Friday",
         recommendedReviewReason:
-          "Review vào thứ Sáu giúp bạn khóa đầu ra sớm và còn cuối tuần để thở hoặc chuẩn bị vòng tiếp theo.",
+          "Đánh giá tuần vào thứ Sáu giúp bạn khóa đầu ra sớm và còn cuối tuần để thở hoặc chuẩn bị vòng tiếp theo.",
         recommendedLoadPreference: "balanced",
         recommendedLoadReason: "Bạn cần đủ tải để ra đầu ra thật, nhưng vẫn phải chừa chỗ để hoàn thiện và gửi đi.",
         week4MilestoneSuggestion: `Mỗi tuần đều chốt được ít nhất một đầu ra nhỏ cho ${goalLabel}, thay vì chỉ dừng ở chuẩn bị.`,
@@ -204,18 +204,18 @@ export function buildAdaptiveTemplateSupport(input: {
         ],
         weekPlanFocuses: buildFocusPhases({
           early: "Tăng tốc có kiểm soát: giữ hai trục chính rồi mới thêm phần mở rộng.",
-          middle: "Đẩy nhanh tiến độ nhưng không hi sinh ngày review và khoảng thở.",
+          middle: "Đẩy nhanh tiến độ nhưng không hi sinh ngày đánh giá tuần và khoảng thở.",
           final: "Giữ tốc độ cao ở đúng chỗ đang hiệu quả, tránh ôm thêm việc mới vào cuối chu kỳ.",
         }),
         week1Headline: "Tuần 1 tăng tốc nhưng vẫn phải giữ khoảng thở.",
-        week1Support: `Với ${goalLabel}, tuần đầu nên đẩy nhịp vừa đủ để thấy tiến nhanh hơn, nhưng vẫn phải giữ chỗ để review và điều chỉnh.`,
+        week1Support: `Với ${goalLabel}, tuần đầu nên đẩy nhịp vừa đủ để thấy tiến nhanh hơn, nhưng vẫn phải giữ chỗ để đánh giá tuần và điều chỉnh.`,
         week1CadenceHint: "Dồn phần sâu vào nửa đầu tuần, để cuối tuần còn khoảng thở cho việc chốt lại.",
         recommendedReviewDay: "Friday",
         recommendedReviewReason:
           "Với kiểu tăng tốc có kiểm soát, khóa tuần vào thứ Sáu giúp bạn hãm lại đúng lúc trước khi tuần mới bắt đầu.",
         recommendedLoadPreference: "push",
-        recommendedLoadReason: "Khung này phù hợp để đẩy tải nhẹ lên, nhưng vẫn có review sớm để không lao quá đà.",
-        week4MilestoneSuggestion: `Tăng được nhịp thực thi cho ${goalLabel} mà tuần vẫn còn chỗ để review và chỉnh tải.`,
+        recommendedLoadReason: "Khung này phù hợp để đẩy tải nhẹ lên, nhưng vẫn có đánh giá tuần sớm để không lao quá đà.",
+        week4MilestoneSuggestion: `Tăng được nhịp thực thi cho ${goalLabel} mà tuần vẫn còn chỗ để đánh giá tuần và chỉnh tải.`,
         week8MilestoneSuggestion: "Giữ được tốc độ cao hơn nhưng không còn cảm giác bị loãng hoặc hụt hơi giữa tuần.",
       };
     case "exam-deep-study":
@@ -247,7 +247,7 @@ export function buildAdaptiveTemplateSupport(input: {
         week1CadenceHint: "Rải đều buổi học trong tuần, xen kẽ ôn và kiểm tra mức hiểu, đừng dồn tất cả vào 2-3 ngày.",
         recommendedReviewDay: "Sunday",
         recommendedReviewReason:
-          "Review cuối tuần giúp bạn nhìn rõ tuần học được bao nhiêu, còn cách deadline bao xa và cần điều chỉnh tốc độ không.",
+          "Đánh giá cuối tuần giúp bạn nhìn rõ tuần học được bao nhiêu, còn cách hạn bao xa và cần điều chỉnh tốc độ không.",
         recommendedLoadPreference: "balanced",
         recommendedLoadReason:
           "Học cho thi cần đều và ổn định, không nên ép quá mạnh ở đầu rồi mất sức trước ngày thi.",
@@ -283,7 +283,7 @@ export function buildAdaptiveTemplateSupport(input: {
         week1CadenceHint: "Chọn 3 ngày tập cách đều nhau trong tuần, tránh 2 ngày tập liên tiếp khi mới bắt đầu guồng.",
         recommendedReviewDay: "Sunday",
         recommendedReviewReason:
-          "Review cuối tuần hợp nhất khi mục tiêu sức khỏe cần đủ cả tuần để thấy rõ nhịp phục hồi và chất lượng tập.",
+          "Đánh giá cuối tuần hợp nhất khi mục tiêu sức khỏe cần đủ cả tuần để thấy rõ nhịp phục hồi và chất lượng tập.",
         recommendedLoadPreference: "lighter",
         recommendedLoadReason: "Bắt đầu nhẹ để vào guồng trước. Tuần sau mới tăng tải khi nhịp đã ổn định.",
         week4MilestoneSuggestion: `Nhịp ${goalLabel} đã thành thói quen và bạn không còn phải nhắc nhở bản thân phải tập.`,

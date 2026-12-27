@@ -166,7 +166,7 @@ export function UpgradePaywallDialog({
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent
-        className="flex max-h-[calc(100dvh-1.5rem)] w-full flex-col gap-0 overflow-hidden border border-app-line bg-app-surface p-0 shadow-app-lg [&>button[data-slot=dialog-close]]:hidden max-sm:fixed max-sm:bottom-0 max-sm:left-0 max-sm:top-auto max-sm:max-w-none max-sm:translate-x-0 max-sm:translate-y-0 max-sm:rounded-b-none max-sm:rounded-t-[var(--app-radius-card-lg)] sm:max-w-[500px] sm:rounded-[var(--app-radius-card-lg)]"
+        className="flex max-h-[calc(100dvh-1.5rem)] w-full flex-col gap-0 overflow-hidden border border-app-line bg-app-surface p-0 sm:p-0 shadow-app-lg [&>button[data-slot=dialog-close]]:hidden max-sm:fixed max-sm:bottom-0 max-sm:left-0 max-sm:top-auto max-sm:max-w-none max-sm:translate-x-0 max-sm:translate-y-0 max-sm:rounded-b-none max-sm:rounded-t-[var(--app-radius-card-lg)] sm:max-w-[500px] sm:rounded-[var(--app-radius-card-lg)]"
         onOpenAutoFocus={(event) => {
           event.preventDefault();
           dialogTitleRef.current?.focus({ preventScroll: true });
@@ -237,7 +237,7 @@ export function UpgradePaywallDialog({
             <div
               role="status"
               data-testid="paid-checkout-disabled-banner"
-              className="rounded-control border border-app-status-warning/40 bg-app-status-warning/12 p-4 text-[13px] text-app-ink"
+              className="rounded-control border border-app-status-warning/40 bg-[var(--app-status-warning-soft)] p-4 text-[13px] text-app-ink"
             >
               <p className="flex items-center gap-2 font-semibold">
                 <LockKeyhole className="size-4 shrink-0 text-app-status-warning" aria-hidden="true" />

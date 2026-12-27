@@ -50,7 +50,7 @@ function buildSummaryItems(summary: LocalDataMigrationSummary): string[] {
     formatCount(summary.twelveWeekSystemCount, "chu kỳ 12 tuần"),
     formatCount(summary.taskCount, "việc"),
     formatCount(summary.dailyCheckInCount, "check-in ngày"),
-    formatCount(summary.weeklyReviewCount, "review tuần"),
+    formatCount(summary.weeklyReviewCount, "đánh giá tuần"),
     formatCount(summary.wheelRecordCount, "bản cân bằng cuộc sống"),
     formatCount(summary.reflectionCount, "ghi chú nhìn lại"),
     formatCount(summary.visionBoardCount, "vision board"),
@@ -67,7 +67,7 @@ function buildValidationCountSummary(report: TwelveWeekImportValidationReport | 
     formatCount(counts.weeks, "tuần"),
     formatCount(counts.tasks, "việc"),
     formatCount(counts.dailyCheckIns, "check-in ngày"),
-    formatCount(counts.weeklyReviews, "review tuần"),
+    formatCount(counts.weeklyReviews, "đánh giá tuần"),
   ]
     .filter((item) => !item.startsWith("0 "))
     .join(", ");

@@ -183,7 +183,7 @@ export function DailyFocusCard({
           <p className="mt-1 max-w-[48ch] text-[15px] text-app-ink-muted">{description}</p>
         </div>
         <Button variant="outline" size="sm" asChild>
-          <Link to="/12-week-system?tab=week">{reviewDueToday ? "Review tuần" : "Xem tuần này"}</Link>
+          <Link to="/12-week-system?tab=week">{reviewDueToday ? "Đánh giá tuần" : "Xem tuần này"}</Link>
         </Button>
       </div>
     </section>

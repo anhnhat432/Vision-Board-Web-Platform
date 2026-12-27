@@ -574,12 +574,12 @@ describe("TwelveWeekWeekTab review flow", () => {
     );
 
     await user.click(screen.getByRole("button", { name: /Tuần 1, đã chốt đánh giá/i }));
-    expect(screen.getByText(/Review lịch sử đã lưu/i)).toBeInTheDocument();
+    expect(screen.getByText(/Đánh giá tuần trước đã lưu/i)).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /Xác nhận thay đổi tuần sau/i })).not.toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: /Chỉnh sửa đánh giá/i }));
 
     expect(onPrepareReviewEdit).toHaveBeenCalledWith(1);
-    expect(screen.getByTestId("weekly-review-readiness")).toHaveTextContent(/chỉ cập nhật review lịch sử/i);
+    expect(screen.getByTestId("weekly-review-readiness")).toHaveTextContent(/chỉ cập nhật đánh giá tuần trước/i);
     for (const button of screen.getAllByRole("button", { name: "Lưu đánh giá" })) {
       expect(button).toBeEnabled();
     }
@@ -674,7 +674,7 @@ describe("TwelveWeekWeekTab review flow", () => {
     expect(summary).toHaveTextContent("Việc tùy chọn buổi tối");
     expect(summary).toHaveTextContent("Protect morning focus.");
     expect(summary).toHaveTextContent("Ship next");
-    expect(screen.getByText("Review đã lưu. Kế hoạch tuần sau chưa thay đổi.")).toBeInTheDocument();
+    expect(screen.getByText("Đánh giá tuần đã lưu. Kế hoạch tuần sau chưa thay đổi.")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: /Xác nhận thay đổi tuần sau/i })).toBeInTheDocument();
   });
 });

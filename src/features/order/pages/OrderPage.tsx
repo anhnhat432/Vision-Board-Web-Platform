@@ -23,14 +23,18 @@ import {
   type OrderDraft,
 } from "@/features/order/lib/pricing";
 import { type ValidateErrorKey, validateOrderDraft } from "@/features/order/lib/validators";
-import { createLocalOrder, type LocalOrderDiscount } from "@/features/order/storage/order";
+import {
+  createLocalOrder,
+  type LocalOrderDiscount,
+  updateLocalOrder,
+} from "@/features/order/storage/order";
 import { apiClient, isRateLimitError } from "@/lib/api/apiClient";
 import { saveOrderLink } from "@/lib/api/orderLinkStore";
 import { useAuthContext } from "@/lib/auth/AuthContext";
 import { createOrder } from "@/services/orderService";
 
 import { FrameSizePicker } from "../components/FrameSizePicker";
-import { NotesField, type NotesFieldValue } from "../components/NotesField";
+import { NotesField, type NotesFieldValue, parseKeywordsInput } from "../components/NotesField";
 import { OrderSummary } from "../components/OrderSummary";
 import { ShippingForm, type ShippingFormValue } from "../components/ShippingForm";
 import { StickerAddon } from "../components/StickerAddon";
@@ -175,6 +179,7 @@ export function OrderPage() {
   });
   const [notes, setNotes] = useState<NotesFieldValue>({ keywords: [], note: "" });
   const [submitting, setSubmitting] = useState(false);
+  const [submittedSuccess, setSubmittedSuccess] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
   const [pendingLocalOrderId, setPendingLocalOrderId] = useState<string | null>(null);
   const [touched, setTouched] = useState<Partial<Record<ValidateErrorKey, boolean>>>({});
@@ -183,6 +188,8 @@ export function OrderPage() {
   const [couponDiscount, setCouponDiscount] = useState<DiscountInfo | null>(null);
   const [saleEvent, setSaleEvent] = useState<OrderSaleEventInfo | null>(null);
   const submittingRef = useRef(false);
+  const submittedSuccessRef = useRef(false);
+  const latestKeywordsRawRef = useRef<string | null>(null);
 
   const { user } = useAuthContext();
   const emailVerified = isRealMode() ? (user?.emailVerified ?? false) : true;
@@ -282,7 +289,32 @@ export function OrderPage() {
     }
   }, []);
 
-  function buildOrderPayload() {
+  function resolveCurrentKeywords(): string[] {
+    if (latestKeywordsRawRef.current !== null) {
+      return parseKeywordsInput(latestKeywordsRawRef.current);
+    }
+    return notes.keywords;
+  }
+
+  function buildLocalOrderInput(keywords: string[]) {
+    return {
+      lines,
+      subtotalVnd: subtotal,
+      shippingVnd: shippingCost,
+      totalVnd: orderTotal,
+      discount: orderDiscount,
+      fullName: shipping.fullName,
+      email: shipping.email,
+      phone: shipping.phone,
+      shippingAddress: shipping.shippingAddress,
+      goalId: shipping.goalId,
+      goalTitle: shipping.goalTitle,
+      keywords,
+      note: notes.note,
+    };
+  }
+
+  function buildOrderPayload(keywords: string[]) {
     return {
       itemIds: [...(draft.frameItemId ? [draft.frameItemId] : []), ...draft.themeItemIds],
       sticker: draft.stickerSelection,
@@ -292,7 +324,7 @@ export function OrderPage() {
       shippingAddress: shipping.shippingAddress,
       goalId: shipping.goalId,
       goalTitle: shipping.goalTitle,
-      keywords: notes.keywords,
+      keywords,
       note: notes.note,
       ...(couponDiscount?.discountCode ? { couponCode: couponDiscount.discountCode } : {}),
     };
@@ -314,6 +346,7 @@ export function OrderPage() {
   }
 
   function handlePlaceOrder() {
+    if (submittingRef.current || submittedSuccessRef.current) return;
     if (!validation.ok) {
       setSubmitAttempted(true);
       return;
@@ -331,28 +364,21 @@ export function OrderPage() {
   }
 
   async function handleConfirmSubmit() {
-    if (submittingRef.current) return;
+    if (submittingRef.current || submittedSuccessRef.current) return;
     submittingRef.current = true;
     setSubmitting(true);
     setSubmitError(null);
 
+    const resolvedKeywords = resolveCurrentKeywords();
+    const localInput = buildLocalOrderInput(resolvedKeywords);
+
     let order: ReturnType<typeof createLocalOrder>;
     try {
-      order = createLocalOrder({
-        lines,
-        subtotalVnd: subtotal,
-        shippingVnd: shippingCost,
-        totalVnd: orderTotal,
-        discount: orderDiscount,
-        fullName: shipping.fullName,
-        email: shipping.email,
-        phone: shipping.phone,
-        shippingAddress: shipping.shippingAddress,
-        goalId: shipping.goalId,
-        goalTitle: shipping.goalTitle,
-        keywords: notes.keywords,
-        note: notes.note,
-      });
+      if (pendingLocalOrderId) {
+        order = updateLocalOrder(pendingLocalOrderId, localInput) ?? createLocalOrder(localInput);
+      } else {
+        order = createLocalOrder(localInput);
+      }
     } catch {
       setSubmitError("Không thể tạo đơn lúc này. Vui lòng thử lại.");
       setSubmitting(false);
@@ -361,12 +387,16 @@ export function OrderPage() {
       return;
     }
 
-    setPendingLocalOrderId(order.id);
+    if (order.id !== pendingLocalOrderId) {
+      setPendingLocalOrderId(order.id);
+    }
 
-    const payload = buildOrderPayload();
+    const payload = buildOrderPayload(resolvedKeywords);
     try {
       const backendOrder = await createOrder(payload);
       saveOrderLink(order.id, backendOrder.id);
+      submittedSuccessRef.current = true;
+      setSubmittedSuccess(true);
       setSubmitting(false);
       submittingRef.current = false;
       setShowConfirmDialog(false);
@@ -374,6 +404,8 @@ export function OrderPage() {
       setTimeout(() => navigateToOrderStatus(order.id), 600);
     } catch (err: unknown) {
       if (isOfflineError(err)) {
+        submittedSuccessRef.current = true;
+        setSubmittedSuccess(true);
         setSubmitting(false);
         submittingRef.current = false;
         setShowConfirmDialog(false);
@@ -386,21 +418,29 @@ export function OrderPage() {
   }
 
   async function retryBackendSync() {
-    if (!pendingLocalOrderId || submittingRef.current) return;
+    if (!pendingLocalOrderId || submittingRef.current || submittedSuccessRef.current) return;
 
     submittingRef.current = true;
     setSubmitting(true);
     setSubmitError(null);
 
-    const payload = buildOrderPayload();
+    const resolvedKeywords = resolveCurrentKeywords();
+    const localInput = buildLocalOrderInput(resolvedKeywords);
+    updateLocalOrder(pendingLocalOrderId, localInput);
+
+    const payload = buildOrderPayload(resolvedKeywords);
     try {
       const backendOrder = await createOrder(payload);
       saveOrderLink(pendingLocalOrderId, backendOrder.id);
+      submittedSuccessRef.current = true;
+      setSubmittedSuccess(true);
       setSubmitting(false);
       submittingRef.current = false;
       navigateToOrderStatus(pendingLocalOrderId);
     } catch (err: unknown) {
       if (isOfflineError(err)) {
+        submittedSuccessRef.current = true;
+        setSubmittedSuccess(true);
         setSubmitting(false);
         submittingRef.current = false;
         navigateToOrderStatus(pendingLocalOrderId);
@@ -420,7 +460,7 @@ export function OrderPage() {
       </header>
 
       {isFromFallback ? (
-        <div className="mt-4 rounded-control border border-app-status-warning/35 bg-app-status-warning/12 px-4 py-2.5 text-[13px] text-app-ink">
+        <div className="mt-4 rounded-control border border-app-status-warning/40 bg-[var(--app-status-warning-soft)] px-4 py-2.5 text-[13px] text-app-ink">
           Đang dùng giá đã lưu — vui lòng kiểm tra lại trước khi đặt.
         </div>
       ) : null}
@@ -493,7 +533,16 @@ export function OrderPage() {
               errors={visibleShippingErrors}
             />
             <div id="step-5" className="pt-1">
-              <NotesField value={notes} onChange={setNotes} />
+              <NotesField
+                value={notes}
+                onChange={(next) => {
+                  latestKeywordsRawRef.current = null;
+                  setNotes(next);
+                }}
+                onKeywordsRawChange={(raw) => {
+                  latestKeywordsRawRef.current = raw;
+                }}
+              />
             </div>
           </section>
 
@@ -506,12 +555,15 @@ export function OrderPage() {
               totalVnd={orderTotal}
               discount={orderDiscount}
               isSubmittable={validation.ok}
-              isSubmitting={submitting}
+              isSubmitting={submitting || submittedSuccess}
               missingFields={missingFields}
               onSubmit={handlePlaceOrder}
               selectedFrame={selectedFrame}
               selectedThemes={selectedThemes}
               selectedSticker={selectedSticker}
+              submitError={submitError}
+              canRetry={Boolean(pendingLocalOrderId)}
+              onRetry={retryBackendSync}
               hideSubmitButton
             />
             <BillingDiscountSection
@@ -532,12 +584,15 @@ export function OrderPage() {
             totalVnd={orderTotal}
             discount={orderDiscount}
             isSubmittable={validation.ok}
-            isSubmitting={submitting}
+            isSubmitting={submitting || submittedSuccess}
             missingFields={missingFields}
             onSubmit={handlePlaceOrder}
             selectedFrame={selectedFrame}
             selectedThemes={selectedThemes}
             selectedSticker={selectedSticker}
+            submitError={submitError}
+            canRetry={Boolean(pendingLocalOrderId)}
+            onRetry={retryBackendSync}
           />
           <BillingDiscountSection
             originalAmount={total}
@@ -545,19 +600,6 @@ export function OrderPage() {
             saleEvent={discountSectionSaleEvent}
             onCouponChange={handleCouponChange}
           />
-          {submitError ? (
-            <div
-              role="alert"
-              className="space-y-2.5 rounded-card border border-app-status-error/30 bg-app-status-error/10 p-4"
-            >
-              <p className="text-[14px] text-app-status-error">{submitError}</p>
-              {pendingLocalOrderId ? (
-                <Button type="button" variant="outline" size="sm" onClick={retryBackendSync} disabled={submitting}>
-                  Thử lại
-                </Button>
-              ) : null}
-            </div>
-          ) : null}
         </div>
       </section>
 
@@ -577,23 +619,23 @@ export function OrderPage() {
           <Button
             type="button"
             size="lg"
-            className="min-h-11 shrink-0 bg-app-accent px-5 text-[15px] font-semibold text-[var(--app-ink-on-accent)] hover:bg-app-accent-hover"
-            disabled={submitting}
+            className="min-h-11 shrink-0 bg-app-accent px-5 text-[15px] font-semibold text-[var(--app-ink-on-accent)] hover:bg-app-accent-hover disabled:opacity-60"
+            disabled={submitting || submittedSuccess}
             onClick={handlePlaceOrder}
           >
-            {submitting ? "Đang gửi..." : validation.ok ? "Đặt đơn" : "Kiểm tra lại"}
+            {submitting || submittedSuccess ? "Đang gửi..." : validation.ok ? "Đặt đơn" : "Kiểm tra lại"}
           </Button>
         </div>
         {submitError ? (
-          <div className="mx-auto mt-2 flex items-center justify-between gap-2 border-t border-app-line pt-2">
-            <p className="text-[12px] text-app-status-error">{submitError}</p>
+          <div className="mx-auto mt-2 flex items-center justify-between gap-2 rounded-control border border-app-status-error/40 bg-[var(--app-status-error-soft)] px-3 py-2">
+            <p className="text-[12px] font-medium text-app-status-error">{submitError}</p>
             {pendingLocalOrderId ? (
               <Button
                 type="button"
                 variant="outline"
                 size="sm"
                 onClick={retryBackendSync}
-                disabled={submitting}
+                disabled={submitting || submittedSuccess}
                 className="shrink-0"
               >
                 Thử lại
@@ -687,7 +729,7 @@ export function OrderPage() {
               <Button
                 type="button"
                 onClick={handleConfirmSubmit}
-                disabled={submitting}
+                disabled={submitting || submittedSuccess}
                 className="min-h-11 bg-app-accent px-5 text-[var(--app-ink-on-accent)] hover:bg-app-accent-hover disabled:opacity-60"
               >
                 <CalendarCheck className="size-4" aria-hidden="true" />

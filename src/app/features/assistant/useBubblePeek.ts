@@ -61,7 +61,7 @@ function getPersonalizedPeekPhrases(userId: string | null, route: string): strin
   } else if (route === "/12-week-setup") {
     phrases.push(
       "Thiết lập kế hoạch 12 tuần cần tập trung. Thử gợi ý 3 lead indicator nhé?",
-      "Bạn chọn ngày review tuần chưa? Chủ Nhật là lựa chọn phổ biến đó.",
+      "Bạn chọn ngày đánh giá tuần chưa? Chủ Nhật là lựa chọn phổ biến đó.",
       "Cần mình lên khung milestone cho tuần 4 và tuần 8 không?",
     );
   } else if (route === "/today" || route === "/12-week-system") {
@@ -84,7 +84,7 @@ function getPersonalizedPeekPhrases(userId: string | null, route: string): strin
     } else if (context.todayTasks.length > 0) {
       phrases.push(
         "Hôm nay bạn làm tuyệt lắm! Toàn bộ task đã hoàn thành.",
-        "Tiến độ hôm nay xuất sắc rồi. Nghỉ ngơi hoặc review lại nhé!",
+        "Tiến độ hôm nay xuất sắc rồi. Nghỉ ngơi hoặc đánh giá tuần lại nhé!",
       );
     }
   }

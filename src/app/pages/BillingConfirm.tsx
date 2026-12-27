@@ -247,6 +247,15 @@ export function BillingConfirm() {
     };
   }, [paidCheckoutDisabled]);
 
+  const disabledReason = useMemo(() => {
+    if (paidCheckoutDisabled || submitting) return null;
+    if (requiresCheckoutInfo && loadingInfo) return null;
+    if (requiresCheckoutInfo && !checkoutInfo) return "Chưa tải được thông tin thanh toán";
+    if (!isValidEmail(receiptEmail)) return "Nhập email nhận biên nhận";
+    if (!agreed) return "Cần đồng ý điều khoản trước";
+    return null;
+  }, [agreed, checkoutInfo, loadingInfo, paidCheckoutDisabled, receiptEmail, requiresCheckoutInfo, submitting]);
+
   const submitLabel = useMemo(() => {
     if (paidCheckoutDisabled) return "Tạm khóa thanh toán";
     if (submitting) return "Đang tạo thanh toán...";
@@ -460,7 +469,7 @@ export function BillingConfirm() {
           {paidCheckoutDisabled ? (
             <div
               data-testid="paid-checkout-disabled-banner"
-              className="rounded-card border border-app-status-warning/40 bg-app-status-warning/12 p-4 text-[14px] text-app-ink"
+              className="rounded-card border border-app-status-warning/40 bg-[var(--app-status-warning-soft)] p-4 text-[14px] text-app-ink"
             >
               <p className="flex items-center gap-2 font-semibold">
                 <LockKeyhole className="size-4 shrink-0 text-app-status-warning" aria-hidden="true" />
@@ -483,14 +492,14 @@ export function BillingConfirm() {
           {error ? (
             <div
               role="alert"
-              className="rounded-card border border-app-status-error/35 bg-app-status-error/10 px-4 py-3 text-[14px] text-app-status-error"
+              className="rounded-card border border-app-status-error/40 bg-[var(--app-status-error-soft)] px-4 py-3 text-[14px] font-medium text-app-status-error"
             >
               {error}
             </div>
           ) : null}
 
           {/* Desktop actions */}
-          <div className="hidden items-center gap-3 pt-1 lg:flex">
+          <div className="hidden flex-wrap items-center gap-3 pt-1 lg:flex">
             <Button
               type="button"
               size="lg"
@@ -516,6 +525,9 @@ export function BillingConfirm() {
             >
               Quay lại
             </Button>
+            {!canSubmit && !submitting && !paidCheckoutDisabled && disabledReason ? (
+              <p className="text-[13px] text-app-ink-muted">{disabledReason}</p>
+            ) : null}
           </div>
         </section>
 
@@ -574,6 +586,9 @@ export function BillingConfirm() {
 
       {/* Mobile sticky CTA above the 64px bottom nav bar */}
       <div className="fixed inset-x-0 bottom-[64px] z-30 border-t border-app-line bg-app-surface/95 px-5 py-3 backdrop-blur lg:hidden">
+        {!canSubmit && !submitting && !paidCheckoutDisabled && disabledReason ? (
+          <p className="mb-2 text-center text-[12px] text-app-ink-muted">{disabledReason}</p>
+        ) : null}
         <Button
           type="button"
           size="lg"

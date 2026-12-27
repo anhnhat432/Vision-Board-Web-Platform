@@ -44,6 +44,7 @@ import { cn } from "../components/ui/utils";
 import { useSyncedUserData } from "../hooks/useSyncedUserData";
 import { useTheme } from "../hooks/useTheme";
 import { isDemoMode } from "../utils/app-mode";
+import { resolveSyncDisplayState } from "../utils/sync-display-status";
 import { formatBillingExpiryDate, getBillingExpiryInfo } from "../utils/billing-expiry";
 import { downloadLocalUserDataBackup } from "../utils/local-data-backup";
 import {
@@ -287,7 +288,7 @@ export function SettingsPage() {
     try {
       await deleteAccount();
       await clearLocalAccountAfterDeletion();
-      toast.success("Đã gửi yêu cầu xóa tài khoản và xóa dữ liệu local trên thiết bị này.", { id: toastId });
+      toast.success("Đã gửi yêu cầu xóa tài khoản và xóa dữ liệu trên thiết bị này.", { id: toastId });
     } catch (error) {
       if (getErrorCode(error) === "firebase_account_delete_failed") {
         await clearLocalAccountAfterDeletion();
@@ -335,58 +336,62 @@ export function SettingsPage() {
       ? "Dữ liệu đang lưu trên thiết bị này. Đăng nhập để sao lưu vào tài khoản và dùng tiếp trên thiết bị khác."
       : null;
 
-  const hasLastSyncError = Boolean(
-    autoSyncState.lastResult &&
-      (autoSyncState.lastResult.status === "error" ||
-        autoSyncState.lastResult.status === "drain_failed" ||
-        autoSyncState.lastResult.status === "unsafe" ||
-        autoSyncState.lastResult.status === "conflict"),
-  );
+  const syncDisplayState = resolveSyncDisplayState({
+    pauseReason: autoSyncState.pauseReason,
+    emailUnverified: syncBlockedByEmailVerification,
+    accountUnavailable: Boolean(syncAccountUnavailableMessage),
+    syncing: autoSyncState.syncing,
+    online: autoSyncState.online,
+    pendingCount: autoSyncState.pendingCount,
+    lastSyncedAt: autoSyncState.lastSyncedAt,
+    lastResult: autoSyncState.lastResult,
+  });
+  const hasLastSyncError = syncDisplayState === "error";
 
   const SyncIcon =
-    autoSyncState.pauseReason === "local_import_pending" || syncBlockedByEmailVerification
+    syncDisplayState === "local_import_pending" || syncDisplayState === "email_unverified"
       ? ShieldAlert
-      : syncAccountUnavailableMessage
+      : syncDisplayState === "account_unavailable"
         ? User2
-        : autoSyncState.syncing
+        : syncDisplayState === "syncing"
           ? Loader2
-          : !autoSyncState.online
+          : syncDisplayState === "offline"
             ? WifiOff
-            : hasLastSyncError
+            : syncDisplayState === "error"
               ? AlertTriangle
-              : autoSyncState.pendingCount > 0
+              : syncDisplayState === "pending"
                 ? Upload
                 : CheckCircle2;
 
   const syncHeadline =
-    autoSyncState.pauseReason === "local_import_pending"
+    syncDisplayState === "local_import_pending"
       ? "Cần đối chiếu dữ liệu nhập"
-      : syncBlockedByEmailVerification
+      : syncDisplayState === "email_unverified"
         ? "Chưa xác thực email"
-        : syncAccountUnavailableMessage
+        : syncDisplayState === "account_unavailable"
           ? "Lưu trên thiết bị này"
-          : autoSyncState.syncing
+          : syncDisplayState === "syncing"
             ? "Đang sao lưu"
-            : !autoSyncState.online
+            : syncDisplayState === "offline"
               ? "Đang mất kết nối"
-              : hasLastSyncError
+              : syncDisplayState === "error"
                 ? "Sao lưu gặp lỗi"
-                : autoSyncState.pendingCount > 0
+                : syncDisplayState === "pending"
                   ? "Đang chờ đồng bộ"
                   : "Đã sao lưu";
 
   const syncStatusMessage =
-    autoSyncState.pauseReason === "local_import_pending"
+    syncDisplayState === "local_import_pending"
       ? "Dữ liệu nhập đang an toàn trên thiết bị nhưng chưa được đối chiếu với tài khoản."
-      : syncBlockedByEmailVerification
+      : syncDisplayState === "email_unverified"
         ? "Dữ liệu vẫn được lưu trên thiết bị này, nhưng chưa thể sao lưu lên tài khoản cho tới khi email được xác thực."
-        : syncAccountUnavailableMessage
+        : syncDisplayState === "account_unavailable"
           ? syncAccountUnavailableMessage
-          : !autoSyncState.online
+          : syncDisplayState === "offline"
             ? "Bạn đang mất kết nối. Dữ liệu vẫn được lưu trên thiết bị và sẽ gửi lên tài khoản khi có mạng."
-            : autoSyncState.syncing
+            : syncDisplayState === "syncing"
               ? "Đang sao lưu lên tài khoản. Bạn có thể tiếp tục dùng ứng dụng."
-              : hasLastSyncError
+              : syncDisplayState === "error"
                 ? "Lần đồng bộ gần nhất gặp lỗi. Dữ liệu trên thiết bị vẫn an toàn, bạn có thể thử kiểm tra lại."
                 : "Sao lưu sẵn sàng. Dữ liệu lưu trên thiết bị trước, rồi đồng bộ lên tài khoản.";
 
@@ -983,8 +988,8 @@ export function SettingsPage() {
             </AlertDialogTitle>
             <AlertDialogDescription>
               {clearDataConfirmStep === "review"
-                ? "Hành động này xóa dữ liệu local: mục tiêu, kế hoạch, nhật ký, vision board và các bản nháp trên thiết bị này. Dữ liệu sẽ mất và không khôi phục được."
-                : "Sau bước này, dữ liệu local trên thiết bị sẽ bị xóa và ứng dụng quay về trạng thái mới. Hành động này không thể hoàn tác từ trong ứng dụng."}
+                ? "Hành động này xóa dữ liệu trên thiết bị này: mục tiêu, kế hoạch, nhật ký, vision board và các bản nháp. Dữ liệu sẽ mất và không khôi phục được."
+                : "Sau bước này, dữ liệu trên thiết bị này sẽ bị xóa và ứng dụng quay về trạng thái mới. Hành động này không thể hoàn tác từ trong ứng dụng."}
             </AlertDialogDescription>
           </AlertDialogHeader>
           {clearDataConfirmStep === "review" ? (

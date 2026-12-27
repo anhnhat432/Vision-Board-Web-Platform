@@ -128,9 +128,9 @@ function BoardCollagePreview({ board }: { board: VisionBoard }) {
     if (count === 2) return "col-span-3 row-span-2";
     if (count === 3) return "col-span-2 row-span-2";
     if (count === 4) {
-      if (index === 0) return "col-span-3 row-span-2";
-      if (index === 1) return "col-span-3 row-span-1";
-      return "col-span-3 row-span-1 sm:col-span-3";
+      // Exact 6x2 gap-free rectangle (2 tall + 2 stacked tiles = 12 cells)
+      if (index === 0 || index === 1) return "col-span-2 row-span-2";
+      return "col-span-2 row-span-1";
     }
     if (count === 5) {
       // Exact 6x2 gap-free rectangle on both mobile & desktop (matches mockup 35 proportions)

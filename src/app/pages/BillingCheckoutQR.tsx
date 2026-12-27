@@ -419,7 +419,7 @@ export function BillingCheckoutQR() {
             Mã thanh toán đã hết hạn
           </h1>
 
-          <div className="flex items-start gap-3 rounded-control border border-app-status-warning/40 bg-app-status-warning/12 px-4 py-3.5 text-[14px] text-app-ink">
+          <div className="flex items-start gap-3 rounded-control border border-app-status-warning/40 bg-[var(--app-status-warning-soft)] px-4 py-3.5 text-[14px] text-app-ink">
             <Clock className="mt-0.5 size-5 shrink-0 text-app-status-warning" aria-hidden="true" />
             <p className="leading-relaxed">
               {paidCheckoutDisabled
@@ -478,7 +478,7 @@ export function BillingCheckoutQR() {
 
           <div
             role="alert"
-            className="flex items-start gap-3 rounded-control border border-app-status-error/30 bg-app-status-error/10 px-4 py-3.5 text-[15px] text-app-ink"
+            className="flex items-start gap-3 rounded-control border border-app-status-error/40 bg-[var(--app-status-error-soft)] px-4 py-3.5 text-[15px] text-app-ink"
           >
             <WifiOff className="mt-0.5 size-5 shrink-0 text-app-status-error" aria-hidden="true" />
             <p className="leading-relaxed">
@@ -539,7 +539,7 @@ export function BillingCheckoutQR() {
 
           <div
             data-testid="paid-checkout-disabled-banner"
-            className="rounded-card border border-app-status-warning/40 bg-app-status-warning/12 p-6 sm:p-8 space-y-4"
+            className="rounded-card border border-app-status-warning/40 bg-[var(--app-status-warning-soft)] p-6 sm:p-8 space-y-4"
           >
             <div className="flex size-12 items-center justify-center rounded-full bg-app-status-warning text-[var(--app-ink-on-accent)]">
               <LockKeyhole className="size-6" aria-hidden="true" />
@@ -708,7 +708,7 @@ export function BillingCheckoutQR() {
             </p>
           ) : null}
 
-          <div className="flex items-start gap-2.5 rounded-control border border-app-status-warning/35 bg-app-status-warning/12 px-4 py-3 text-[14px] leading-relaxed text-app-ink">
+          <div className="flex items-start gap-2.5 rounded-control border border-app-status-warning/40 bg-[var(--app-status-warning-soft)] px-4 py-3 text-[14px] leading-relaxed text-app-ink">
             <AlertTriangle className="mt-0.5 size-4 shrink-0 text-app-status-warning" aria-hidden="true" />
             <span>
               <strong>Giữ nguyên nội dung chuyển khoản.</strong> Sai nội dung thì phải đối chiếu tay.

@@ -844,7 +844,7 @@ export function BillingPlan() {
               {isInRenewalPriority
                 ? "Quyền Plus vẫn được giữ trong thời gian này. Gia hạn ngay để không bị tạm dừng."
                 : isExpired
-                  ? "Quyền Plus đã được thu hồi. Gia hạn để mở lại mẫu nâng cao, góc nhìn review và thống kê."
+                  ? "Quyền Plus đã được thu hồi. Gia hạn để mở lại khung gợi ý, đánh giá tuần nâng cao và thống kê."
                   : `Chu kỳ hiện tại hết hạn ngày ${formatBillingExpiryDate(expiryInfo.expiresAt)}. Gia hạn sớm để không bị gián đoạn quyền Plus.`}
             </p>
           </div>

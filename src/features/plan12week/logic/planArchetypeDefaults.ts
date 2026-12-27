@@ -490,7 +490,7 @@ const DEFAULTS: Record<GoalArchetype, ArchetypePlanFullDefaults> = {
     leadIndicatorSuggestions: ["1-2 việc cốt lõi đo được", "Một buổi nhìn lại ngắn hằng tuần"],
     milestoneTemplates: {
       week4: "Giữ nhịp 4 tuần đầu và có kết quả nhỏ đo được.",
-      week8: "Đạt nửa mục tiêu và có 2 bản review.",
+      week8: "Đạt nửa mục tiêu và có 2 bản đánh giá tuần.",
       week12: "Đạt mục tiêu + tổng kết chu kỳ.",
     },
     weekOneFocus: "Tuần 1 giữ nhẹ. Khi chỉ số rõ hơn, tăng tải từ tuần 2-3.",

@@ -55,6 +55,7 @@ import {
   APP_STORAGE_KEYS,
   addReflection,
   deleteReflection,
+  updateReflection,
   formatCalendarDate,
   formatDateInputValue,
   getActiveTwelveWeekGoal,
@@ -148,6 +149,7 @@ function ReflectionJournalContent() {
   const quickTextareaRef = useRef<HTMLTextAreaElement | null>(null);
 
   const [isEditorDialogOpen, setIsEditorDialogOpen] = useState(false);
+  const [editingReflectionId, setEditingReflectionId] = useState<string | null>(null);
   const [dialogReflection, setDialogReflection] = useState(() => createEmptyReflectionInput());
   const [reflectionToDelete, setReflectionToDelete] = useState<string | null>(null);
 
@@ -231,6 +233,27 @@ function ReflectionJournalContent() {
   };
 
   const handleSaveDialogReflection = () => {
+    const trimmedContent = dialogReflection.content.trim();
+    if (!trimmedContent) return;
+
+    if (editingReflectionId) {
+      const trimmedTitle = dialogReflection.title.trim() || getReflectionTitleFromContent(trimmedContent);
+      const updated = updateReflection(editingReflectionId, {
+        title: trimmedTitle,
+        content: trimmedContent,
+        mood: dialogReflection.mood,
+        date: dialogReflection.date,
+      });
+      if (updated) {
+        toast.success("Đã lưu thay đổi nhật ký.");
+        reloadUserData();
+        setEditingReflectionId(null);
+        setDialogReflection(createEmptyReflectionInput());
+        setIsEditorDialogOpen(false);
+      }
+      return;
+    }
+
     const saved = persistReflectionEntry(dialogReflection);
     if (saved) {
       setDialogReflection(createEmptyReflectionInput());
@@ -414,12 +437,24 @@ function ReflectionJournalContent() {
       </AlertDialog>
 
       {/* Edit / Full composer dialog */}
-      <Dialog open={isEditorDialogOpen} onOpenChange={setIsEditorDialogOpen}>
+      <Dialog
+        open={isEditorDialogOpen}
+        onOpenChange={(open) => {
+          setIsEditorDialogOpen(open);
+          if (!open) {
+            setEditingReflectionId(null);
+          }
+        }}
+      >
         <DialogContent className="max-h-[calc(100dvh-2rem)] max-w-2xl overflow-y-auto rounded-card">
           <DialogHeader>
-            <DialogTitle className="font-serif text-[20px] font-bold text-app-ink">Viết nhật ký mới</DialogTitle>
+            <DialogTitle className="font-serif text-[20px] font-bold text-app-ink">
+              {editingReflectionId ? "Sửa nhật ký" : "Viết nhật ký mới"}
+            </DialogTitle>
             <DialogDescription className="text-[14px] text-app-ink-muted">
-              Chỉnh ngày, tiêu đề và ghi lại suy nghĩ của bạn.
+              {editingReflectionId
+                ? "Cập nhật ngày, tiêu đề, tâm trạng hoặc nội dung trang nhật ký này."
+                : "Chỉnh ngày, tiêu đề và ghi lại suy nghĩ của bạn."}
             </DialogDescription>
           </DialogHeader>
           <div className="space-y-4 pt-2">
@@ -457,7 +492,9 @@ function ReflectionJournalContent() {
                 onChange={(event) => {
                   const nextContent = event.target.value;
                   setDialogReflection({ ...dialogReflection, content: nextContent });
-                  saveDraft(nextContent);
+                  if (!editingReflectionId) {
+                    saveDraft(nextContent);
+                  }
                 }}
               />
             </div>
@@ -504,7 +541,7 @@ function ReflectionJournalContent() {
                 onClick={handleSaveDialogReflection}
                 className="min-h-11 bg-app-accent text-[var(--app-ink-on-accent)] hover:bg-app-accent-hover"
               >
-                Lưu nhật ký
+                {editingReflectionId ? "Lưu thay đổi" : "Lưu nhật ký"}
               </Button>
             </div>
           </div>
@@ -582,6 +619,7 @@ function ReflectionJournalContent() {
                     <button
                       type="button"
                       onClick={() => {
+                        setEditingReflectionId(null);
                         setDialogReflection({
                           ...createEmptyReflectionInput(),
                           content: quickContent,
@@ -698,6 +736,7 @@ function ReflectionJournalContent() {
                       <button
                         type="button"
                         onClick={() => {
+                          setEditingReflectionId(null);
                           setDialogReflection({
                             ...createEmptyReflectionInput(),
                             content: quickContent,
@@ -725,6 +764,7 @@ function ReflectionJournalContent() {
                     <button
                       type="button"
                       onClick={() => {
+                        setEditingReflectionId(null);
                         setDialogReflection({
                           ...createEmptyReflectionInput(),
                           content: quickContent,
@@ -863,6 +903,7 @@ function ReflectionJournalContent() {
                               <DropdownMenuContent align="end">
                                 <DropdownMenuItem
                                   onClick={() => {
+                                    setEditingReflectionId(reflection.id);
                                     setDialogReflection({
                                       title: reflection.title,
                                       content: reflection.content,

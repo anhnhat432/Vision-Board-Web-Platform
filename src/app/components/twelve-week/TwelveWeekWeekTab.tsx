@@ -253,25 +253,25 @@ export function TwelveWeekWeekTab({
     ? "Không thể chốt tuần tương lai."
     : isHistoricalReviewWeek
       ? canSubmitWeeklyReview
-        ? "Review lịch sử đã đủ để lưu."
+        ? "Đánh giá tuần trước đã đủ để lưu."
         : "Hãy ghi lại ít nhất một điều trước khi lưu."
     : shouldConfirmEarlyReview
-      ? "Bạn đang chốt review sớm."
+      ? "Bạn đang chốt đánh giá tuần sớm."
       : canSubmitWeeklyReview
-        ? "Review đã đủ để lưu."
+        ? "Đánh giá tuần đã đủ để lưu."
         : isFinalWeek
           ? "Hãy ghi lại ít nhất một điều trước khi lưu."
           : "Hãy chốt ít nhất một thay đổi cho tuần sau.";
   const reviewStatusHint = isFutureReviewWeek
-    ? "Quay lại tuần hiện tại để chốt review này."
+    ? "Quay lại tuần hiện tại để chốt đánh giá tuần này."
     : isHistoricalReviewWeek
       ? canSubmitWeeklyReview
-        ? "Chỉnh sửa này chỉ cập nhật review lịch sử; kế hoạch các tuần đã bắt đầu không thay đổi."
+        ? "Chỉnh sửa này chỉ cập nhật đánh giá tuần trước; kế hoạch các tuần đã bắt đầu không thay đổi."
         : "Bạn có thể ghi điều nên giữ, nguyên nhân lệch nhịp hoặc bổ sung một thay đổi đã học được."
     : canSubmitWeeklyReview
       ? isFinalWeek
-        ? "Review tuần cuối sẽ không tạo hoặc áp dụng kế hoạch Tuần 13."
-        : "Review sẽ lưu trước. Kế hoạch tuần sau chỉ đổi sau bước xem trước và xác nhận."
+        ? "Đánh giá tuần cuối sẽ không tạo hoặc áp dụng kế hoạch Tuần 13."
+        : "Đánh giá tuần sẽ lưu trước. Kế hoạch tuần sau chỉ đổi sau bước xem trước và xác nhận."
       : isFinalWeek
         ? "Bạn có thể ghi điều nên giữ, nguyên nhân lệch nhịp hoặc điều muốn mang sang chu kỳ mới."
         : "Thêm 1-3 thay đổi đủ cụ thể trong câu hỏi số 3.";
@@ -382,10 +382,10 @@ export function TwelveWeekWeekTab({
       <AlertDialog open={showEarlyReviewConfirm} onOpenChange={setShowEarlyReviewConfirm}>
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>Lưu review trước khi tuần kết thúc?</AlertDialogTitle>
+            <AlertDialogTitle>Lưu đánh giá tuần trước khi tuần kết thúc?</AlertDialogTitle>
             <AlertDialogDescription>
-              Tuần hiện tại chưa tới ngày review. Nếu lưu sớm, hệ thống sẽ ghi nhận kết quả tuần này ngay bây giờ và
-              dùng dữ liệu đó để gợi ý bước tiếp theo.
+              Tuần hiện tại chưa tới ngày đánh giá tuần. Nếu lưu sớm, hệ thống sẽ ghi nhận kết quả tuần này ngay bây giờ
+              và dùng dữ liệu đó để gợi ý bước tiếp theo.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>

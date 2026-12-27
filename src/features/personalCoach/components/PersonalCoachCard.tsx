@@ -26,7 +26,7 @@ function getActionLink(action: CoachRecommendation["primaryAction"]): CoachActio
     case "open_today":
       return { href: "/12-week-system?tab=today", label: "Mở Hôm nay" };
     case "open_week_review":
-      return { href: "/12-week-system?tab=week", label: "Review tuần" };
+      return { href: "/12-week-system?tab=week", label: "Đánh giá tuần" };
     case "open_week_plan":
       return { href: "/12-week-system?tab=week", label: "Xem kế hoạch tuần" };
     case "none":

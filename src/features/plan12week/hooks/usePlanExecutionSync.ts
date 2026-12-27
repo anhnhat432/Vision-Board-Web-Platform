@@ -919,7 +919,7 @@ export function usePlanExecutionSync(options: UsePlanExecutionSyncOptions) {
             adjustments?: string;
           };
           const result = await syncWeeklyReviewNow(reviewPayload);
-          if (!result) throw new Error("Không đồng bộ được review tuần");
+          if (!result) throw new Error("Không đồng bộ được đánh giá tuần");
           return true;
         }
 

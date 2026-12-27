@@ -122,6 +122,7 @@ export function GuidedFlowShell({
               <button
                 type="button"
                 onClick={guideContext.openGuide}
+                data-screen-guide-anchor="true"
                 aria-label="Mở hướng dẫn sử dụng"
                 title="Hướng dẫn sử dụng"
                 className="relative inline-flex size-10 items-center justify-center rounded-[var(--app-radius-control)] border border-app-line bg-app-surface text-app-ink-muted transition-colors hover:bg-app-bg-subtle hover:text-app-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-app-accent/40"

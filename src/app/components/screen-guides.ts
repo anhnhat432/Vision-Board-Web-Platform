@@ -114,7 +114,7 @@ export const SCREEN_GUIDES = {
     intro: "Đây là màn bạn quay lại thường xuyên để biến kế hoạch thành tiến độ thật.",
     steps: [
       { label: "Bắt đầu từ Today", text: "Làm xong việc quan trọng nhất hôm nay trước để giữ nhịp." },
-      { label: "Nhìn lại cuối tuần", text: "Dành vài phút review để biết tuần sau nên giữ, tăng hay giảm tải." },
+      { label: "Nhìn lại cuối tuần", text: "Dành vài phút đánh giá tuần để biết tuần sau nên giữ, tăng hay giảm tải." },
       { label: "Theo dõi tiến độ", text: "Xem mình đang tiến gần mục tiêu hay cần chỉnh sớm." },
     ],
     tip: "Khi ngoại tuyến, dữ liệu vẫn nằm trên thiết bị và sẽ đồng bộ lại khi có mạng.",

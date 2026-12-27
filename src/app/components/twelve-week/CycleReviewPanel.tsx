@@ -128,7 +128,7 @@ export function CycleReviewPanel({
                     </li>
                   ))
                 ) : (
-                  <EmptyListItem>Chưa có góc nhìn nào được ghi trong 12 review.</EmptyListItem>
+                  <EmptyListItem>Chưa có góc nhìn nào được ghi trong 12 tuần đánh giá.</EmptyListItem>
                 )}
               </ul>
             </div>

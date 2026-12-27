@@ -24,7 +24,7 @@ const DEFAULT_PREVIEW: GoalPreviewData = {
     { emoji: "💼", bgClass: "bg-blue-800/10", borderClass: "border-blue-800/20" },
   ],
   visionLabel: '"Khát vọng tương lai"',
-  todayTasks: ['Đọc 30 trang "Atomic Habits"', "Ghi 3 dòng phản tư", "Review tuần lúc 21h"],
+  todayTasks: ['Đọc 30 trang "Atomic Habits"', "Ghi 3 dòng nhật ký", "Đánh giá tuần lúc 21h"],
   weekLabel: "Tuần 4/12",
 };
 

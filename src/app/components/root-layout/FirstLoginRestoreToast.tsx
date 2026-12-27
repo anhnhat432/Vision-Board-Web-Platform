@@ -5,7 +5,7 @@ import { useAutoCloudSyncContext } from "@/features/plan12week/hooks/AutoCloudSy
 
 function getRestoreDescription(weeklyReviewCount: number): string {
   if (weeklyReviewCount <= 0) return "Dữ liệu 12 tuần đã sẵn sàng trên thiết bị này.";
-  return `${weeklyReviewCount} review tuần đã được khôi phục.`;
+  return `${weeklyReviewCount} đánh giá tuần đã được khôi phục.`;
 }
 
 export function FirstLoginRestoreToast() {

@@ -6,7 +6,7 @@ import type {
 
 function getWorkloadRationale(context: PersonalCoachContext): string | null {
   if (context.reflection?.workloadDecision !== "reduce slightly") return null;
-  return "Trong review gần nhất, bạn đã chọn giảm tải; giữ một việc chính sẽ phù hợp hơn.";
+  return "Trong đánh giá tuần gần nhất, bạn đã chọn giảm tải; giữ một việc chính sẽ phù hợp hơn.";
 }
 
 function getPrimaryTaskRationale(context: PersonalCoachContext, task: CoachTask): string[] {
@@ -73,8 +73,8 @@ export function getDeterministicCoachFallback(
     return {
       title: "Chốt tuần trước",
       recommendation:
-        "Mở review tuần để xác nhận điều nên giữ, điều nên giảm và ưu tiên tiếp theo trước khi thêm việc.",
-      rationale: ["Theo lịch chu kỳ, review tuần đang đến hạn hôm nay."],
+        "Mở đánh giá tuần để xác nhận điều nên giữ, điều nên giảm và ưu tiên tiếp theo trước khi thêm việc.",
+      rationale: ["Theo lịch chu kỳ, đánh giá tuần đang đến hạn hôm nay."],
       primaryAction: { type: "open_week_review" },
     };
   }
@@ -83,7 +83,7 @@ export function getDeterministicCoachFallback(
     return {
       title: "Khép chu kỳ có chủ đích",
       recommendation:
-        "Mở kế hoạch tuần cuối để chốt cam kết cốt lõi và chuẩn bị review chu kỳ, thay vì mở rộng thêm việc.",
+        "Mở kế hoạch tuần cuối để chốt cam kết cốt lõi và chuẩn bị đánh giá chu kỳ, thay vì mở rộng thêm việc.",
       rationale: ["Theo kế hoạch, đây là tuần cuối của chu kỳ hiện tại."],
       primaryAction: { type: "open_week_plan" },
     };

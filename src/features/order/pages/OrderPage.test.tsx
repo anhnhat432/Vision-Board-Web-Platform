@@ -226,4 +226,48 @@ describe("OrderPage", () => {
       expect(screen.getByRole("alertdialog")).toBeInTheDocument();
     });
   });
+
+  it("reuses and updates the same pending local order if user re-submits after a 500 error and locks submit after success", async () => {
+    vi.mocked(createOrder)
+      .mockRejectedValueOnce(Object.assign(new Error(""), { status: 500 }))
+      .mockResolvedValueOnce({ id: "srv-reuse-1" } as Awaited<ReturnType<typeof createOrder>>);
+
+    renderOrderPage();
+    await selectFrameAndTheme();
+    await fillShippingForm();
+
+    fireEvent.click(screen.getByRole("button", { name: /^Đặt đơn$/ }));
+    await confirmDialog();
+
+    await waitFor(() => {
+      expect(
+        screen.getAllByText("Máy chủ đang gặp sự cố. Đơn của bạn đã được lưu cục bộ, có thể thử lại sau.").length,
+      ).toBeGreaterThan(0);
+    });
+
+    expect(getOrders()).toHaveLength(1);
+    const firstOrderId = getOrders()[0].id;
+
+    // User edits shipping name and re-clicks "Đặt đơn" instead of "Thử lại"
+    fireEvent.change(screen.getByLabelText(/Họ và tên/), { target: { value: "Nguyễn Minh Anh Đã Sửa" } });
+    fireEvent.click(screen.getByRole("button", { name: /^Đặt đơn$/ }));
+    await confirmDialog();
+
+    await waitFor(() => {
+      expect(saveOrderLink).toHaveBeenCalledWith(firstOrderId, "srv-reuse-1");
+    });
+
+    // Must still have ONLY 1 local order, updated with the new name
+    const ordersAfterResubmit = getOrders();
+    expect(ordersAfterResubmit).toHaveLength(1);
+    expect(ordersAfterResubmit[0].id).toBe(firstOrderId);
+    expect(ordersAfterResubmit[0].fullName).toBe("Nguyễn Minh Anh Đã Sửa");
+
+    // Submit buttons stay locked until navigation completes
+    for (const btn of screen.queryAllByRole("button", { name: /Đang gửi/i })) {
+      expect(btn).toBeDisabled();
+    }
+
+    expect(await screen.findByText("order-status")).toBeInTheDocument();
+  });
 });

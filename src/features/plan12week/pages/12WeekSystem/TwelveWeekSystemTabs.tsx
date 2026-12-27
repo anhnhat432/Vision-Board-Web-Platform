@@ -82,6 +82,7 @@ interface TwelveWeekSystemTabsProps {
   currentPlanFocus: string | null;
   currentPlanMilestone: string | null;
   reviewDueToday: boolean;
+  suppressTodayReviewDueBanner?: boolean;
   reviewStatusLabel: string;
   currentWeekScoreValue: number;
   weekCompletion: { completed: number; total: number; percent: number };
@@ -226,6 +227,7 @@ export function TwelveWeekSystemTabs({
   currentPlanFocus,
   currentPlanMilestone,
   reviewDueToday,
+  suppressTodayReviewDueBanner = false,
   reviewStatusLabel,
   currentWeekScoreValue,
   weekCompletion,
@@ -427,6 +429,7 @@ export function TwelveWeekSystemTabs({
                 currentWeekRange={currentWeekRange}
                 currentPlanFocus={currentPlanFocus ?? ""}
                 reviewDueToday={reviewDueToday}
+                suppressReviewDueBanner={suppressTodayReviewDueBanner}
                 reviewStatusLabel={reviewStatusLabel}
                 currentWeekScoreValue={currentWeekScoreValue}
                 weekCompletion={weekCompletion}
@@ -479,7 +482,7 @@ export function TwelveWeekSystemTabs({
               fallback={
                 <TwelveWeekTabFallback
                   title="Đang mở tab Tuần"
-                  description="Phần review tuần và gợi ý cho tuần sau sẽ hiện ra ngay sau khi tải xong."
+                  description="Phần đánh giá tuần và gợi ý cho tuần sau sẽ hiện ra ngay sau khi tải xong."
                 />
               }
             >

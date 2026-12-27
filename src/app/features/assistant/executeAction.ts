@@ -513,10 +513,10 @@ async function runAction(action: AssistantAction): Promise<ActionExecutionResult
         lagMetricCurrentValue: payloadUpdates.lagProgressValue,
       });
       if (commitResult.status === "not_found") {
-        return { success: false, message: "Dữ liệu review đã thay đổi. Hãy tải lại và thử lần nữa." };
+        return { success: false, message: "Dữ liệu đánh giá tuần đã thay đổi. Hãy tải lại và thử lần nữa." };
       }
       if (commitResult.status === "local_save_failed") {
-        return { success: false, message: "Không thể lưu review tuần trên thiết bị." };
+        return { success: false, message: "Không thể lưu đánh giá tuần trên thiết bị." };
       }
 
       if (typeof window !== "undefined") {
@@ -534,8 +534,8 @@ async function runAction(action: AssistantAction): Promise<ActionExecutionResult
 
       return buildVerifiedResult(
         verified,
-        `Đã cập nhật review tuần ${weekNumber} thành công.`,
-        `Đã thử cập nhật review tuần ${weekNumber} nhưng chưa xác minh được dữ liệu đã lưu.`,
+        `Đã cập nhật đánh giá tuần ${weekNumber} thành công.`,
+        `Đã thử cập nhật đánh giá tuần ${weekNumber} nhưng chưa xác minh được dữ liệu đã lưu.`,
       );
     }
 

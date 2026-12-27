@@ -20,6 +20,9 @@ export interface OrderSummaryProps {
   selectedThemes: CatalogItem[];
   selectedSticker: CatalogItem | null;
   hideSubmitButton?: boolean;
+  submitError?: string | null;
+  canRetry?: boolean;
+  onRetry?: () => void;
 }
 
 export function OrderSummary({
@@ -36,6 +39,9 @@ export function OrderSummary({
   selectedThemes,
   selectedSticker,
   hideSubmitButton = false,
+  submitError = null,
+  canRetry = false,
+  onRetry,
 }: OrderSummaryProps) {
   const hasSelectedPreview = Boolean(selectedFrame || selectedThemes.length > 0 || selectedSticker);
   const hasDiscount = Boolean(discount && discount.discountAmount > 0);
@@ -163,8 +169,22 @@ export function OrderSummary({
       </div>
 
       {!isSubmittable && missingFields.length > 0 ? (
-        <div className="rounded-control border border-app-status-warning/35 bg-app-status-warning/12 px-3.5 py-2.5 text-[13px] text-app-ink">
+        <div className="rounded-control border border-app-status-warning/40 bg-[var(--app-status-warning-soft)] px-3.5 py-2.5 text-[13px] text-app-ink">
           Còn thiếu: {missingFields.join(", ")}.
+        </div>
+      ) : null}
+
+      {submitError ? (
+        <div
+          role="alert"
+          className="space-y-2.5 rounded-control border border-app-status-error/40 bg-[var(--app-status-error-soft)] px-3.5 py-3 text-[13px] text-app-ink"
+        >
+          <p className="font-medium text-app-status-error">{submitError}</p>
+          {canRetry && onRetry ? (
+            <Button type="button" variant="outline" size="sm" onClick={onRetry} disabled={isSubmitting}>
+              Thử lại
+            </Button>
+          ) : null}
         </div>
       ) : null}
 

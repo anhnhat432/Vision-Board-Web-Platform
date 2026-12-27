@@ -93,8 +93,8 @@ export const TWELVE_WEEK_FUNNEL_STEPS = [
   },
   {
     id: "12_week_weekly_review_submitted",
-    label: "Gửi review tuần",
-    description: "Người dùng chốt review tuần và quyết định nhịp tuần sau.",
+    label: "Gửi đánh giá tuần",
+    description: "Người dùng chốt đánh giá tuần và quyết định nhịp tuần sau.",
   },
 ] as const;
 

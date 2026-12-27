@@ -16,7 +16,7 @@ const ENTITY_LABELS: Record<string, string> = {
   task: "Việc",
   leadMetric: "Chỉ số dẫn",
   dailyCheckIn: "Check-in ngày",
-  weeklyReview: "Review tuần",
+  weeklyReview: "Đánh giá tuần",
 };
 
 type ConflictItem = NonNullable<NonNullable<AutoCloudSyncState["lastResult"]>["mergeReport"]>["conflicts"][number];

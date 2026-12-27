@@ -140,8 +140,8 @@ export const ROUTE_META: RouteMeta[] = [
   },
   {
     match: (pathname: string) => pathname.startsWith("/billing/faq"),
-    label: "FAQ thanh toán",
-    title: "FAQ thanh toán – Dear Our Future",
+    label: "Hỏi đáp thanh toán",
+    title: "Hỏi đáp thanh toán – Dear Our Future",
     tagline: "Giải đáp các câu hỏi thường gặp khi chuyển khoản nâng cấp Plus.",
   },
   {

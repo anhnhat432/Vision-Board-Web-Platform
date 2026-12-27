@@ -85,7 +85,12 @@ import {
   trackAppEventInData,
   updateAppPreferencesInData,
 } from "./storage-local-ops";
-import { addReflectionToData, deleteReflectionFromData, upsertReflectionInData } from "./storage-reflection-ops";
+import {
+  addReflectionToData,
+  deleteReflectionFromData,
+  updateReflectionInData,
+  upsertReflectionInData,
+} from "./storage-reflection-ops";
 import {
   getActiveTwelveWeekGoal as getActiveTwelveWeekGoalFromModule,
   getGoalExecutionStats as getGoalExecutionStatsFromModule,
@@ -954,6 +959,13 @@ export function deleteReflection(reflectionId: string): void {
   const data = getUserData();
   deleteReflectionFromData(data, reflectionId);
   saveUserData(data);
+}
+
+export function updateReflection(reflectionId: string, updates: Partial<Omit<Reflection, "id">>): boolean {
+  const data = getUserData();
+  if (!updateReflectionInData(data, reflectionId, updates)) return false;
+  saveUserData(data);
+  return true;
 }
 
 export function trackAppEvent(type: string, goalId?: string, metadata?: Record<string, string>): void {

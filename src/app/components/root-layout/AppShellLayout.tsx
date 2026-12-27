@@ -910,6 +910,7 @@ export function RootLayout() {
                       size="sm"
                       className="pointer-events-auto relative border-app-line bg-app-surface/95 text-app-ink-soft shadow-app-sm backdrop-blur hover:text-app-ink"
                       onClick={handleOpenGuide}
+                      data-screen-guide-anchor="true"
                       aria-label="Mở hướng dẫn sử dụng"
                     >
                       <Compass className="size-4" aria-hidden="true" />
@@ -1214,6 +1215,7 @@ export function RootLayout() {
                         <button
                           type="button"
                           onClick={handleOpenGuide}
+                          data-screen-guide-anchor="true"
                           aria-label="Mở hướng dẫn sử dụng"
                           className="relative flex size-10 items-center justify-center rounded-[10px] text-app-ink-muted transition-colors hover:bg-app-surface hover:text-app-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-app-accent/40"
                         >

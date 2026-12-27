@@ -4,7 +4,7 @@ import { Check, HelpCircle, Lightbulb } from "lucide-react";
 import { hasCompletedFirstRunGuidance, hasSeenNewUserGuide } from "../utils/new-user-guide";
 import { SCREEN_GUIDE_SEEN_STORAGE_PREFIX } from "../utils/storage-constants";
 import { Button } from "./ui/button";
-import { Popover, PopoverContent, PopoverTrigger } from "./ui/popover";
+import { Popover, PopoverAnchor, PopoverContent, PopoverTrigger } from "./ui/popover";
 import { Sheet, SheetContent, SheetDescription, SheetTitle, SheetTrigger } from "./ui/sheet";
 import { useIsMobile } from "./ui/use-mobile";
 import { cn } from "./ui/utils";
@@ -153,6 +153,39 @@ export function ScreenGuide({
   const hiddenTriggerRef = useRef<HTMLSpanElement | null>(null);
   const autoOpenedRef = useRef(false);
   const pendingClearTimerRef = useRef<number | null>(null);
+  const shellAnchorVirtualRef = useRef<{ getBoundingClientRect: () => DOMRect }>({
+    getBoundingClientRect: () => {
+      if (typeof document !== "undefined") {
+        const candidates = document.querySelectorAll<HTMLElement>('[data-screen-guide-anchor="true"]');
+        for (const el of candidates) {
+          const rect = el.getBoundingClientRect();
+          if (rect.width > 0 && rect.height > 0) {
+            return rect;
+          }
+        }
+        if (lastScreenGuideLauncher?.isConnected) {
+          const rect = lastScreenGuideLauncher.getBoundingClientRect();
+          if (rect.width > 0 && rect.height > 0) {
+            return rect;
+          }
+        }
+      }
+      return (
+        hiddenTriggerRef.current?.getBoundingClientRect() ??
+        ({
+          width: 0,
+          height: 0,
+          top: 0,
+          right: 0,
+          bottom: 0,
+          left: 0,
+          x: 0,
+          y: 0,
+          toJSON: () => ({}),
+        } as DOMRect)
+      );
+    },
+  });
 
   const schedulePendingClear = useCallback(() => {
     if (typeof window === "undefined") return;
@@ -398,15 +431,15 @@ export function ScreenGuide({
           {!hasShellTrigger ? (
             <PopoverTrigger asChild>{renderVisibleTrigger()}</PopoverTrigger>
           ) : (
-            /* Invisible anchor so the popover still has a DOM trigger element,
-             * but the user sees only the shell "Hướng dẫn" button (top bar / sidebar). */
-            <PopoverTrigger asChild>
-              <span ref={hiddenTriggerRef} aria-hidden="true" className="hidden" />
-            </PopoverTrigger>
+            /* Anchor the desktop popover directly to the visible topbar compass button
+             * rather than an sr-only span at (0, 0). */
+            <PopoverAnchor virtualRef={shellAnchorVirtualRef} />
           )}
           <PopoverContent
             align="end"
+            side="bottom"
             sideOffset={8}
+            collisionPadding={16}
             className="w-[min(22rem,calc(100vw-2rem))] border-app-line bg-app-surface p-0 shadow-app-lg"
             role="dialog"
             aria-label={title}

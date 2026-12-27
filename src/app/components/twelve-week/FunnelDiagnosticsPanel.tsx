@@ -125,7 +125,7 @@ export function FunnelDiagnosticsPanel({ enabled, snapshot }: FunnelDiagnosticsP
             data.execution.activeWeekCompletionPercent !== null ? `${data.execution.activeWeekCompletionPercent}%` : "—"
           }
         />
-        <Row label="Review đến hạn hôm nay" value={boolText(data.execution.reviewDueToday)} />
+        <Row label="Đánh giá tuần đến hạn hôm nay" value={boolText(data.execution.reviewDueToday)} />
       </Section>
 
       <p className="mt-4 text-[0.65rem] uppercase tracking-[0.18em] text-app-ink-muted">Snapshot at {data.generatedAt}</p>

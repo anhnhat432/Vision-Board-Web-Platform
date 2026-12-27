@@ -85,7 +85,7 @@ const DASHBOARD_TOUR_STEPS: SpotlightTourStep[] = [
     id: "plan",
     targetId: "dashboard-plan-card",
     title: "Đây là nhịp thực tế của tuần",
-    description: "Khối này cho biết tiến độ tuần, việc đang trễ và thời điểm review mà không thay thế việc hôm nay.",
+    description: "Khối này cho biết tiến độ tuần, việc đang trễ và thời điểm đánh giá tuần mà không thay thế việc hôm nay.",
   },
 ];
 

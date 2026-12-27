@@ -61,7 +61,7 @@ describe("DailyFocusCard", () => {
 
   it("promotes weekly review only when no daily task remains", () => {
     renderCard({ task: null, completedCount: 2, totalCount: 2, reviewDueToday: true });
-    expect(screen.getByRole("link", { name: "Review tuần" })).toHaveAttribute("href", "/12-week-system?tab=week");
+    expect(screen.getByRole("link", { name: "Đánh giá tuần" })).toHaveAttribute("href", "/12-week-system?tab=week");
   });
 
   it("renders the true no-schedule state", () => {

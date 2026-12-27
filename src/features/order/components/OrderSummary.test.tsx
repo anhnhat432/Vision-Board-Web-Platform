@@ -29,7 +29,7 @@ describe("OrderSummary", () => {
     );
     expect(screen.getByText(/Khung 30×40/)).toBeInTheDocument();
     expect(screen.getByText(/Tổng tạm tính/)).toBeInTheDocument();
-    expect(screen.getByText(/Tờ hướng dẫn SMART Goal/)).toBeInTheDocument();
+    expect(screen.getByText(/Tờ hướng dẫn viết mục tiêu SMART/)).toBeInTheDocument();
     expect(screen.getByRole("button", { name: /Đặt đơn/ })).toBeEnabled();
   });
 

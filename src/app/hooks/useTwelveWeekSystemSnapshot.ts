@@ -345,7 +345,7 @@ export function useTwelveWeekSystemSnapshot() {
 
   const reviewStatusLabel = useMemo(
     () =>
-      reviewDueToday ? "Đến hạn hôm nay" : `Review vào ${getReviewDayLabel(effectiveSystem?.reviewDay ?? "Sunday")}`,
+      reviewDueToday ? "Đến hạn hôm nay" : `Đánh giá tuần vào ${getReviewDayLabel(effectiveSystem?.reviewDay ?? "Sunday")}`,
     [reviewDueToday, effectiveSystem],
   );
 

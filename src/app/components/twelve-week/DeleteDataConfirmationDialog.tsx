@@ -74,12 +74,12 @@ export function DeleteDataConfirmationDialog({
             ) : isSignedIn ? (
               <>
                 Tất cả dữ liệu trên đám mây và thiết bị sẽ bị xóa vĩnh viễn, bao gồm mục tiêu, kế hoạch 12 tuần, nhật
-                ký, review và cài đặt. Tài khoản sẽ không còn có thể truy cập.
+                ký, đánh giá tuần và cài đặt. Tài khoản sẽ không còn có thể truy cập.
               </>
             ) : (
               <>
                 Tất cả dữ liệu trên thiết bị này sẽ bị xóa vĩnh viễn, bao gồm mục tiêu, kế hoạch 12 tuần, nhật ký,
-                review và cài đặt.
+                đánh giá tuần và cài đặt.
               </>
             )}
           </AlertDialogDescription>
@@ -92,7 +92,7 @@ export function DeleteDataConfirmationDialog({
           </p>
           <ul className="mt-2 space-y-1 text-sm text-[color:var(--color-danger-fg)]">
             <li>• Mục tiêu và kế hoạch 12 tuần sẽ bị xóa</li>
-            <li>• Nhật ký, review và check-in sẽ bị xóa</li>
+            <li>• Nhật ký, đánh giá tuần và check-in sẽ bị xóa</li>
             {isSignedIn && !isDemoMode && <li>• Dữ liệu tài khoản sẽ bị xóa khỏi hệ thống</li>}
             {isSignedIn && !isDemoMode && <li>• Tài khoản sẽ bị vô hiệu hóa</li>}
             <li>• Cài đặt và trạng thái gói Plus sẽ bị xóa</li>

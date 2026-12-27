@@ -1,3 +1,5 @@
+import { useEffect, useRef, useState } from "react";
+
 export interface NotesFieldValue {
   keywords: string[];
   note: string;
@@ -6,12 +8,41 @@ export interface NotesFieldValue {
 export interface NotesFieldProps {
   value: NotesFieldValue;
   onChange: (next: NotesFieldValue) => void;
+  /** Optional live raw string notification so submit handlers can parse without requiring blur first. */
+  onKeywordsRawChange?: (raw: string) => void;
+}
+
+export function parseKeywordsInput(raw: string): string[] {
+  return raw
+    .split(",")
+    .map((k) => k.trim())
+    .filter(Boolean);
 }
 
 const fieldClass =
   "h-12 w-full rounded-control border border-app-line bg-app-surface px-4 text-[15px] text-app-ink outline-none transition placeholder:text-app-ink-muted focus:border-app-accent focus:ring-2 focus:ring-app-accent/25";
 
-export function NotesField({ value, onChange }: NotesFieldProps) {
+export function NotesField({ value, onChange, onKeywordsRawChange }: NotesFieldProps) {
+  const [keywordsText, setKeywordsText] = useState(() => value.keywords.join(", "));
+  const lastCommittedKeyRef = useRef(value.keywords.join(", "));
+
+  useEffect(() => {
+    const incomingJoined = value.keywords.join(", ");
+    if (incomingJoined !== lastCommittedKeyRef.current) {
+      lastCommittedKeyRef.current = incomingJoined;
+      setKeywordsText(incomingJoined);
+    }
+  }, [value.keywords]);
+
+  const commitKeywords = (raw: string) => {
+    const parsed = parseKeywordsInput(raw);
+    lastCommittedKeyRef.current = parsed.join(", ");
+    onChange({
+      ...value,
+      keywords: parsed,
+    });
+  };
+
   return (
     <div className="space-y-4">
       <div>
@@ -23,16 +54,13 @@ export function NotesField({ value, onChange }: NotesFieldProps) {
           type="text"
           placeholder="Ví dụ: Tập trung, Bình an"
           className={fieldClass}
-          value={value.keywords.join(", ")}
-          onChange={(e) =>
-            onChange({
-              ...value,
-              keywords: e.target.value
-                .split(",")
-                .map((k) => k.trim())
-                .filter(Boolean),
-            })
-          }
+          value={keywordsText}
+          onChange={(e) => {
+            const nextRaw = e.target.value;
+            setKeywordsText(nextRaw);
+            onKeywordsRawChange?.(nextRaw);
+          }}
+          onBlur={() => commitKeywords(keywordsText)}
         />
       </div>
       <div>

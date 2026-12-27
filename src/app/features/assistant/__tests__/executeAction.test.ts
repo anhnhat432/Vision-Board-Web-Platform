@@ -317,7 +317,7 @@ describe("executeAction - Phase 5 Action Suite", () => {
     const result = await executeAction(action);
 
     expect(result.success).toBe(true);
-    expect(result.message).toContain("Đã cập nhật review tuần 1");
+    expect(result.message).toContain("Đã cập nhật đánh giá tuần 1");
     expect(saveUserData).toHaveBeenCalled();
   });
 
@@ -869,7 +869,7 @@ describe("executeAction - Phase 5 State Verification", () => {
 
     expect(result.success).toBe(true);
     expect(result.verified).toBe(true);
-    expect(result.message).toContain("Đã cập nhật review tuần 1");
+    expect(result.message).toContain("Đã cập nhật đánh giá tuần 1");
   });
 
   it("update_task_status returns verified=true after successful execution", async () => {

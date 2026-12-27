@@ -283,7 +283,7 @@ describe("useTwelveWeekExecutionActions legacy task rollback", () => {
     expect(saveResults[1]).toEqual(saveResults[0]);
     expect(saveResults[0]).toMatchObject({ status: "saved", syncStatus: "pending" });
     expect(toast.info).toHaveBeenCalledWith(
-      "Review tuần đã lưu trên thiết bị này. Sẽ tự đồng bộ khi tài khoản sẵn sàng.",
+      "Đánh giá tuần đã lưu trên thiết bị này. Sẽ tự đồng bộ khi tài khoản sẵn sàng.",
     );
 
     const reviewMutations = listStoredPendingMutations(null).filter(
@@ -508,7 +508,7 @@ describe("useTwelveWeekExecutionActions legacy task rollback", () => {
     expect(commitSpy).not.toHaveBeenCalled();
     expect(syncWeeklyReview).not.toHaveBeenCalled();
     expect(getUserData().goals[0]?.twelveWeekSystem?.weeklyReviews).toEqual([]);
-    expect(toast.error).toHaveBeenCalledWith("Không thể lưu review cho tuần tương lai.");
+    expect(toast.error).toHaveBeenCalledWith("Không thể lưu đánh giá tuần cho tuần tương lai.");
   });
 
   it("keeps the review form in a failed state when the canonical local commit fails", async () => {
@@ -561,7 +561,7 @@ describe("useTwelveWeekExecutionActions legacy task rollback", () => {
     });
 
     expect(saveResult).toMatchObject({ status: "failed", reason: "local_save_failed" });
-    expect(toast.error).toHaveBeenCalledWith("Không thể lưu review tuần. Dữ liệu cũ vẫn được giữ nguyên.");
+    expect(toast.error).toHaveBeenCalledWith("Không thể lưu đánh giá tuần. Dữ liệu cũ vẫn được giữ nguyên.");
   });
 
   it("applies a confirmed next-week handoff once and syncs the exact local snapshot", async () => {
@@ -727,7 +727,7 @@ describe("useTwelveWeekExecutionActions legacy task rollback", () => {
 
     expect(applyResult).toMatchObject({ status: "failed", reason: "local_save_failed" });
     expect(getUserData().goals[0]?.twelveWeekSystem?.weeklyReviews[0]?.reviewCompleted).toBe(true);
-    expect(toast.error).toHaveBeenCalledWith("Review đã lưu. Thay đổi kế hoạch tuần sau chưa áp dụng được.");
+    expect(toast.error).toHaveBeenCalledWith("Đánh giá tuần đã lưu. Thay đổi kế hoạch tuần sau chưa áp dụng được.");
   });
 
   it.each([

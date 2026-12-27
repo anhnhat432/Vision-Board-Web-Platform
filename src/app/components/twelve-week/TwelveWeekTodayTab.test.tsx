@@ -295,7 +295,7 @@ describe("TwelveWeekTodayTab — empty Today state", () => {
       />,
     );
 
-    const cta = screen.getAllByRole("button", { name: /Mở review tuần/i })[0];
+    const cta = screen.getAllByRole("button", { name: /Mở đánh giá tuần/i })[0];
     await userEvent.click(cta);
     expect(onOpenWeekTab).toHaveBeenCalledTimes(1);
   });
@@ -458,7 +458,7 @@ describe("TwelveWeekTodayTab — completion nudge & check-in", () => {
 
     const panel = screen.getByTestId("today-next-action-panel");
     expect(panel).toHaveAttribute("data-state", "review-due");
-    expect(within(panel).queryByRole("button", { name: /Mở review tuần/i })).toBeNull();
+    expect(within(panel).queryByRole("button", { name: /Mở đánh giá tuần/i })).toBeNull();
     expect(screen.getAllByRole("button", { name: /Xem đánh giá tuần/i })).toHaveLength(1);
     expect(screen.getByTestId("today-check-in-open-week")).toBeInTheDocument();
   });

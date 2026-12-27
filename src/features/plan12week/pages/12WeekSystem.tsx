@@ -99,7 +99,7 @@ const TWELVE_WEEK_SYSTEM_TOUR_STEPS: SpotlightTourStep[] = [
     id: "week",
     targetId: "twelve-week-tab-week",
     title: "Cuối tuần vào tab Tuần",
-    description: "Tab này dùng để review ngắn, điều chỉnh tải và chuẩn bị tuần kế tiếp trước khi bạn bị lệch nhịp.",
+    description: "Tab này dùng để đánh giá tuần ngắn gọn, điều chỉnh tải và chuẩn bị tuần kế tiếp trước khi bạn bị lệch nhịp.",
   },
   {
     id: "progress",
@@ -111,7 +111,7 @@ const TWELVE_WEEK_SYSTEM_TOUR_STEPS: SpotlightTourStep[] = [
     id: "settings",
     targetId: "twelve-week-tab-settings",
     title: "Chỉ vào Cài đặt khi cần đổi nhịp",
-    description: "Tab Cài đặt dành cho đổi ngày review, mức tải, nhắc việc và đồng bộ — không cần chỉnh mỗi ngày.",
+    description: "Tab Cài đặt dành cho đổi ngày đánh giá tuần, mức tải, nhắc việc và đồng bộ — không cần chỉnh mỗi ngày.",
   },
 ];
 
@@ -652,7 +652,7 @@ export function TwelveWeekSystem() {
           return nextForm;
         });
 
-        toastSuccess("AI đã điền nháp review tuần", {
+        toastSuccess("AI đã điền nháp đánh giá tuần", {
           description: "Hãy rà soát lại các câu trả lời trong tab Tuần trước khi Lưu nhé.",
         });
       }
@@ -769,7 +769,7 @@ export function TwelveWeekSystem() {
       celebrate("week", {
         id: `${goalId}-week-${weekNumber}`,
         title: `Hoàn thành tuần ${weekNumber}`,
-        description: "Bạn vừa chốt review tuần. Tiếp tục giữ nhịp!",
+        description: "Bạn vừa chốt đánh giá tuần. Tiếp tục giữ nhịp!",
         palette: "accent",
       });
     },
@@ -1105,6 +1105,7 @@ export function TwelveWeekSystem() {
         currentPlanFocus={currentPlanFocus}
         currentPlanMilestone={currentPlanMilestone}
         reviewDueToday={reviewDueToday}
+        suppressTodayReviewDueBanner={shouldShowWeeklyReviewBanner}
         reviewStatusLabel={reviewStatusLabel}
         currentWeekScoreValue={currentWeekScoreValue}
         weekCompletion={weekCompletion}

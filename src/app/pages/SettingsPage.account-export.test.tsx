@@ -375,7 +375,7 @@ describe("SettingsPage account lifecycle", () => {
     const page = renderPage();
 
     await user.click(await screen.findByRole("button", { name: "Xóa tất cả dữ liệu" }));
-    expect(screen.getByText(/Hành động này xóa dữ liệu local/i)).toBeInTheDocument();
+    expect(screen.getByText(/Hành động này xóa dữ liệu trên thiết bị này/i)).toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: "Tôi hiểu, tiếp tục" }));
     await user.click(screen.getByRole("button", { name: "Xóa tất cả dữ liệu" }));
 

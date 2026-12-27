@@ -229,9 +229,9 @@ const DraggableItem = memo(
           isSelected ? "rounded-xl ring-2 ring-app-accent ring-offset-2" : ""
         }`}
         style={{
-          left: `min(${item.x}%, max(4px, calc(100% - min(${item.width}px, 58%) - 8px)))`,
+          left: `min(${item.x}%, max(4px, calc(100% - min(${item.width}px, 56%) - 8px)))`,
           top: `${item.y}%`,
-          width: `min(${item.width}px, 58%)`,
+          width: `min(${item.width}px, 56%)`,
           opacity: isDragging ? 0.56 : 1,
         }}
       >

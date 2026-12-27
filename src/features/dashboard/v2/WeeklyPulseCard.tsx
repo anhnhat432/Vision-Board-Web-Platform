@@ -130,7 +130,7 @@ export function WeeklyPulseCard({
           {reviewDueToday ? (
             <p className="flex items-center gap-2 rounded-[10px] bg-app-accent-soft px-3 py-2 text-app-accent">
               <CalendarCheck2 className="size-4 shrink-0" aria-hidden="true" />
-              Review tuần đến hạn
+              Đánh giá tuần đến hạn
             </p>
           ) : null}
         </div>

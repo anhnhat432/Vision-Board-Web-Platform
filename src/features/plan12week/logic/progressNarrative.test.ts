@@ -48,7 +48,7 @@ describe("interpretProgressTrend - low progress / at risk", () => {
 
   it("recommends opening the Week tab when review is due and score is low", () => {
     const result = interpretProgressTrend(makeInput({ currentWeekScore: 20, reviewDueToday: true }));
-    expect(result.nextAction.toLowerCase()).toContain("review");
+    expect(result.nextAction.toLowerCase()).toContain("đánh giá tuần");
   });
 });
 

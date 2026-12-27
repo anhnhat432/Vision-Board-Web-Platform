@@ -114,7 +114,7 @@ export function MockBillingCheckout() {
           </h1>
         </div>
 
-        <div className="flex items-start gap-3 rounded-control border border-app-status-warning/40 bg-app-status-warning/12 px-4 py-3.5 text-[14px] leading-relaxed text-app-ink">
+        <div className="flex items-start gap-3 rounded-control border border-app-status-warning/40 bg-[var(--app-status-warning-soft)] px-4 py-3.5 text-[14px] leading-relaxed text-app-ink">
           <FlaskConical className="mt-0.5 size-5 shrink-0 text-app-status-warning" aria-hidden="true" />
           <span>
             <strong>Đây là thanh toán thử (bản demo).</strong> Không có khoản tiền nào được thu và không trừ tiền thật.

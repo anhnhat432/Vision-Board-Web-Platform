@@ -335,7 +335,7 @@ function detectInsights(metrics: AggregateMetrics): ExecutionInsight[] {
         "no_data",
         "neutral",
         "Chưa có đủ dữ liệu để gợi ý",
-        "Sau vài lần check-in hoặc một tuần đã chốt review, app sẽ bắt đầu thấy được pattern và đưa ra insight cụ thể.",
+        "Sau vài lần check-in hoặc một tuần đã chốt đánh giá tuần, app sẽ bắt đầu thấy được quy luật và đưa ra gợi ý cụ thể.",
         "open_today",
         {
           weekNumber: metrics.weekNumber,
@@ -597,7 +597,7 @@ export function getWeeklyReflectionInsights(
         "no_data",
         "neutral",
         "Chưa có dữ liệu cho tuần này",
-        "Khi tuần có check-in hoặc review chốt, app sẽ tổng hợp nhanh điều đáng giữ và điều đáng điều chỉnh.",
+        "Khi tuần có check-in hoặc đánh giá tuần đã chốt, app sẽ tổng hợp nhanh điều đáng giữ và điều đáng điều chỉnh.",
         "open_today",
         { weekNumber },
       ),
@@ -612,8 +612,8 @@ const NEXT_ACTION_LIBRARY: Record<ExecutionInsightNextActionId, Omit<ExecutionIn
     hint: "Xem việc đầu tiên hôm nay và bắt đầu nhỏ.",
   },
   open_week_review: {
-    label: "Mở review tuần",
-    hint: "Chốt review tuần trước trong 3 phút để tuần này nhẹ đầu hơn.",
+    label: "Mở đánh giá tuần",
+    hint: "Chốt đánh giá tuần trước trong 3 phút để tuần này nhẹ đầu hơn.",
   },
   reduce_load: {
     label: "Giảm tải tuần sau",

@@ -29,7 +29,7 @@ const CATEGORY_OPTIONS: Array<{ value: DemoFeedbackCategory; label: string }> = 
   { value: "smart_goal", label: "Mục tiêu SMART" },
   { value: "twelve_week_setup", label: "Setup 12 tuần" },
   { value: "today_tasks", label: "Việc hôm nay" },
-  { value: "weekly_review", label: "Review tuần" },
+  { value: "weekly_review", label: "Đánh giá tuần" },
   { value: "mock_billing", label: "Nâng cấp Plus" },
   { value: "local_data", label: "Lưu dữ liệu" },
   { value: "other", label: "Khác" },
@@ -199,7 +199,7 @@ export function FeedbackDialog({ source, context, triggerLabel = "Góp ý", trig
                 id="demo-feedback-next-help"
                 value={nextHelpText}
                 maxLength={500}
-                placeholder="Ví dụ: nhắc review tuần, giải thích việc ưu tiên, xuất dữ liệu rõ hơn..."
+                placeholder="Ví dụ: nhắc đánh giá tuần, giải thích việc ưu tiên, xuất dữ liệu rõ hơn..."
                 onChange={(event) => setNextHelpText(event.target.value)}
               />
             </div>

@@ -34,7 +34,7 @@ export function getDashboardNextAction(state: DashboardNextActionInput): Dashboa
     return {
       eyebrow: "Việc tiếp theo nên làm",
       title: "Tạo kế hoạch 12 tuần",
-      description: "Mục tiêu đã có. Bước tiếp theo là biến nó thành chu kỳ 12 tuần có việc lặp lại và lịch review.",
+      description: "Mục tiêu đã có. Bước tiếp theo là biến nó thành chu kỳ 12 tuần có việc lặp lại và lịch đánh giá tuần.",
       ctaLabel: "Thiết lập 12 tuần",
       ctaTarget: "/12-week-setup",
     };
@@ -43,9 +43,9 @@ export function getDashboardNextAction(state: DashboardNextActionInput): Dashboa
   if (state.currentWeek && state.totalWeeks && state.currentWeek > state.totalWeeks) {
     return {
       eyebrow: "Việc tiếp theo nên làm",
-      title: "Chu kỳ đã kết thúc, review tổng",
-      description: "12 tuần đã khép lại. Hãy chốt review chu kỳ trước khi mở nhịp mới.",
-      ctaLabel: "Mở review chu kỳ",
+      title: "Chu kỳ đã kết thúc, tổng kết chu kỳ",
+      description: "12 tuần đã khép lại. Hãy chốt đánh giá chu kỳ trước khi mở nhịp mới.",
+      ctaLabel: "Mở tổng kết chu kỳ",
       ctaTarget: "/12-week-system",
     };
   }
@@ -53,9 +53,9 @@ export function getDashboardNextAction(state: DashboardNextActionInput): Dashboa
   if (state.reviewDueToday && !state.hasReviewedCurrentWeek) {
     return {
       eyebrow: "Việc tiếp theo nên làm",
-      title: "Đến ngày review tuần",
+      title: "Đến ngày đánh giá tuần",
       description: "Chốt tuần hiện tại để biết nên giữ, giảm hay điều chỉnh việc lặp lại cho tuần tiếp theo.",
-      ctaLabel: "Mở review",
+      ctaLabel: "Mở đánh giá tuần",
       ctaTarget: "/12-week-system?tab=week",
     };
   }

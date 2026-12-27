@@ -46,7 +46,7 @@ export const TWELVE_WEEK_TEMPLATE_CATALOG: TwelveWeekTemplateDefinition[] = [
     description: "Dành cho lúc bạn cần cắt loãng, quay lại nhịp và làm ít nhưng chắc.",
     bestFor: "Lúc bạn vừa bị rơi nhịp, đang ôm quá tay, hoặc muốn một chu kỳ thật gọn để quay lại.",
     whyItWorks: "Khung này thắng bằng độ đều. Bạn chỉ giữ vài nhịp lặp đơn giản nên rất khó vỡ tuần đầu.",
-    firstWeekWin: "Tuần đầu chỉ cần chốt 1 việc cốt lõi mỗi ngày và review ngắn cuối ngày để nhịp quay lại ngay.",
+    firstWeekWin: "Tuần đầu chỉ cần chốt 1 việc cốt lõi mỗi ngày và nhìn lại ngắn cuối ngày để nhịp quay lại ngay.",
     idealFor: ["Rơi nhịp gần đây", "Quá tải", "Muốn làm ít mà đều"],
     goalType: "Personal Growth",
     reviewDay: "Sunday",
@@ -62,7 +62,7 @@ export const TWELVE_WEEK_TEMPLATE_CATALOG: TwelveWeekTemplateDefinition[] = [
     successEvidence: "Bạn nhìn vào tuần nào cũng biết việc ưu tiên số 1 là gì.",
     tactics: [
       { name: "Chốt 1 việc cốt lõi mỗi ngày", target: "5", unit: "lần/tuần", type: "core", cadence: "spread" },
-      { name: "Review cuối ngày 3 phút", target: "5", unit: "lần/tuần", type: "core", cadence: "spread" },
+      { name: "Nhìn lại cuối ngày 3 phút", target: "5", unit: "lần/tuần", type: "core", cadence: "spread" },
     ],
   },
   {
@@ -72,7 +72,7 @@ export const TWELVE_WEEK_TEMPLATE_CATALOG: TwelveWeekTemplateDefinition[] = [
     description: "Khi mục tiêu cần tiến đều từng tuần, không cần nước rút mạnh nhưng phải tích lũy thật.",
     bestFor: "Khi bạn muốn giữ nhịp bền, không cần tăng tốc mạnh nhưng vẫn phải thấy tiến triển đều.",
     whyItWorks: "Khung này cân giữa tiến độ chính và một vòng rà lại nhẹ, nên tuần nào cũng có bước tiến thật.",
-    firstWeekWin: "Tuần đầu đã có nhịp tiến độ chính, nhịp rà lại và một review tuần rất nhẹ để giữ đều.",
+    firstWeekWin: "Tuần đầu đã có nhịp tiến độ chính, nhịp rà lại và một đánh giá tuần rất nhẹ để giữ đều.",
     idealFor: ["Xây thói quen", "Tích lũy từng tuần", "Muốn tiến đều"],
     goalType: "Xây thói quen",
     reviewDay: "Sunday",
@@ -85,7 +85,7 @@ export const TWELVE_WEEK_TEMPLATE_CATALOG: TwelveWeekTemplateDefinition[] = [
     lagMetricTarget: "4",
     lagMetricUnit: "phiên/tuần",
     week4Milestone: "Nhịp tuần đã ổn định và biết rõ việc chính tuần nào cũng phải chạm.",
-    week8Milestone: "Tốc độ tiến lên đều hơn và review tuần không còn nặng đầu.",
+    week8Milestone: "Tốc độ tiến lên đều hơn và đánh giá tuần không còn nặng đầu.",
     successEvidence: "Bạn nhìn vào tuần nào cũng thấy rõ một bước tiến thật, dù nhỏ.",
     tactics: [
       { name: "Slot tiến độ chính", target: "4", unit: "phiên/tuần", type: "core", cadence: "spread" },
@@ -127,7 +127,7 @@ export const TWELVE_WEEK_TEMPLATE_CATALOG: TwelveWeekTemplateDefinition[] = [
     description: "Khung Plus cho lúc mục tiêu đủ khả thi để tăng tải nhẹ nhưng không muốn tự làm rối mình.",
     bestFor: "Khi bạn đã có độ sẵn sàng khá tốt và muốn đẩy nhanh tiến độ mà vẫn kiểm soát được nhịp.",
     whyItWorks: "Nó giữ 2 trục cốt lõi và một lớp mở rộng, nên bạn tăng tốc mà vẫn còn khoảng thở để không vỡ tuần.",
-    firstWeekWin: "Tuần đầu đã có nhịp tăng tốc rõ nhưng vẫn giữ được ngày review và khoảng thở cần thiết.",
+    firstWeekWin: "Tuần đầu đã có nhịp tăng tốc rõ nhưng vẫn giữ được ngày đánh giá tuần và khoảng thở cần thiết.",
     idealFor: ["Muốn tăng tốc", "Đã có nền tảng", "Cần nhịp nước rút vừa phải"],
     goalType: "Personal Growth",
     reviewDay: "Friday",
@@ -139,7 +139,7 @@ export const TWELVE_WEEK_TEMPLATE_CATALOG: TwelveWeekTemplateDefinition[] = [
     lagMetricTarget: "2",
     lagMetricUnit: "đầu ra/tuần",
     week4Milestone: "Nhịp tăng tốc đã vào guồng nhưng chưa làm tuần bị loãng.",
-    week8Milestone: "Giữ được tốc độ cao hơn mà review tuần vẫn còn rõ đầu óc.",
+    week8Milestone: "Giữ được tốc độ cao hơn mà đánh giá tuần vẫn còn rõ đầu óc.",
     successEvidence: "Bạn nhìn vào tuần là biết đâu là lớp cốt lõi, đâu là lớp tăng tốc thêm.",
     tactics: [
       { name: "Phiên sâu cho việc chính", target: "3", unit: "phiên/tuần", type: "core", cadence: "frontload" },

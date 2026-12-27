@@ -69,9 +69,9 @@ function buildOutboxSummary(type: string, metadata?: Record<string, string>): st
     case "12_week_daily_checkin_submitted":
       return `Mood ${metadata.mood ?? "steady"} • hoàn thành ${metadata.completedTasks ?? "0"} task`;
     case "12_week_weekly_review_submitted":
-      return `Review tuần ${metadata.weekNumber ?? "-"} • điểm ${metadata.score ?? "-"} • ${metadata.decision ?? "keep same"}`;
+      return `Đánh giá tuần ${metadata.weekNumber ?? "-"} • điểm ${metadata.score ?? "-"} • ${metadata.decision ?? "keep same"}`;
     case "12_week_plan_created":
-      return `${metadata.coreTactics ?? "0"} core • ${metadata.optionalTactics ?? "0"} optional • review ${metadata.reviewDay ?? "Sunday"}`;
+      return `${metadata.coreTactics ?? "0"} cốt lõi • ${metadata.optionalTactics ?? "0"} tùy chọn • đánh giá tuần vào ${metadata.reviewDay ?? "Sunday"}`;
     case "12_week_setup_started":
       return `Bắt đầu setup cho ${metadata.focusArea ?? "goal"} • readiness ${metadata.readinessScore ?? "--"}`;
     case "12_week_reentry_used":
@@ -213,8 +213,8 @@ export function getInAppRemindersFromData(data: UserData, referenceDate = new Da
   if (isReviewDayForDate(system.reviewDay, referenceDate) && !currentReview?.reviewCompleted) {
     reminders.push({
       id: `reminder_review_${activeGoal.id}_${currentWeek}`,
-      title: `Đã đến lúc review tuần ${currentWeek}`,
-      description: "Chốt 3 câu hỏi review và quyết định cho tuần sau để không bị trôi nhịp.",
+      title: `Đã đến lúc đánh giá tuần ${currentWeek}`,
+      description: "Chốt 3 câu hỏi đánh giá tuần và quyết định cho tuần sau để không bị trôi nhịp.",
       href: "/12-week-system",
       kind: "review",
       goalId: activeGoal.id,
@@ -248,8 +248,8 @@ export function getInAppRemindersFromData(data: UserData, referenceDate = new Da
       if (reminder.kind === "review") {
         return {
           ...reminder,
-          title: `Đã đến lúc review tuần ${currentWeek}`,
-          description: "Chốt 3 câu hỏi review và quyết định cho tuần sau để không bị trôi nhịp.",
+          title: `Đã đến lúc đánh giá tuần ${currentWeek}`,
+          description: "Chốt 3 câu hỏi đánh giá tuần và quyết định cho tuần sau để không bị trôi nhịp.",
         };
       }
 

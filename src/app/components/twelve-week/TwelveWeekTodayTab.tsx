@@ -53,6 +53,8 @@ interface TwelveWeekTodayTabProps {
   currentWeekRange: WeekRange | null;
   currentPlanFocus: string;
   reviewDueToday: boolean;
+  /** Suppress the inline yellow review-due strip when the top TwelveWeekSystemNotices banner is already shown. */
+  suppressReviewDueBanner?: boolean;
   reviewStatusLabel: string;
   currentWeekScoreValue: number;
   weekCompletion: WeekCompletionSummary;
@@ -133,6 +135,7 @@ export function TwelveWeekTodayTab({
   system,
   currentWeek,
   reviewDueToday,
+  suppressReviewDueBanner = false,
   weekCompletion,
   coreTacticCount,
   optionalTacticCount,
@@ -318,8 +321,8 @@ export function TwelveWeekTodayTab({
     if (reviewDueToday && hasSavedTodayCheckIn) {
       return {
         key: "review-due",
-        title: "Hôm nay nên chốt review tuần",
-        description: "Check-in đã lưu. Dùng nút review trong thẻ check-in để khóa lại bài học và ưu tiên tuần sau.",
+        title: "Hôm nay nên chốt đánh giá tuần",
+        description: "Check-in đã lưu. Dùng nút đánh giá tuần trong thẻ check-in để khóa lại bài học và ưu tiên tuần sau.",
       };
     }
 
@@ -338,7 +341,7 @@ export function TwelveWeekTodayTab({
         key: "day-closed",
         title: "Hôm nay đã được chốt",
         description: reviewDueToday
-          ? "Bước tiếp theo là mở tab Tuần để review."
+          ? "Bước tiếp theo là mở tab Tuần để đánh giá tuần."
           : "Giữ nhịp như vậy. Lần tới quay lại tab Hôm nay để tiếp tục việc mới.",
         actionLabel: reviewDueToday ? "Mở tab Tuần" : "Xem tiến độ",
         onAction: reviewDueToday ? onOpenWeekTab : undefined,
@@ -347,9 +350,9 @@ export function TwelveWeekTodayTab({
 
     return {
       key: "clear-day",
-      title: reviewDueToday ? "Hôm nay là ngày review" : "Hôm nay đang gọn",
+      title: reviewDueToday ? "Hôm nay là ngày đánh giá tuần" : "Hôm nay đang gọn",
       description: reviewDueToday
-        ? "Nếu không còn việc cần làm, mở tab Tuần để chốt review."
+        ? "Nếu không còn việc cần làm, mở tab Tuần để chốt đánh giá tuần."
         : "Không có việc nào đang chờ. Bạn có thể lưu check-in hoặc xem lại tuần.",
       actionLabel: reviewDueToday ? "Mở tab Tuần" : "Lưu check-in hôm nay",
       onAction: reviewDueToday ? onOpenWeekTab : handleSaveCheckInClick,
@@ -381,7 +384,7 @@ export function TwelveWeekTodayTab({
         showMobileStickyCheckIn ? "pb-[calc(7.5rem+env(safe-area-inset-bottom))] sm:pb-0" : ""
       }`}
     >
-      {reviewDueToday ? (
+      {reviewDueToday && !suppressReviewDueBanner ? (
         <div
           data-testid="today-review-due-prompt"
           className="flex flex-wrap items-center justify-between gap-3 rounded-[var(--app-radius-control)] bg-[var(--app-status-warning-soft)] px-4 py-3.5 text-[15px] text-app-ink"
@@ -389,12 +392,12 @@ export function TwelveWeekTodayTab({
           <div className="flex min-w-[200px] flex-1 items-start gap-3">
             <CalendarClock className="mt-0.5 size-5 shrink-0 text-app-status-warning" aria-hidden="true" />
             <div>
-              <strong className="font-semibold">Review tuần đang chờ.</strong> Chốt tuần trước khi mở thêm việc mới.
+              <strong className="font-semibold">Đánh giá tuần đang chờ.</strong> Chốt tuần trước khi mở thêm việc mới.
             </div>
           </div>
           {onOpenWeekTab ? (
             <Button variant="outline" size="sm" onClick={onOpenWeekTab}>
-              Mở review tuần
+              Mở đánh giá tuần
               <ArrowRight className="size-4" aria-hidden="true" />
             </Button>
           ) : null}
@@ -585,11 +588,11 @@ export function TwelveWeekTodayTab({
                   testId="today-empty-state"
                   illustration={<EmptyTaskIllustration className="w-full text-app-accent" />}
                   icon={<Check className="h-5 w-5" />}
-                  title={reviewDueToday ? "Tuần đã sẵn sàng để chốt review" : "Hết việc hôm nay"}
+                  title={reviewDueToday ? "Tuần đã sẵn sàng để chốt đánh giá tuần" : "Hết việc hôm nay"}
                   description={
                     reviewDueToday
-                      ? "Mở tab Tuần để chốt review và khóa ưu tiên cho tuần sau."
-                      : "Lưu check-in ngắn ở bên cạnh, hoặc mở tab Tuần để chuẩn bị review."
+                      ? "Mở tab Tuần để chốt đánh giá tuần và khóa ưu tiên cho tuần sau."
+                      : "Lưu check-in ngắn ở bên cạnh, hoặc mở tab Tuần để chuẩn bị đánh giá tuần."
                   }
                   actions={
                     onOpenWeekTab && !reviewDueToday ? (

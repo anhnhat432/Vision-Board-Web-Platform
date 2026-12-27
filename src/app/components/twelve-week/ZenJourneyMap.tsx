@@ -87,7 +87,7 @@ export function ZenJourneyMap({ scoreboard, currentWeek }: ZenJourneyMapProps) {
                 prefersReducedMotion ? "" : "animate-pulse"
               }`}
             />
-            Đã hoàn thành review
+            Đã hoàn thành đánh giá tuần
           </span>
           <span className="flex items-center gap-1">
             <span className="inline-block h-2.5 w-2.5 rounded-full bg-app-highlight" />
@@ -374,7 +374,7 @@ export function ZenJourneyMap({ scoreboard, currentWeek }: ZenJourneyMapProps) {
                     ? "Ngọn lửa kỷ luật đang thắp sáng tại trạm dừng này. Hãy tiếp tục duy trì!"
                     : activeWeek.reviewDone
                       ? "Bạn đã vượt qua và hoàn thành việc suy ngẫm sâu sắc cho tuần này."
-                      : "Trạm dừng tương lai hoặc cần bạn tiến hành review để thắp sáng."}
+                      : "Trạm dừng tương lai hoặc cần bạn tiến hành đánh giá tuần để thắp sáng."}
                 </p>
               </div>
             </div>
@@ -385,11 +385,11 @@ export function ZenJourneyMap({ scoreboard, currentWeek }: ZenJourneyMapProps) {
                 </span>
               ) : activeWeek.reviewDone ? (
                 <span className="inline-flex items-center gap-1 rounded-full bg-app-accent-soft/80 px-3 py-1 text-xs font-bold text-app-accent border border-app-accent/20">
-                  Đã hoàn tất review
+                  Đã hoàn tất đánh giá tuần
                 </span>
               ) : (
                 <span className="inline-flex items-center gap-1 rounded-full bg-app-bg px-3 py-1 text-xs font-bold text-app-ink-muted border border-app-line/60">
-                  {activeWeek.weekNumber > currentWeek ? "Tương lai" : "Cần review"}
+                  {activeWeek.weekNumber > currentWeek ? "Tương lai" : "Cần đánh giá tuần"}
                 </span>
               )}
             </div>

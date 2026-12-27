@@ -72,7 +72,7 @@ describe("FirstLoginRestoreToast", () => {
     expect(toastMock.success).toHaveBeenCalledWith(
       "Đã khôi phục dữ liệu tài khoản: 2 kế hoạch, 3 check-in",
       expect.objectContaining({
-        description: "1 review tuần đã được khôi phục.",
+        description: "1 đánh giá tuần đã được khôi phục.",
         duration: 5000,
       }),
     );

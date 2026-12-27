@@ -176,11 +176,11 @@ export function CommandPalette({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="flex flex-col gap-0 overflow-hidden border-app-line bg-app-surface p-0 shadow-app-lg [&>button[data-slot=dialog-close]]:hidden max-sm:fixed max-sm:inset-0 max-sm:left-0 max-sm:top-0 max-sm:h-[100dvh] max-sm:max-h-none max-sm:w-screen max-sm:max-w-none max-sm:translate-x-0 max-sm:translate-y-0 max-sm:rounded-none max-sm:border-0 sm:max-w-[580px] sm:rounded-[18px]">
+      <DialogContent className="flex flex-col gap-0 overflow-hidden border-app-line bg-app-surface p-0 sm:p-0 shadow-app-lg [&>button[data-slot=dialog-close]]:hidden max-sm:fixed max-sm:inset-0 max-sm:left-0 max-sm:top-0 max-sm:h-[100dvh] max-sm:max-h-none max-sm:w-screen max-sm:max-w-none max-sm:translate-x-0 max-sm:translate-y-0 max-sm:rounded-none max-sm:border-0 sm:max-w-[580px] sm:rounded-[18px]">
         <DialogTitle className="sr-only">Tìm nhanh</DialogTitle>
 
         {/* Header search row matching mockup 58 */}
-        <div className="flex shrink-0 items-center gap-3 border-b border-app-line px-5 py-4">
+        <div className="flex shrink-0 items-center gap-3 border-b border-app-line px-5 py-4 focus-within:bg-app-bg-subtle/40">
           <Search className="size-5 shrink-0 text-app-ink-muted" aria-hidden="true" />
           <input
             ref={inputRef}
@@ -191,7 +191,7 @@ export function CommandPalette({
             }}
             onKeyDown={onKeyDown}
             placeholder="Tìm trang hoặc mục tiêu"
-            className="min-w-0 flex-1 bg-transparent text-[17px] text-app-ink placeholder:text-app-ink-muted focus:outline-none"
+            className="min-w-0 flex-1 !border-0 bg-transparent text-[17px] text-app-ink !shadow-none !outline-none !ring-0 placeholder:text-app-ink-muted focus:!border-0 focus:!shadow-none focus:!outline-none focus:!ring-0"
             aria-label="Tìm trang hoặc mục tiêu"
           />
           <span className="hidden shrink-0 text-[13px] text-app-ink-muted sm:inline">Esc để đóng</span>

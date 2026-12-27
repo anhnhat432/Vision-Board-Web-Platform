@@ -44,7 +44,7 @@ describe("twelve-week-premium helpers", () => {
 
     expect(insight.status).toBe("strong");
     expect(insight.summary).toContain("7/8 phiên");
-    expect(insight.coachNote).toContain("review tuần");
+    expect(insight.coachNote).toContain("đánh giá tuần");
   });
 
   it("recommends a more adaptive planning mode from readiness and goal shape", () => {
