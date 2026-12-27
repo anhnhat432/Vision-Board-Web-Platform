@@ -44,27 +44,23 @@ describe("ReflectionJournal fresh state", () => {
   it("shows a real empty state with new design tokens", async () => {
     renderJournal();
 
-    // New design: simpler empty state with app tokens
-    expect(await screen.findByRole("heading", { name: /Trang giấy còn trắng/i })).toBeInTheDocument();
+    // Mockup v2 (33-nhat-ky-trong): inline quick composer + 3 starter prompts
+    expect(await screen.findByRole("heading", { name: /Viết dòng đầu tiên/i })).toBeInTheDocument();
     // Stats cards should not show when no reflections
-    expect(screen.queryByText("Tổng số")).not.toBeInTheDocument();
-    // Filter pills exist but filter by type
-    expect(screen.getByRole("button", { name: "Review tuần" })).toBeInTheDocument();
-    // CTA button exists
-    expect(screen.getByRole("button", { name: /Viết entry đầu tiên/i })).toBeInTheDocument();
+    expect(screen.queryByText("Ghi chép tháng này")).not.toBeInTheDocument();
+    // Starter prompts are available immediately
+    expect(screen.getByRole("button", { name: /Hôm nay mình học được gì\?/i })).toBeInTheDocument();
+    // Primary save CTA exists
+    expect(screen.getByRole("button", { name: /^Lưu$/i })).toBeInTheDocument();
   });
 
-  it("uses a compact mobile hero so search stays closer to the first viewport", async () => {
+  it("keeps the mobile empty composer directly accessible without overflow", async () => {
     setViewportWidth(375);
     renderJournal();
 
-    const hero = document.querySelector("[data-reflection-journal-hero]");
-
-    expect(hero).toHaveClass("grid-cols-[1fr_88px]", "items-start", "gap-4", "p-5", "md:grid-cols-[1fr_360px]");
-    expect(screen.getByRole("button", { name: /Viết entry đầu tiên/i })).toHaveClass("min-h-11", "leading-tight");
-    expect(screen.getByRole("button", { name: "Review tuần" })).toHaveClass("min-h-11", "leading-tight");
-    expect(document.querySelector('[class*="motion-reduce:animate-none"]')).toBeInTheDocument();
-    expect(screen.getByRole("searchbox")).toBeInTheDocument();
+    expect(await screen.findByPlaceholderText(/Hôm nay mình nhận ra/i)).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /^Lưu$/i })).toHaveClass("min-h-11");
+    expect(screen.getByRole("button", { name: /Hôm nay mình học được gì\?/i })).toHaveClass("min-h-14");
   });
 
   it.skip("has onboarding CTA for fresh users", async () => {

@@ -26,7 +26,7 @@ export function GoalSummaryStrip({
       value: totalGoals,
       note: `${completedGoals} hoàn thành`,
       icon: Target,
-      iconBg: "bg-app-accent text-white",
+      iconBg: "bg-app-accent text-[var(--app-ink-on-accent)]",
       tintClass: "bg-app-accent-subtle/40",
       barClass: "bg-app-accent",
       monoNoteNum: completedGoals,
@@ -37,7 +37,7 @@ export function GoalSummaryStrip({
       isFraction: true,
       note: `${completionRate}% hoàn thành`,
       icon: CheckCircle2,
-      iconBg: "bg-app-accent text-white",
+      iconBg: "bg-app-accent text-[var(--app-ink-on-accent)]",
       tintClass: "bg-app-accent-subtle/40",
       barClass: "bg-app-accent",
       monoNoteNum: completionRate,
@@ -47,16 +47,16 @@ export function GoalSummaryStrip({
       value: activeSystems,
       note: "đang chạy",
       icon: Zap,
-      iconBg: "bg-[#E7B400] text-white",
+      iconBg: "bg-[#E7B400] text-app-band",
       tintClass: "bg-[#FFF8DE]/60",
       barClass: "bg-[#E7B400]",
     },
     {
       title: "Cần chú ý",
       value: needsAttention,
-      note: "quá hạn / review",
+      note: "quá hạn / đánh giá",
       icon: AlertTriangle,
-      iconBg: "bg-app-energy text-white",
+      iconBg: "bg-app-energy text-[var(--app-ink-on-accent)]",
       tintClass: "bg-[#FFEDE8]/60",
       barClass: "bg-app-energy",
       attention: true,
@@ -96,7 +96,7 @@ export function GoalSummaryStrip({
               <div
                 className={cn(
                   "flex h-[38px] w-[38px] shrink-0 items-center justify-center rounded-input shadow-[var(--app-shadow-sm)]",
-                  isActiveAttention ? "bg-app-status-error text-white" : item.iconBg,
+                  isActiveAttention ? "bg-app-status-error text-white dark:text-[var(--app-ink-on-accent)]" : item.iconBg,
                 )}
               >
                 <Icon className="h-[19px] w-[19px]" />

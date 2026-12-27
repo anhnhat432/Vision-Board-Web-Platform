@@ -335,7 +335,7 @@ describe("SettingsPage account lifecycle", () => {
     renderPage();
 
     expect(await screen.findByTestId("settings-sync-email-unverified")).toHaveTextContent(
-      "Email chưa xác thực, cloud sync đang tạm dừng",
+      "Email chưa xác thực, đồng bộ tài khoản đang tạm dừng",
     );
     expect(screen.getByTestId("settings-sync-email-unverified")).toHaveTextContent(
       "Vui lòng xác thực email trước khi đồng bộ cloud để bảo vệ dữ liệu tài khoản.",

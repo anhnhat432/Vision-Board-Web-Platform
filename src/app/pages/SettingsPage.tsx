@@ -1,36 +1,31 @@
 import {
   AlertTriangle,
-  Bell,
   CalendarDays,
   CheckCircle2,
+  ChevronRight,
+  CircleHelp,
   CloudDownload,
   CreditCard,
   Download,
-  Languages,
   Loader2,
-  Palette,
+  LogOut,
   RefreshCw,
   RotateCcw,
   ShieldAlert,
-  Trash2,
   Upload,
   User2,
-  Volume2,
   WifiOff,
 } from "lucide-react";
 import { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router";
 import { toast } from "sonner";
+import { MamArtwork, OwlBadge } from "@/app/components/shared/MascotArtwork";
 import { clearMemory } from "@/app/features/assistant/assistantMemory";
 import { usePetPreferences } from "@/app/features/pet/usePetPreferences";
 import { useAutoCloudSyncContext } from "@/features/plan12week/hooks/AutoCloudSyncProvider";
 import { useAuthContext } from "@/lib/auth/AuthContext";
 import { deleteAccount, exportAccountData } from "@/services/syncService";
 import { LocalDataImportManager } from "../components/LocalDataImportManager";
-import { PageBackLink } from "../components/PageBackLink";
-import { PageHero } from "../components/layout/PageHero";
-import { ScreenGuide } from "../components/ScreenGuide";
-import { SCREEN_GUIDES } from "../components/screen-guides";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -43,6 +38,7 @@ import {
 } from "../components/ui/alert-dialog";
 import { Button } from "../components/ui/button";
 import { Switch } from "../components/ui/switch";
+import { cn } from "../components/ui/utils";
 import { useSyncedUserData } from "../hooks/useSyncedUserData";
 import { useTheme } from "../hooks/useTheme";
 import { isDemoMode } from "../utils/app-mode";
@@ -56,16 +52,12 @@ import {
 import { getLastOutboxSyncSnapshot, type OutboxSyncSnapshot } from "../utils/production";
 import { isSoundEnabled, setSoundEnabled } from "../utils/sound";
 import { deleteAllUserData, getUserData, updateAppPreferences } from "../utils/storage";
-import { inputClass } from "./SMARTGoalSetup/components/formStyles";
+import { getPlanLabel } from "../utils/twelve-week-premium";
 
 const themeOptions = [
-  {
-    value: "system",
-    label: "Theo thiết bị",
-    description: "Dùng cài đặt hệ thống.",
-  },
-  { value: "light", label: "Sáng", description: "Nền sáng, dễ đọc ban ngày." },
-  { value: "dark", label: "Tối", description: "Giảm sáng khi dùng buổi tối." },
+  { value: "system", label: "Theo thiết bị" },
+  { value: "light", label: "Sáng" },
+  { value: "dark", label: "Tối" },
 ] as const;
 
 type ClearDataConfirmStep = "review" | "final";
@@ -90,7 +82,6 @@ function getErrorMessage(error: unknown, fallback: string): string {
     const message = (error as { message?: unknown }).message;
     if (typeof message === "string" && message.trim()) return message;
   }
-
   return fallback;
 }
 
@@ -133,7 +124,10 @@ export function SettingsPage() {
   const [isDeleteAccountDialogOpen, setIsDeleteAccountDialogOpen] = useState(false);
   const [deleteAccountConfirmStep, setDeleteAccountConfirmStep] = useState<DeleteAccountConfirmStep>("review");
   const [isDeletingAccount, setIsDeletingAccount] = useState(false);
-  const { theme, resolvedTheme, setTheme } = useTheme();
+  const [isLogoutDialogOpen, setIsLogoutDialogOpen] = useState(false);
+  const [isLoggingOut, setIsLoggingOut] = useState(false);
+
+  const { theme, setTheme } = useTheme();
   const { preferences: petPreferences, updatePreferences } = usePetPreferences();
   const { isConfigured, user, userProfile, logout } = useAuthContext();
   const autoSyncState = useAutoCloudSyncContext();
@@ -146,18 +140,13 @@ export function SettingsPage() {
   const expiryInfo = getBillingExpiryInfo(userData.subscription);
   const shouldShowExpiryNotice =
     userData.subscription?.planCode === "PLUS" && (expiryInfo.isExpiringSoon || expiryInfo.isExpired);
+
   const accountLabel = userProfile?.displayName || user?.displayName || user?.email || "Khách";
   const accountEmail = userProfile?.email || user?.email || "Chưa đăng nhập";
-  const accountStatus = !isConfigured
-    ? "Đang dùng dữ liệu trên thiết bị"
-    : user
-      ? userProfile?.email || user.email || "Đã đăng nhập"
-      : "Chưa đăng nhập";
   const avatarUrl = userProfile?.avatarUrl ?? user?.photoURL ?? null;
   const accountInitial = getAccountInitial(accountLabel);
-  const localeLabel = (userProfile?.locale ?? "vi").startsWith("vi")
-    ? "Tiếng Việt"
-    : (userProfile?.locale ?? "Tiếng Việt");
+  const planCode = userData.subscription?.planCode ?? "FREE";
+  const planLabel = `Gói ${getPlanLabel(planCode)}`;
   const firstRecoverySnapshot = migrationBackups[0];
 
   useEffect(() => {
@@ -219,7 +208,7 @@ export function SettingsPage() {
   const handleInAppRemindersChange = (enabled: boolean) => {
     updateAppPreferences({ enableInAppReminders: enabled });
     reloadUserData();
-    toast.success(enabled ? "Đã bật nhắc việc trong app." : "Đã tắt nhắc việc trong app.");
+    toast.success(enabled ? "Đã bật nhắc việc trong ứng dụng." : "Đã tắt nhắc việc trong ứng dụng.");
   };
 
   const handleRestoreMigrationBackup = () => {
@@ -322,30 +311,57 @@ export function SettingsPage() {
     navigate("/");
   };
 
+  const handleConfirmLogout = async () => {
+    setIsLoggingOut(true);
+    try {
+      await logout();
+      setIsLogoutDialogOpen(false);
+      navigate("/");
+    } catch (error) {
+      toast.error(getErrorMessage(error, "Không thể đăng xuất lúc này."));
+    } finally {
+      setIsLoggingOut(false);
+    }
+  };
+
   const syncBlockedByEmailVerification = lastOutboxSyncSnapshot?.status === "email_unverified";
   const syncAccountUnavailableMessage = !isConfigured
     ? "Dữ liệu đang lưu trên thiết bị này. Môi trường hiện tại chưa bật đăng nhập nên chưa có sao lưu tài khoản."
     : !user
       ? "Dữ liệu đang lưu trên thiết bị này. Đăng nhập để sao lưu vào tài khoản và dùng tiếp trên thiết bị khác."
       : null;
-  const syncIcon =
-    autoSyncState.pauseReason === "local_import_pending"
+
+  const SyncIcon =
+    autoSyncState.pauseReason === "local_import_pending" || syncBlockedByEmailVerification
       ? ShieldAlert
+      : syncAccountUnavailableMessage
+        ? User2
+        : autoSyncState.syncing
+          ? Loader2
+          : !autoSyncState.online
+            ? WifiOff
+            : autoSyncState.pendingCount > 0
+              ? Upload
+              : CheckCircle2;
+
+  const syncHeadline =
+    autoSyncState.pauseReason === "local_import_pending"
+      ? "Cần đối chiếu dữ liệu nhập"
       : syncBlockedByEmailVerification
-        ? ShieldAlert
+        ? "Chưa xác thực email"
         : syncAccountUnavailableMessage
-          ? User2
+          ? "Lưu trên thiết bị này"
           : autoSyncState.syncing
-            ? Loader2
+            ? "Đang sao lưu"
             : !autoSyncState.online
-              ? WifiOff
+              ? "Đang mất kết nối"
               : autoSyncState.pendingCount > 0
-                ? Upload
-                : CheckCircle2;
-  const SyncIcon = syncIcon;
+                ? "Đang chờ đồng bộ"
+                : "Đã sao lưu";
+
   const syncStatusMessage =
     autoSyncState.pauseReason === "local_import_pending"
-      ? "Dữ liệu import đang an toàn trên thiết bị nhưng chưa được đối chiếu với tài khoản."
+      ? "Dữ liệu nhập đang an toàn trên thiết bị nhưng chưa được đối chiếu với tài khoản."
       : syncBlockedByEmailVerification
         ? "Dữ liệu vẫn được lưu trên thiết bị này, nhưng chưa thể sao lưu lên tài khoản cho tới khi email được xác thực."
         : syncAccountUnavailableMessage
@@ -353,518 +369,470 @@ export function SettingsPage() {
           : !autoSyncState.online
             ? "Bạn đang mất kết nối. Dữ liệu vẫn được lưu trên thiết bị và sẽ gửi lên tài khoản khi có mạng."
             : autoSyncState.syncing
-              ? "Đang sao lưu lên tài khoản. Bạn có thể tiếp tục dùng app."
-              : "Sao lưu sẵn sàng. Hệ thống tự đồng bộ và xử lý chênh lệch; nếu có lỗi, dữ liệu vẫn được giữ trên thiết bị này để thử lại.";
+              ? "Đang sao lưu lên tài khoản. Bạn có thể tiếp tục dùng ứng dụng."
+              : "Sao lưu sẵn sàng. Dữ liệu lưu trên thiết bị trước, rồi đồng bộ lên tài khoản.";
 
   return (
-    <div className="mx-auto max-w-6xl px-4 pb-12 pt-8 sm:px-6 lg:px-8">
-      <ScreenGuide {...SCREEN_GUIDES.settings} autoOpen />
-      <PageBackLink href="/" label="Quay lại Trang chính" ariaLabel="Quay lại Trang chính" className="mb-3" />
-      <PageHero
-        className="page-enter"
-        eyebrow="CÀI ĐẶT"
-        title="Tuỳ chỉnh tài khoản"
-        description="Quản lý tài khoản, dữ liệu lưu trên thiết bị và những tuỳ chọn nhỏ để app chạy đúng nhịp của bạn."
-        aside={
-          <div className="relative overflow-hidden rounded-card-lg border border-app-line shadow-app-sm aspect-[4/3] w-full max-w-[320px] mx-auto">
-            <picture className="block h-full w-full">
-              <source srcSet="/settings_safe_data.webp" type="image/webp" />
-              <img
-                src="/settings_safe_data.png"
-                alt="Cài đặt an toàn dữ liệu"
-                className="w-full h-full object-cover dark:brightness-[0.85] dark:contrast-[1.05]"
-                loading="lazy"
-                decoding="async"
+    <div className="mx-auto flex w-full max-w-[780px] min-w-0 flex-col gap-6 px-5 pb-14 pt-5 lg:gap-7 lg:px-8 lg:pb-16 lg:pt-8">
+      <h1 className="font-serif text-[29px] font-bold leading-[1.12] tracking-[-0.02em] text-app-ink lg:text-[38px]">
+        Cài đặt
+      </h1>
+
+      {/* Conditional recovery / expiry notices */}
+      {firstRecoverySnapshot ? (
+        <section
+          className="flex flex-col gap-4 rounded-card border border-app-line bg-app-surface p-5 sm:flex-row sm:items-center sm:justify-between"
+          aria-label="Khôi phục dữ liệu cũ"
+        >
+          <div className="flex gap-3">
+            <RotateCcw className="mt-0.5 size-5 shrink-0 text-app-accent" aria-hidden="true" />
+            <div>
+              <p className="text-[15px] font-semibold text-app-ink">Có 1 bản sao dữ liệu cũ chưa được phục hồi</p>
+              <p className="mt-0.5 text-[13px] text-app-ink-muted">
+                Bấm để khôi phục dữ liệu cũ. Thao tác này sẽ ghi đè dữ liệu hiện tại trên thiết bị này.
+              </p>
+            </div>
+          </div>
+          <Button type="button" size="sm" onClick={() => setRecoverySnapshotKey(firstRecoverySnapshot.key)}>
+            Khôi phục dữ liệu cũ
+          </Button>
+        </section>
+      ) : null}
+
+      {shouldShowExpiryNotice ? (
+        <section
+          className="flex flex-col gap-4 rounded-card border border-app-line bg-app-surface p-5 sm:flex-row sm:items-center sm:justify-between"
+          aria-label="Trạng thái gói Plus"
+        >
+          <div className="flex gap-3">
+            <AlertTriangle className="mt-0.5 size-5 shrink-0 text-app-status-warning" aria-hidden="true" />
+            <div>
+              <p className="text-[15px] font-semibold text-app-ink">
+                {expiryInfo.isExpired ? "Gói Plus đã hết hạn" : `Gói Plus còn ${expiryInfo.daysLeft ?? 0} ngày`}
+              </p>
+              <p className="mt-0.5 text-[13px] text-app-ink-muted">
+                {expiryInfo.isExpired
+                  ? "Gia hạn để mở lại quyền Plus trên tài khoản này."
+                  : `Chu kỳ hiện tại hết hạn ngày ${formatBillingExpiryDate(expiryInfo.expiresAt)}.`}
+              </p>
+            </div>
+          </div>
+          <Button type="button" size="sm" onClick={() => navigate("/billing/plan")}>
+            Mở trang gia hạn
+          </Button>
+        </section>
+      ) : null}
+
+      {/* 1. Tài khoản */}
+      <section aria-labelledby="settings-account-heading" className="space-y-3">
+        <h2 id="settings-account-heading" className="font-serif text-[20px] font-bold text-app-ink">
+          Tài khoản
+        </h2>
+        <div className="space-y-4 rounded-card border border-app-line bg-app-surface p-5">
+          <div className="flex items-center gap-3.5">
+            <div className="flex size-11 shrink-0 items-center justify-center overflow-hidden rounded-full bg-app-accent-soft font-serif text-[18px] font-bold text-app-accent">
+              {avatarUrl ? (
+                <img src={avatarUrl} alt="Ảnh đại diện" className="h-full w-full object-cover" />
+              ) : (
+                accountInitial
+              )}
+            </div>
+            <div className="min-w-0">
+              <p className="truncate text-[15px] font-semibold text-app-ink">{accountLabel}</p>
+              <p className="text-[13px] text-app-ink-muted">{planLabel}</p>
+            </div>
+          </div>
+
+          <div className="grid gap-4 sm:grid-cols-2">
+            <div className="space-y-1.5">
+              <label htmlFor="settings-display-name" className="block text-[14px] font-semibold text-app-ink">
+                Tên hiển thị
+              </label>
+              <input
+                id="settings-display-name"
+                readOnly
+                aria-readonly="true"
+                value={accountLabel}
+                className="min-h-11 w-full rounded-control border border-app-line bg-app-bg-subtle px-3.5 text-[15px] text-app-ink focus:outline-none"
               />
-            </picture>
-          </div>
-        }
-      />
-
-      <div className="mt-6 space-y-5">
-        {firstRecoverySnapshot ? (
-          <section
-            className="surface-raised rounded-card border border-app-line bg-app-surface p-5"
-            aria-label="Khôi phục dữ liệu cũ"
-          >
-            <div className="grid gap-4 sm:grid-cols-[1fr_auto] sm:items-center">
-              <div className="flex gap-3">
-                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-app-accent-soft text-app-accent">
-                  <RotateCcw className="h-5 w-5" />
-                </div>
-                <div>
-                  <p className="text-base font-semibold text-app-ink">Có 1 bản sao dữ liệu cũ chưa được phục hồi</p>
-                  <p className="mt-1 text-sm leading-6 text-app-ink-soft">
-                    Bấm để khôi phục dữ liệu cũ. Thao tác này sẽ ghi đè dữ liệu hiện tại trên thiết bị này.
-                  </p>
-                </div>
-              </div>
-              <Button type="button" onClick={() => setRecoverySnapshotKey(firstRecoverySnapshot.key)}>
-                <RotateCcw className="h-4 w-4" />
-                Khôi phục dữ liệu cũ
-              </Button>
             </div>
-          </section>
-        ) : null}
-
-        {shouldShowExpiryNotice ? (
-          <section
-            className="surface-raised rounded-card border border-app-line bg-app-surface p-5"
-            aria-label="Trạng thái gói Plus"
-          >
-            <div className="grid gap-4 sm:grid-cols-[1fr_auto] sm:items-center">
-              <div className="flex gap-3">
-                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-app-accent-soft text-app-accent">
-                  <AlertTriangle className="h-5 w-5" />
-                </div>
-                <div>
-                  <p className="text-base font-semibold text-app-ink">
-                    {expiryInfo.isExpired ? "Gói Plus đã hết hạn" : `Gói Plus còn ${expiryInfo.daysLeft ?? 0} ngày`}
-                  </p>
-                  <p className="mt-1 text-sm leading-6 text-app-ink-soft">
-                    {expiryInfo.isExpired
-                      ? "Gia hạn để mở lại quyền Plus trên tài khoản này."
-                      : `Chu kỳ hiện tại hết hạn ngày ${formatBillingExpiryDate(expiryInfo.expiresAt)}.`}
-                  </p>
-                </div>
-              </div>
-              <Button type="button" onClick={() => navigate("/billing/plan")}>
-                <RefreshCw className="h-4 w-4" />
-                Mở trang gia hạn
-              </Button>
-            </div>
-          </section>
-        ) : null}
-
-        <section
-          className="surface-raised rounded-card-lg border border-app-line bg-app-surface p-5 sm:p-6"
-          aria-label="Tài khoản"
-        >
-          <div className="flex items-start gap-3">
-            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-app-accent-soft text-app-accent">
-              <User2 className="h-5 w-5" />
-            </div>
-            <div>
-              <h2 className="font-serif text-xl font-medium text-app-ink">Tài khoản</h2>
-              <p className="mt-1 text-sm leading-6 text-app-ink-soft">
-                Thông tin đăng nhập hiện tại của không gian làm việc này.
-              </p>
+            <div className="space-y-1.5">
+              <label htmlFor="settings-email" className="block text-[14px] font-semibold text-app-ink">
+                Email
+              </label>
+              <input
+                id="settings-email"
+                type="email"
+                readOnly
+                aria-readonly="true"
+                value={accountEmail}
+                className="min-h-11 w-full rounded-control border border-app-line bg-app-bg-subtle px-3.5 text-[15px] text-app-ink focus:outline-none"
+              />
             </div>
           </div>
+        </div>
+      </section>
 
-          <div className="mt-5 grid gap-5 md:grid-cols-[auto_1fr] md:items-start">
-            <div className="flex items-center gap-3 md:block">
-              <div className="flex h-16 w-16 items-center justify-center overflow-hidden rounded-full border border-app-line bg-app-bg font-serif text-2xl font-semibold text-app-accent">
-                {avatarUrl ? (
-                  <img src={avatarUrl} alt="Ảnh đại diện" className="h-full w-full object-cover" />
-                ) : (
-                  accountInitial
-                )}
-              </div>
-              <div className="md:mt-3">
-                <p className="text-xs font-medium text-app-ink-muted">Ảnh đại diện</p>
-                <p className="mt-1 text-xs leading-5 text-app-ink-muted">Đồng bộ từ tài khoản đăng nhập nếu có.</p>
-              </div>
+      {/* 2. Trải nghiệm */}
+      <section aria-labelledby="settings-experience-heading" className="space-y-3">
+        <h2 id="settings-experience-heading" className="font-serif text-[20px] font-bold text-app-ink">
+          Trải nghiệm
+        </h2>
+        <div className="divide-y divide-app-line rounded-card border border-app-line bg-app-surface">
+          <div className="flex flex-col gap-3 px-4 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-5">
+            <div className="min-w-0">
+              <p className="text-[15px] font-semibold text-app-ink">Giao diện</p>
+              <p className="hidden text-[13px] text-app-ink-muted sm:block">Sáng, tối hoặc theo thiết bị</p>
             </div>
-
-            <div className="grid gap-4 sm:grid-cols-2">
-              <div>
-                <label
-                  htmlFor="settings-display-name"
-                  className="mb-1.5 block text-sm font-medium leading-5 text-app-ink"
-                >
-                  Tên hiển thị
-                </label>
-                <input
-                  id="settings-display-name"
-                  readOnly
-                  aria-readonly="true"
-                  value={accountLabel}
-                  className={`${inputClass} bg-app-bg`}
-                />
-              </div>
-              <div>
-                <label htmlFor="settings-email" className="mb-1.5 block text-sm font-medium leading-5 text-app-ink">
-                  Email
-                </label>
-                <input
-                  id="settings-email"
-                  type="email"
-                  readOnly
-                  aria-readonly="true"
-                  value={accountEmail}
-                  className={`${inputClass} bg-app-bg`}
-                />
-              </div>
-            </div>
-          </div>
-
-          <div className="mt-5 rounded-lg border border-app-line bg-app-bg p-4">
-            <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-              <div>
-                <p className="flex items-center gap-2 text-sm font-medium text-app-ink">
-                  <span
-                    className={`h-2.5 w-2.5 rounded-full ${isConfigured && user ? "bg-app-accent" : "bg-app-ink-muted"}`}
-                  />
-                  {accountStatus}
-                </p>
-                <p className="mt-1 text-xs leading-5 text-app-ink-muted">
-                  Gói hiện tại: {userData.subscription?.planCode ?? "FREE"}
-                </p>
-              </div>
-            </div>
-          </div>
-        </section>
-
-        <section
-          className="surface-raised rounded-card-lg border border-app-line bg-app-surface p-5 sm:p-6"
-          aria-label="Tuỳ chọn trải nghiệm"
-        >
-          <div className="flex items-start gap-3">
-            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-app-accent-soft text-app-accent">
-              <Palette className="h-5 w-5" />
-            </div>
-            <div>
-              <h2 className="font-serif text-xl font-medium text-app-ink">Tuỳ chọn trải nghiệm</h2>
-              <p className="mt-1 text-sm leading-6 text-app-ink-soft">
-                Giao diện, ngôn ngữ và nhắc việc nhẹ trong hệ 12 tuần.
-              </p>
-            </div>
-          </div>
-
-          <div className="mt-5 space-y-4">
-            <div className="rounded-lg border border-app-line bg-app-surface p-3">
-              <div className="flex items-start gap-3">
-                <Palette className="mt-0.5 h-4 w-4 text-app-ink-muted" />
-                <div className="min-w-0 flex-1">
-                  <p className="text-sm font-semibold text-app-ink">Giao diện</p>
-                  <p className="mt-1 text-xs text-app-ink-muted">
-                    Đang dùng: {resolvedTheme === "dark" ? "Tối" : "Sáng"}
-                  </p>
-                  <fieldset className="mt-3 grid gap-2 sm:grid-cols-3">
-                    <legend className="sr-only">Chọn giao diện</legend>
-                    {themeOptions.map((option) => {
-                      const selected = theme === option.value;
-                      return (
-                        <label
-                          key={option.value}
-                          className={`cursor-pointer rounded-lg border p-3 text-left transition-colors duration-150 focus-within:ring-2 focus-within:ring-app-accent/30 ${
-                            selected
-                              ? "border-app-accent bg-app-accent-soft text-app-accent"
-                              : "border-app-line bg-app-surface text-app-ink hover:bg-app-bg"
-                          }`}
-                        >
-                          <input
-                            type="radio"
-                            name="settings-theme"
-                            value={option.value}
-                            checked={selected}
-                            onChange={() => setTheme(option.value)}
-                            className="sr-only"
-                          />
-                          <span className="block text-sm font-medium">{option.label}</span>
-                          <span className="mt-1 block text-xs leading-5 text-app-ink-muted">{option.description}</span>
-                        </label>
-                      );
-                    })}
-                  </fieldset>
-                </div>
-              </div>
-            </div>
-
-            <div className="rounded-lg border border-app-line bg-app-surface p-3">
-              <div className="flex items-start gap-3">
-                <Languages className="mt-0.5 h-4 w-4 text-app-ink-muted" />
-                <div className="min-w-0 flex-1">
-                  <p className="text-sm font-semibold text-app-ink">Ngôn ngữ</p>
-                  <fieldset className="mt-3">
-                    <legend className="sr-only">Ngôn ngữ</legend>
-                    <label className="block rounded-lg border border-app-accent bg-app-accent-soft p-3 text-app-accent">
-                      <input type="radio" name="settings-language" checked readOnly className="sr-only" />
-                      <span className="block text-sm font-medium">{localeLabel}</span>
-                      <span className="mt-1 block text-xs leading-5 text-app-ink-muted">
-                        Tiếng Việt tự nhiên cho toàn bộ flow hiện tại.
-                      </span>
-                    </label>
-                  </fieldset>
-                </div>
-              </div>
-            </div>
-
-            <div className="rounded-lg border border-app-line bg-app-surface p-3">
-              <div className="flex items-start gap-3">
-                <Bell className="mt-0.5 h-4 w-4 text-app-ink-muted" />
-                <div className="min-w-0 flex-1 space-y-3">
-                  <div className="flex items-center justify-between gap-4">
-                    <div>
-                      <p className="text-sm font-semibold text-app-ink">Nhắc việc trong app</p>
-                      <p className="mt-1 text-xs leading-5 text-app-ink-muted">
-                        Hiện gợi ý nhẹ khi có việc hoặc review cần quay lại.
-                      </p>
-                    </div>
-                    <Switch
-                      checked={appPreferences.enableInAppReminders}
-                      onCheckedChange={handleInAppRemindersChange}
-                      aria-label="Nhắc việc trong app"
-                      className="border border-app-line data-[state=checked]:bg-app-accent data-[state=unchecked]:bg-app-bg"
+            <fieldset className="flex flex-wrap gap-1.5">
+              <legend className="sr-only">Chọn giao diện</legend>
+              {themeOptions.map((option) => {
+                const selected = theme === option.value;
+                return (
+                  <label
+                    key={option.value}
+                    className={cn(
+                      "inline-flex min-h-9 cursor-pointer items-center justify-center rounded-full border px-3.5 text-[13px] font-semibold transition-colors focus-within:ring-2 focus-within:ring-app-accent/40",
+                      selected
+                        ? "border-app-ink bg-app-ink text-app-surface"
+                        : "border-app-line bg-app-surface text-app-ink hover:border-app-accent/40",
+                    )}
+                  >
+                    <input
+                      type="radio"
+                      name="settings-theme"
+                      value={option.value}
+                      checked={selected}
+                      onChange={() => setTheme(option.value)}
+                      className="sr-only"
                     />
-                  </div>
-                  <div className="flex items-center justify-between gap-4 border-t border-app-line pt-3">
-                    <div>
-                      <p className="flex items-center gap-2 text-sm font-semibold text-app-ink">
-                        <Volume2 className="h-4 w-4 text-app-ink-muted" />
-                        Âm thanh khi xong việc
-                      </p>
-                      <p className="mt-1 text-xs leading-5 text-app-ink-muted">
-                        Phát một tiếng rất nhẹ khi bạn chốt xong việc hôm nay.
-                      </p>
-                    </div>
-                    <Switch
-                      id="task-complete-sound"
-                      checked={taskSoundEnabled}
-                      onCheckedChange={handleTaskSoundEnabledChange}
-                      aria-label="Âm thanh khi xong việc"
-                      className="border border-app-line data-[state=checked]:bg-app-accent data-[state=unchecked]:bg-app-bg"
-                    />
-                  </div>
-                  <div className="flex items-center justify-between gap-4 border-t border-app-line pt-3">
-                    <div>
-                      <p className="text-sm font-semibold text-app-ink">Animation của Mầm</p>
-                      <p className="mt-1 text-xs leading-5 text-app-ink-muted">
-                        Giữ Mầm chuyển động nhẹ trên Dashboard, hoặc đứng yên khi bạn muốn yên tĩnh hơn.
-                      </p>
-                    </div>
-                    <Switch
-                      checked={petPreferences.animationEnabled}
-                      onCheckedChange={handlePetAnimationChange}
-                      aria-label="Animation của Mầm"
-                      className="border border-app-line data-[state=checked]:bg-app-accent data-[state=unchecked]:bg-app-bg"
-                    />
-                  </div>
-                </div>
-              </div>
-            </div>
-          </div>
-        </section>
-
-        <section
-          className="surface-raised rounded-card-lg border border-app-line bg-app-surface p-5 sm:p-6"
-          aria-label="Dữ liệu"
-        >
-          <div className="flex items-start gap-3">
-            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-app-accent-soft text-app-accent">
-              <CloudDownload className="h-5 w-5" />
-            </div>
-            <div>
-              <h2 className="font-serif text-xl font-medium text-app-ink">Dữ liệu</h2>
-              <p className="mt-1 text-sm leading-6 text-app-ink-soft">
-                Local-first: dữ liệu lưu trên thiết bị trước, rồi sao lưu vào tài khoản khi đủ điều kiện.
-              </p>
-            </div>
+                    {option.label}
+                  </label>
+                );
+              })}
+            </fieldset>
           </div>
 
-          <div id="account-sync" data-testid="settings-sync-section" className="mt-5 scroll-mt-24 space-y-4">
-            <div className="grid gap-3 sm:grid-cols-3">
-              <div className="rounded-lg border border-app-line bg-app-bg p-3">
-                <p className="text-sm font-semibold text-app-ink">Thiết bị</p>
-                <p className="mt-1 text-xs leading-5 text-app-ink-muted">Thay đổi được giữ ngay trên thiết bị này.</p>
-              </div>
-              <div className="rounded-lg border border-app-line bg-app-bg p-3">
-                <p className="text-sm font-semibold text-app-ink">Tài khoản</p>
-                <p data-testid="settings-sync-last-synced" className="mt-1 text-xs leading-5 text-app-ink-muted">
-                  {formatSyncTime(autoSyncState.lastSyncedAt)}
-                </p>
-              </div>
-              <div className="rounded-lg border border-app-line bg-app-bg p-3">
-                <p className="text-sm font-semibold text-app-ink">Đang chờ đồng bộ</p>
-                <p data-testid="settings-sync-pending-count" className="mt-1 text-xs leading-5 text-app-ink-muted">
-                  {autoSyncState.pendingCount > 0
-                    ? `${autoSyncState.pendingCount} thay đổi chờ đồng bộ`
-                    : "Không có thay đổi chờ đồng bộ"}
-                </p>
+          <div className="flex items-center justify-between gap-4 px-4 py-4 sm:px-5">
+            <div className="min-w-0">
+              <p className="text-[15px] font-semibold text-app-ink">Nhắc việc trong ứng dụng</p>
+              <p className="mt-0.5 text-[13px] text-app-ink-muted">Khi có việc hoặc đánh giá cần quay lại</p>
+            </div>
+            <Switch
+              checked={appPreferences.enableInAppReminders}
+              onCheckedChange={handleInAppRemindersChange}
+              aria-label="Nhắc việc trong ứng dụng"
+            />
+          </div>
+
+          <div className="flex items-center justify-between gap-4 px-4 py-4 sm:px-5">
+            <div className="min-w-0">
+              <p className="text-[15px] font-semibold text-app-ink">Âm thanh khi xong việc</p>
+            </div>
+            <Switch
+              id="task-complete-sound"
+              checked={taskSoundEnabled}
+              onCheckedChange={handleTaskSoundEnabledChange}
+              aria-label="Âm thanh khi xong việc"
+            />
+          </div>
+
+          <div className="flex items-center justify-between gap-4 px-4 py-4 sm:px-5">
+            <div className="flex min-w-0 items-center gap-3">
+              <span className="shrink-0" aria-hidden="true">
+                <MamArtwork width={34} />
+              </span>
+              <div className="min-w-0">
+                <p className="text-[15px] font-semibold text-app-ink">Chuyển động của Mầm</p>
+                <p className="mt-0.5 text-[13px] text-app-ink-muted">Tắt nếu bạn muốn màn hình yên tĩnh</p>
               </div>
             </div>
+            <Switch
+              checked={petPreferences.animationEnabled}
+              onCheckedChange={handlePetAnimationChange}
+              aria-label="Chuyển động của Mầm"
+            />
+          </div>
+        </div>
+      </section>
 
-            <div
-              data-testid={autoSyncState.pauseReason === "local_import_pending" ? undefined : "settings-sync-status-copy"}
-              className="rounded-lg border border-app-line bg-app-bg p-3 text-sm leading-6 text-app-ink-soft"
-            >
-              <div className="flex gap-2">
+      {/* 3. Dữ liệu */}
+      <section
+        id="account-sync"
+        data-testid="settings-sync-section"
+        aria-labelledby="settings-data-heading"
+        className="scroll-mt-24 space-y-3"
+      >
+        <h2 id="settings-data-heading" className="font-serif text-[20px] font-bold text-app-ink">
+          Dữ liệu
+        </h2>
+
+        <div className="divide-y divide-app-line overflow-hidden rounded-card border border-app-line bg-app-surface">
+          {/* Backup status row */}
+          <div className="space-y-2.5 px-4 py-4 sm:px-5">
+            <div className="flex items-start justify-between gap-3">
+              <div className="flex min-w-0 items-start gap-3.5">
                 <SyncIcon
-                  className={`mt-0.5 h-4 w-4 shrink-0 ${autoSyncState.syncing ? "animate-spin text-app-accent" : "text-app-ink-muted"}`}
+                  className={cn(
+                    "mt-0.5 size-5 shrink-0",
+                    autoSyncState.syncing ? "animate-spin text-app-accent" : "text-app-ink-muted",
+                  )}
+                  aria-hidden="true"
                 />
-                <p>{syncStatusMessage}</p>
+                <div className="min-w-0 space-y-1">
+                  <p className="text-[15px] font-semibold text-app-ink">{syncHeadline}</p>
+                  <p
+                    data-testid={
+                      autoSyncState.pauseReason === "local_import_pending" ? undefined : "settings-sync-status-copy"
+                    }
+                    className="text-[13px] leading-relaxed text-app-ink-muted"
+                  >
+                    {syncStatusMessage}
+                  </p>
+                  <div className="flex flex-wrap gap-x-3 gap-y-0.5 text-[12px] text-app-ink-muted">
+                    <span data-testid="settings-sync-last-synced">{formatSyncTime(autoSyncState.lastSyncedAt)}</span>
+                    <span aria-hidden="true">·</span>
+                    <span data-testid="settings-sync-pending-count">
+                      {autoSyncState.pendingCount > 0
+                        ? `${autoSyncState.pendingCount} thay đổi chờ đồng bộ`
+                        : "Không có thay đổi chờ đồng bộ"}
+                    </span>
+                  </div>
+                </div>
               </div>
+
+              {isConfigured && user ? (
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="sm"
+                  onClick={handleRetrySync}
+                  disabled={autoSyncState.syncing || autoSyncState.pauseReason === "local_import_pending"}
+                  className="shrink-0 text-[13px] text-app-accent hover:bg-app-accent-soft"
+                >
+                  <RefreshCw className={cn("mr-1.5 size-3.5", autoSyncState.syncing && "animate-spin")} aria-hidden="true" />
+                  Kiểm tra sao lưu
+                </Button>
+              ) : null}
             </div>
 
             {syncBlockedByEmailVerification ? (
               <div
                 data-testid="settings-sync-email-unverified"
-                className="rounded-lg border border-app-warm-border bg-app-warm-soft p-3 text-sm leading-6 text-app-warm-strong"
+                className="rounded-control border border-app-status-warning/30 bg-app-status-warning/10 px-3.5 py-2.5 text-[13px] text-app-ink"
               >
-                <p className="font-semibold">Email chưa xác thực, cloud sync đang tạm dừng</p>
-                <p className="mt-1">{lastOutboxSyncSnapshot.message}</p>
+                <p className="font-semibold">Email chưa xác thực, đồng bộ tài khoản đang tạm dừng</p>
+                <p className="mt-0.5 text-app-ink-muted">{lastOutboxSyncSnapshot.message}</p>
               </div>
             ) : null}
 
             {autoSyncState.lastResult?.message ? (
               <div
                 data-testid="settings-sync-last-result"
-                className="rounded-lg border border-app-line bg-app-surface p-3 text-sm leading-6 text-app-ink-soft"
+                className="rounded-control border border-app-line bg-app-bg-subtle px-3.5 py-2.5 text-[13px] text-app-ink-soft"
               >
                 <p className="font-semibold text-app-ink">Kết quả gần nhất</p>
-                <p className="mt-1">{autoSyncState.lastResult.message}</p>
+                <p className="mt-0.5">{autoSyncState.lastResult.message}</p>
               </div>
             ) : null}
+          </div>
 
-            <div className="flex flex-wrap gap-3">
-              <Button type="button" variant="outline" onClick={handleExport}>
-                <Download className="h-4 w-4" />
-                Xuất dữ liệu thiết bị
-              </Button>
-              {isConfigured && user ? (
-                <Button
-                  type="button"
-                  variant="outline"
-                  data-testid="settings-account-export"
-                  onClick={() => void handleAccountExport()}
-                  disabled={isExportingAccount}
-                >
-                  {isExportingAccount ? (
-                    <Loader2 className="h-4 w-4 animate-spin" />
-                  ) : (
-                    <CloudDownload className="h-4 w-4" />
-                  )}
-                  Xuất dữ liệu tài khoản
-                </Button>
-              ) : null}
-              <LocalDataImportManager
-                currentData={userData}
-                ownerUid={user?.uid ?? null}
-                demoMode={isDemoMode()}
-                online={autoSyncState.online}
-                onDataChanged={reloadUserData}
-                triggerSyncNow={autoSyncState.triggerSyncNow}
-              />
+          {/* Local export row */}
+          <button
+            type="button"
+            onClick={handleExport}
+            className="flex min-h-14 w-full items-center justify-between gap-3 px-4 py-3.5 text-left transition-colors hover:bg-app-bg-subtle focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-app-accent/40 sm:px-5"
+          >
+            <span className="flex min-w-0 items-center gap-3.5">
+              <Download className="size-5 shrink-0 text-app-ink-muted" aria-hidden="true" />
+              <span className="text-[15px] font-semibold text-app-ink">Tải dữ liệu của bạn</span>
+            </span>
+            <ChevronRight className="size-4 shrink-0 text-app-ink-muted" aria-hidden="true" />
+          </button>
+
+          {/* Cloud account export row (when signed in) */}
+          {isConfigured && user ? (
+            <button
+              type="button"
+              data-testid="settings-account-export"
+              disabled={isExportingAccount}
+              onClick={() => void handleAccountExport()}
+              className="flex min-h-14 w-full items-center justify-between gap-3 px-4 py-3.5 text-left transition-colors hover:bg-app-bg-subtle disabled:opacity-60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-app-accent/40 sm:px-5"
+            >
+              <span className="flex min-w-0 items-center gap-3.5">
+                {isExportingAccount ? (
+                  <Loader2 className="size-5 shrink-0 animate-spin text-app-accent" aria-hidden="true" />
+                ) : (
+                  <CloudDownload className="size-5 shrink-0 text-app-ink-muted" aria-hidden="true" />
+                )}
+                <span className="text-[15px] font-semibold text-app-ink">Xuất dữ liệu tài khoản</span>
+              </span>
+              <ChevronRight className="size-4 shrink-0 text-app-ink-muted" aria-hidden="true" />
+            </button>
+          ) : null}
+
+          {/* Local import row */}
+          <div className="flex min-h-14 items-center justify-between gap-3 px-4 py-3 sm:px-5">
+            <span className="flex min-w-0 items-center gap-3.5">
+              <Upload className="size-5 shrink-0 text-app-ink-muted" aria-hidden="true" />
+              <span className="text-[15px] font-semibold text-app-ink">Nhập dữ liệu</span>
+            </span>
+            <LocalDataImportManager
+              currentData={userData}
+              ownerUid={user?.uid ?? null}
+              demoMode={isDemoMode()}
+              online={autoSyncState.online}
+              onDataChanged={reloadUserData}
+              triggerSyncNow={autoSyncState.triggerSyncNow}
+            />
+          </div>
+
+          {/* 12-week settings link */}
+          <button
+            type="button"
+            onClick={() => navigate("/12-week-system?tab=settings")}
+            className="flex min-h-14 w-full items-center justify-between gap-3 px-4 py-3.5 text-left transition-colors hover:bg-app-bg-subtle focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-app-accent/40 sm:px-5"
+          >
+            <span className="flex min-w-0 items-center gap-3.5">
+              <CalendarDays className="size-5 shrink-0 text-app-ink-muted" aria-hidden="true" />
+              <span className="text-[15px] font-semibold text-app-ink">Cài đặt chu kỳ 12 tuần</span>
+            </span>
+            <ChevronRight className="size-4 shrink-0 text-app-ink-muted" aria-hidden="true" />
+          </button>
+
+          {/* Clear Owl memory row */}
+          <button
+            type="button"
+            aria-label="Xóa bộ nhớ Trợ lý"
+            onClick={() => setIsClearAssistantMemoryDialogOpen(true)}
+            className="flex min-h-14 w-full items-center justify-between gap-3 px-4 py-3.5 text-left transition-colors hover:bg-app-bg-subtle focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-app-accent/40 sm:px-5"
+          >
+            <span className="flex min-w-0 items-center gap-3">
+              <span className="shrink-0" aria-hidden="true">
+                <OwlBadge size={28} />
+              </span>
+              <span className="text-[15px] font-semibold text-app-ink">Xóa những gì Cú ghi nhớ về bạn</span>
+            </span>
+            <ChevronRight className="size-4 shrink-0 text-app-ink-muted" aria-hidden="true" />
+          </button>
+        </div>
+      </section>
+
+      {/* 4. Khác */}
+      <section aria-labelledby="settings-other-heading" className="space-y-3">
+        <h2 id="settings-other-heading" className="font-serif text-[20px] font-bold text-app-ink">
+          Khác
+        </h2>
+        <div className="divide-y divide-app-line overflow-hidden rounded-card border border-app-line bg-app-surface">
+          <button
+            type="button"
+            onClick={() => navigate("/billing/plan")}
+            className="flex min-h-14 w-full items-center justify-between gap-3 px-4 py-3.5 text-left transition-colors hover:bg-app-bg-subtle focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-app-accent/40 sm:px-5"
+          >
+            <span className="flex min-w-0 items-center gap-3.5">
+              <CreditCard className="size-5 shrink-0 text-app-ink-muted" aria-hidden="true" />
+              <span className="text-[15px] font-semibold text-app-ink">Gói và thanh toán</span>
+            </span>
+            <ChevronRight className="size-4 shrink-0 text-app-ink-muted" aria-hidden="true" />
+          </button>
+
+          <button
+            type="button"
+            onClick={() => navigate("/help")}
+            className="flex min-h-14 w-full items-center justify-between gap-3 px-4 py-3.5 text-left transition-colors hover:bg-app-bg-subtle focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-app-accent/40 sm:px-5"
+          >
+            <span className="flex min-w-0 items-center gap-3.5">
+              <CircleHelp className="size-5 shrink-0 text-app-ink-muted" aria-hidden="true" />
+              <span className="text-[15px] font-semibold text-app-ink">Trợ giúp</span>
+            </span>
+            <ChevronRight className="size-4 shrink-0 text-app-ink-muted" aria-hidden="true" />
+          </button>
+
+          {isConfigured && user ? (
+            <button
+              type="button"
+              onClick={() => setIsLogoutDialogOpen(true)}
+              className="flex min-h-14 w-full items-center justify-between gap-3 px-4 py-3.5 text-left transition-colors hover:bg-app-bg-subtle focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-app-accent/40 sm:px-5"
+            >
+              <span className="flex min-w-0 items-center gap-3.5">
+                <LogOut className="size-5 shrink-0 text-app-ink-muted" aria-hidden="true" />
+                <span className="text-[15px] font-semibold text-app-ink">Đăng xuất</span>
+              </span>
+            </button>
+          ) : null}
+        </div>
+      </section>
+
+      {/* 5. Xóa */}
+      <section aria-labelledby="settings-delete-heading" className="space-y-3">
+        <div>
+          <h2 id="settings-delete-heading" className="font-serif text-[20px] font-bold text-app-ink">
+            Xóa
+          </h2>
+          <p className="mt-0.5 text-[14px] text-app-ink-muted">Nên tải dữ liệu về trước.</p>
+        </div>
+
+        <div className="divide-y divide-app-line overflow-hidden rounded-card border border-app-line bg-app-surface">
+          <div className="flex flex-col gap-3 px-4 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-5">
+            <div className="min-w-0">
+              <p className="text-[15px] font-semibold text-app-ink">Xóa dữ liệu trên thiết bị này</p>
+              <p className="mt-0.5 text-[13px] text-app-ink-muted">Bản sao trên tài khoản vẫn còn</p>
+            </div>
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              aria-label="Xóa tất cả dữ liệu"
+              className="min-h-10 shrink-0 self-start border-app-status-error/45 bg-app-surface text-app-status-error hover:bg-app-status-error/10 hover:text-app-status-error sm:self-center"
+              onClick={() => setIsClearDataDialogOpen(true)}
+            >
+              Xóa dữ liệu
+            </Button>
+          </div>
+
+          {isConfigured && user ? (
+            <div className="flex flex-col gap-3 px-4 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-5">
+              <div className="min-w-0">
+                <p className="text-[15px] font-semibold text-app-ink">Xóa tài khoản</p>
+                <p className="mt-0.5 text-[13px] text-app-ink-muted">Không thể khôi phục</p>
+              </div>
               <Button
                 type="button"
                 variant="outline"
-                onClick={handleRetrySync}
-                disabled={autoSyncState.syncing || !user || autoSyncState.pauseReason === "local_import_pending"}
+                size="sm"
+                data-testid="settings-delete-account-open"
+                className="min-h-10 shrink-0 self-start border-app-status-error/45 bg-app-surface text-app-status-error hover:bg-app-status-error/10 hover:text-app-status-error sm:self-center"
+                onClick={() => setIsDeleteAccountDialogOpen(true)}
               >
-                {autoSyncState.syncing ? (
-                  <Loader2 className="h-4 w-4 animate-spin" />
-                ) : (
-                  <RefreshCw className="h-4 w-4" />
-                )}
-                Kiểm tra sao lưu
-              </Button>
-              <Button type="button" variant="outline" onClick={() => navigate("/12-week-system?tab=settings")}>
-                <CalendarDays className="h-4 w-4" />
-                Cài đặt chu kỳ
-              </Button>
-              <Button type="button" variant="outline" onClick={() => navigate("/billing/plan")}>
-                <CreditCard className="h-4 w-4" />
-                Gói & thanh toán
+                Xóa tài khoản
               </Button>
             </div>
+          ) : null}
+        </div>
+      </section>
 
-            <div className="rounded-lg border border-app-line bg-app-bg p-4">
-              <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-                <div>
-                  <p className="text-sm font-semibold text-app-ink">Bộ nhớ Trợ lý AI</p>
-                  <p className="mt-1 text-xs leading-5 text-app-ink-muted">
-                    Xóa sạch các thông tin trợ lý tự động ghi nhớ về bạn (sở thích học tập, thói quen làm việc).
-                  </p>
-                </div>
-                <Button
-                  type="button"
-                  variant="outline"
-                  className="border-[color:var(--color-warning-border)] text-[color:var(--color-warning-fg)] hover:bg-[color:var(--color-warning-bg)] hover:text-[color:var(--color-warning-fg)]"
-                  onClick={() => setIsClearAssistantMemoryDialogOpen(true)}
-                >
-                  <Trash2 className="h-4 w-4" />
-                  Xóa bộ nhớ Trợ lý
-                </Button>
-              </div>
-            </div>
+      {/* Subtle legal & version links */}
+      <footer className="flex flex-wrap items-center gap-x-4 gap-y-2 pt-2 text-[13px] text-app-ink-muted">
+        <Link to="/privacy" className="hover:text-app-accent hover:underline">
+          Bảo mật
+        </Link>
+        <Link to="/terms" className="hover:text-app-accent hover:underline">
+          Điều khoản
+        </Link>
+        <Link to="/billing/faq" className="hover:text-app-accent hover:underline">
+          Hỏi đáp thanh toán
+        </Link>
+        <span className="ml-auto text-[12px]">Dear Our Future</span>
+      </footer>
 
-            <div className="rounded-card border border-[color:var(--color-danger-border)] bg-[color:var(--color-danger-bg)] p-5">
-              <div className="grid gap-4 sm:grid-cols-[1fr_auto] sm:items-center">
-                <div className="flex gap-3">
-                  <ShieldAlert className="mt-0.5 h-5 w-5 shrink-0 text-[color:var(--color-danger-fg)]" />
-                  <div>
-                    <p className="text-base font-semibold text-[color:var(--color-danger-fg)]">Vùng nguy hiểm</p>
-                    <p className="mt-1 text-sm leading-6 text-[color:var(--color-danger-fg)]">
-                      Xóa dữ liệu trên thiết bị này chỉ nên làm sau khi bạn đã tải bản dự phòng.
-                    </p>
-                  </div>
-                </div>
-                <div className="flex flex-col gap-2 sm:items-end">
-                  <Button
-                    type="button"
-                    className="bg-[color:var(--color-danger-fg)] text-white hover:bg-[color:var(--color-danger-fg)]/90 focus-visible:ring-[color:var(--color-danger-border)]"
-                    onClick={() => setIsClearDataDialogOpen(true)}
-                  >
-                    <Trash2 className="h-4 w-4" />
-                    Xóa tất cả dữ liệu
-                  </Button>
-                  {isConfigured && user ? (
-                    <Button
-                      type="button"
-                      variant="outline"
-                      className="border-[color:var(--color-danger-border)] text-[color:var(--color-danger-fg)] hover:bg-[color:var(--color-danger-bg)] hover:text-[color:var(--color-danger-fg)]"
-                      data-testid="settings-delete-account-open"
-                      onClick={() => setIsDeleteAccountDialogOpen(true)}
-                    >
-                      <ShieldAlert className="h-4 w-4" />
-                      Xóa tài khoản
-                    </Button>
-                  ) : null}
-                </div>
-              </div>
-            </div>
-          </div>
-        </section>
-
-        <section
-          className="surface-raised rounded-card-lg border border-app-line bg-app-surface p-5 sm:p-6"
-          aria-label="Thông tin ứng dụng"
-        >
-          <h2 className="font-serif text-xl font-medium text-app-ink">Thông tin</h2>
-          <p className="mt-2 text-xs leading-5 text-app-ink-muted">
-            Phiên bản v0.4 · Vision Board Web Platform · local-first 12-Week Year.
-          </p>
-          <div className="mt-4 flex flex-wrap gap-3 text-xs font-medium text-app-ink-soft">
-            <Link
-              to="/privacy"
-              className="rounded-full border border-app-line bg-app-bg px-3 py-1.5 hover:text-app-accent"
-            >
-              Bảo mật
-            </Link>
-            <Link
-              to="/terms"
-              className="rounded-full border border-app-line bg-app-bg px-3 py-1.5 hover:text-app-accent"
-            >
-              Điều khoản
-            </Link>
-            <Link
-              to="/billing/faq"
-              className="rounded-full border border-app-line bg-app-bg px-3 py-1.5 hover:text-app-accent"
-            >
-              Hỏi đáp thanh toán
-            </Link>
-          </div>
-        </section>
-      </div>
-
+      {/* Confirmation Dialogs */}
       <AlertDialog open={Boolean(recoverySnapshotKey)} onOpenChange={(open) => !open && setRecoverySnapshotKey(null)}>
         <AlertDialogContent>
           <AlertDialogHeader>
             <AlertDialogTitle>Khôi phục dữ liệu cũ?</AlertDialogTitle>
             <AlertDialogDescription>
-              Dữ liệu hiện tại trên thiết bị này sẽ được thay bằng bản sao dữ liệu cũ. Hãy tải backup thiết bị trước nếu
-              bạn muốn giữ cả hai phiên bản.
+              Dữ liệu hiện tại trên thiết bị này sẽ được thay bằng bản sao dữ liệu cũ. Hãy tải bản sao lưu thiết bị
+              trước nếu bạn muốn giữ cả hai phiên bản.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
@@ -888,9 +856,33 @@ export function SettingsPage() {
             <AlertDialogAction
               data-testid="settings-clear-assistant-memory-confirm"
               onClick={handleClearAssistantMemory}
-              className="bg-[color:var(--color-warning-fg)] text-white hover:bg-[color:var(--color-warning-fg)]/90"
+              className="bg-app-status-warning text-white hover:bg-app-status-warning/90 dark:text-[var(--app-ink-on-accent)]"
             >
               Xóa bộ nhớ Trợ lý
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+
+      <AlertDialog open={isLogoutDialogOpen} onOpenChange={(open) => !isLoggingOut && setIsLogoutDialogOpen(open)}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Đăng xuất khỏi tài khoản?</AlertDialogTitle>
+            <AlertDialogDescription>
+              Bạn có thể đăng nhập lại bất cứ lúc nào để tiếp tục đồng bộ tiến độ trên tài khoản của mình.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel disabled={isLoggingOut}>Quay lại</AlertDialogCancel>
+            <AlertDialogAction
+              disabled={isLoggingOut}
+              onClick={(event) => {
+                event.preventDefault();
+                void handleConfirmLogout();
+              }}
+            >
+              {isLoggingOut ? <Loader2 className="mr-1.5 size-4 animate-spin" aria-hidden="true" /> : null}
+              Đăng xuất
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
@@ -904,8 +896,8 @@ export function SettingsPage() {
             </AlertDialogTitle>
             <AlertDialogDescription>
               {deleteAccountConfirmStep === "review"
-                ? "Hành động này xóa dữ liệu tài khoản trên hệ thống, dữ liệu local trên thiết bị này, mục tiêu, kế hoạch, thanh toán liên quan và không thể hoàn tác từ trong app. Hãy xuất dữ liệu trước nếu cần giữ lại bản sao."
-                : "Sau bước này, tài khoản sẽ bị xóa hoặc vô hiệu hóa theo khả năng của backend/Firebase. Bạn sẽ được đăng xuất và app quay về trạng thái mới."}
+                ? "Hành động này xóa dữ liệu tài khoản trên hệ thống, dữ liệu local trên thiết bị này, mục tiêu, kế hoạch, thanh toán liên quan và không thể hoàn tác từ trong ứng dụng. Hãy xuất dữ liệu trước nếu cần giữ lại bản sao."
+                : "Sau bước này, tài khoản sẽ bị xóa hoặc vô hiệu hóa theo khả năng của hệ thống. Bạn sẽ được đăng xuất và ứng dụng quay về trạng thái mới."}
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
@@ -929,9 +921,9 @@ export function SettingsPage() {
                   event.preventDefault();
                   void handleDeleteAccount();
                 }}
-                className="bg-[color:var(--color-danger-fg)] text-white hover:bg-[color:var(--color-danger-fg)]/90"
+                className="bg-app-status-error text-white hover:bg-app-status-error/90 dark:text-[var(--app-ink-on-accent)]"
               >
-                {isDeletingAccount ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
+                {isDeletingAccount ? <Loader2 className="mr-1.5 h-4 w-4 animate-spin" aria-hidden="true" /> : null}
                 Xóa tài khoản
               </AlertDialogAction>
             )}
@@ -948,7 +940,7 @@ export function SettingsPage() {
             <AlertDialogDescription>
               {clearDataConfirmStep === "review"
                 ? "Hành động này xóa dữ liệu local: mục tiêu, kế hoạch, nhật ký, vision board và các bản nháp trên thiết bị này. Hãy tải bản dự phòng trước nếu cần."
-                : "Sau bước này, dữ liệu local trên thiết bị sẽ bị xóa và app quay về trạng thái mới. Hành động này không thể hoàn tác từ trong app."}
+                : "Sau bước này, dữ liệu local trên thiết bị sẽ bị xóa và ứng dụng quay về trạng thái mới. Hành động này không thể hoàn tác từ trong ứng dụng."}
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
@@ -965,7 +957,7 @@ export function SettingsPage() {
             ) : (
               <AlertDialogAction
                 onClick={handleClearAllData}
-                className="bg-[color:var(--color-danger-fg)] text-white hover:bg-[color:var(--color-danger-fg)]/90"
+                className="bg-app-status-error text-white hover:bg-app-status-error/90 dark:text-[var(--app-ink-on-accent)]"
               >
                 Xóa tất cả dữ liệu
               </AlertDialogAction>

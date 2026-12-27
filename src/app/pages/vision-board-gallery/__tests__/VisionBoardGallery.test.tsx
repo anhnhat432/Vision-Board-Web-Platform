@@ -173,24 +173,22 @@ afterEach(() => {
 });
 
 // ─────────────────────────────────────────────────────────────────────────────
-describe("VisionBoardGallery — Hero theo PageHero (Req 2.1, 2.2, 4.3)", () => {
-  it("render title slot của PageHero với cụm nhấn 'ước mơ' và dùng serif", () => {
+describe("VisionBoardGallery — Header theo mockup 35 (Req 2.1, 2.2, 4.3)", () => {
+  it("render tiêu đề trang 'Thư viện' dùng font-serif và thẻ H1", () => {
     state.userData = makeUserData([makeBoard()]);
     const { container } = renderGallery();
 
     const title = container.querySelector('[data-slot="page-hero-title"]');
     expect(title).not.toBeNull();
-    expect(title?.textContent).toContain("ước mơ");
-    // Req 4.3: heading hero dùng font-serif theo quy ước PageHero.
+    expect(title?.textContent).toContain("Thư viện");
     expect(title?.className).toContain("font-serif");
-    // Req 4.4 gián tiếp: title cấp trang là h1.
     expect(title?.tagName).toBe("H1");
   });
 
-  it("hiển thị đúng eyebrow 'Thư viện Bản vẽ Tương lai'", () => {
+  it("hiển thị đúng phụ đề mô tả thư viện theo năm", () => {
     state.userData = makeUserData([makeBoard()]);
     renderGallery();
-    expect(screen.getByText("Thư viện Bản vẽ Tương lai")).toBeInTheDocument();
+    expect(screen.getByText("Các bảng tầm nhìn của bạn, xếp theo năm.")).toBeInTheDocument();
   });
 
   it("Primary_CTA 'Tạo bảng mới' điều hướng tới /vision-board (Req 10.4)", () => {
@@ -201,12 +199,12 @@ describe("VisionBoardGallery — Hero theo PageHero (Req 2.1, 2.2, 4.3)", () => 
     expect(state.navigate).toHaveBeenCalledWith("/vision-board");
   });
 
-  it("hành động phụ 'Trang chủ' điều hướng tới / (Req 10.4)", () => {
-    state.userData = makeUserData([makeBoard()]);
+  it("nút 'Chỉnh sửa' điều hướng tới trình soạn vision board tương ứng (Req 10.4)", () => {
+    state.userData = makeUserData([makeBoard({ id: "board-nav" })]);
     renderGallery();
 
-    fireEvent.click(screen.getByRole("button", { name: "Trang chủ" }));
-    expect(state.navigate).toHaveBeenCalledWith("/");
+    fireEvent.click(screen.getByRole("button", { name: /Chỉnh sửa/ }));
+    expect(state.navigate).toHaveBeenCalledWith("/vision-board/board-nav");
   });
 });
 
@@ -233,7 +231,7 @@ describe("VisionBoardGallery — tái sử dụng component dùng chung (Req 6.1
   it("thư viện trống render EmptyState 'trống' (Req 6.2)", () => {
     state.userData = makeUserData([]);
     renderGallery();
-    expect(screen.getByText("Thư viện của bạn vẫn còn trống")).toBeInTheDocument();
+    expect(screen.getByText("Đặt điều bạn muốn ở nơi mình nhìn thấy")).toBeInTheDocument();
   });
 
   it("lọc không có kết quả render EmptyState 'không tìm thấy' (Req 6.2)", () => {
@@ -402,14 +400,12 @@ describe("VisionBoardGallery — App_Mode real vs demo (Req 11.2, 11.4)", () => 
 
 // ─────────────────────────────────────────────────────────────────────────────
 describe("VisionBoardGallery — aria-hidden cho phần trang trí (Req 9.5)", () => {
-  it("aside hero (illustration) được đánh dấu aria-hidden", () => {
+  it("biểu tượng trang trí trong nút và banner được đánh dấu aria-hidden", () => {
     state.userData = makeUserData([makeBoard()]);
     const { container } = renderGallery();
 
-    const hiddenWithSvg = Array.from(
-      container.querySelectorAll('[aria-hidden="true"]'),
-    ).some((el) => el.querySelector("svg") !== null);
-    expect(hiddenWithSvg).toBe(true);
+    const hiddenSvgs = container.querySelectorAll('svg[aria-hidden="true"]');
+    expect(hiddenSvgs.length).toBeGreaterThan(0);
   });
 
   it("EmptyState illustration khi thư viện trống có aria-hidden", () => {

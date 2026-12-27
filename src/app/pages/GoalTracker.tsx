@@ -1,7 +1,8 @@
-import { Plus, Search, Zap } from "lucide-react";
+import { Gem, Plus, Search } from "lucide-react";
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { useNavigate } from "react-router";
+import { Link, useNavigate } from "react-router";
 import { toast } from "sonner";
+import { MamArtwork } from "@/app/components/shared/MascotArtwork";
 import { SpotlightTour } from "@/app/components/SpotlightTour";
 import { EmptyState } from "@/app/components/states/EmptyState";
 import { ScreenStateView } from "@/app/components/states/ScreenStateView";
@@ -26,7 +27,6 @@ import { getTwelveWeekClientPlanId } from "@/features/plan12week/persistence/twe
 import { isApiBaseUrlConfigured } from "@/lib/api/apiClient";
 import { getBackendGoalId } from "@/lib/api/goalLinkStore";
 import { useOptionalAuthContext } from "@/lib/auth/AuthContext";
-import { MountainMoonIllustration } from "../components/illustrations";
 import { useBackendProgressOverlayMap } from "../hooks/useBackendProgressOverlay";
 import { usePageTour } from "../hooks/usePageTour";
 import { usePlanEntitlements } from "../hooks/usePlanEntitlements";
@@ -34,7 +34,7 @@ import { useSyncedUserData } from "../hooks/useSyncedUserData";
 import { soundService } from "../services/soundService";
 import { isRealMode, shouldEnable12WeekGoalTombstoneSync } from "../utils/app-mode";
 import { celebrateSpark, celebrateSpotlight } from "../utils/experience";
-import { hasReachedLimit } from "../utils/feature-entitlements";
+import { FREE_TIER_LIMITS, hasReachedLimit } from "../utils/feature-entitlements";
 import {
   APP_STORAGE_KEYS,
   calculateGoalProgress,
@@ -50,15 +50,11 @@ import {
   updateGoal,
 } from "../utils/storage";
 import {
-  completedGoalStyle,
   GOALTRACKER_TOUR_STEPS,
   GoalCard,
   GoalFilterChips,
   GoalListSkeleton,
-  GoalSummaryStrip,
   GoalTrackerSkeleton,
-  getTodayFocusGoal,
-  TodayFocusCard,
 } from "./GoalTracker/components";
 
 export function GoalTracker() {
@@ -209,23 +205,21 @@ function GoalTrackerContent({
     return result;
   }, [goalsWithMetadata, searchQuery, activeFilter]);
 
-  const focusGoal = useMemo(() => getTodayFocusGoal(goalsWithMetadata), [goalsWithMetadata]);
   const hasGoals = effectiveGoals.length > 0;
+  const reachedFreeGoalLimit = currentPlanCode === "FREE" && hasReachedLimit(viewUserData, "maxActiveGoals");
 
-  // Máy trạng thái loại trừ lẫn nhau cho vùng danh sách mục tiêu (Req 5.1–5.6).
-  // Nguồn dữ liệu là localStorage qua useSyncedUserData; retry chỉ tải lại
-  // (reload) và KHÔNG đụng/xoá dữ liệu local. Loading do skeleton cấp trang
-  // đảm nhận nên vùng này không bao giờ hiển thị empty khi đang tải.
   const [goalsLoadFailed, setGoalsLoadFailed] = useState(false);
   const handleGoalsRetry = useCallback(() => {
     setGoalsLoadFailed(false);
     reload();
   }, [reload]);
+
   const goalsScreenState = useScreenDataState({
     status: goalsLoadFailed ? "error" : "ready",
     isEmpty: !hasGoals,
     onRetry: handleGoalsRetry,
   });
+
   const hasRealLifeBalance =
     viewUserData.onboardingCompleted && viewUserData.currentWheelOfLife.some((area) => area.score > 0);
   const goalFlowStartHref = hasRealLifeBalance ? "/life-insight" : "/onboarding";
@@ -442,38 +436,6 @@ function GoalTrackerContent({
     });
   };
 
-  const summary = useMemo(() => {
-    const totalGoals = effectiveGoals.length;
-    const completedGoals = effectiveGoals.filter((goal) => calculateGoalProgress(goal) === 100).length;
-    const completedTasks = effectiveGoals.reduce((sum, goal) => sum + getGoalExecutionStats(goal).completed, 0);
-    const totalTasks = effectiveGoals.reduce((sum, goal) => sum + getGoalExecutionStats(goal).total, 0);
-    const activeSystems = effectiveGoals.filter((goal) => Boolean(goal.twelveWeekSystem)).length;
-
-    const dueSoon = effectiveGoals.filter((goal) => {
-      const daysLeft = getCalendarDayDifference(goal.deadline);
-      return calculateGoalProgress(goal) < 100 && daysLeft !== null && daysLeft >= 0 && daysLeft <= 7;
-    }).length;
-
-    const overdue = effectiveGoals.filter((goal) => {
-      const daysLeft = getCalendarDayDifference(goal.deadline);
-      return calculateGoalProgress(goal) < 100 && daysLeft !== null && daysLeft < 0;
-    }).length;
-
-    const reviewDue = effectiveGoals.filter((goal) => getGoalExecutionStats(goal).reviewDueToday).length;
-
-    return {
-      totalGoals,
-      completedGoals,
-      completedTasks,
-      totalTasks,
-      activeSystems,
-      dueSoon,
-      overdue,
-      reviewDue,
-      needsAttention: dueSoon + overdue + reviewDue,
-    };
-  }, [effectiveGoals]);
-
   const filterCounts = useMemo(() => {
     return {
       all: goalsWithMetadata.length,
@@ -486,17 +448,17 @@ function GoalTrackerContent({
   }, [goalsWithMetadata]);
 
   return (
-    <div className="mx-auto max-w-[1100px] px-6 pt-6 pb-16 sm:px-9">
-      <style>{completedGoalStyle}</style>
+    <div className="mx-auto flex w-full max-w-[1192px] min-w-0 flex-col gap-6 px-5 pb-12 pt-5 lg:gap-7 lg:px-12 lg:pb-16 lg:pt-8">
       <UpgradePaywallDialog
         open={isGoalLimitPaywallOpen}
         onOpenChange={setIsGoalLimitPaywallOpen}
         context="plan"
         currentPlan={currentPlanCode}
-        title="Bạn đã có 3 mục tiêu"
+        title={`Bạn đã có ${FREE_TIER_LIMITS.maxActiveGoals} mục tiêu`}
         description="Nâng cấp Plus để tạo thêm mục tiêu. Dữ liệu hiện có vẫn được giữ nguyên."
         source="goal_tracker"
       />
+
       <AlertDialog
         open={Boolean(goalToDelete)}
         onOpenChange={(open) => {
@@ -514,7 +476,7 @@ function GoalTrackerContent({
             <AlertDialogCancel>Hủy</AlertDialogCancel>
             <AlertDialogAction
               onClick={handleConfirmDeleteGoal}
-              className="bg-app-status-error hover:bg-app-status-error/90 text-white"
+              className="bg-app-status-error text-white hover:bg-app-status-error/90 dark:text-[var(--app-ink-on-accent)]"
             >
               Xóa
             </AlertDialogAction>
@@ -522,233 +484,222 @@ function GoalTrackerContent({
         </AlertDialogContent>
       </AlertDialog>
 
-      <div className="space-y-5 sm:space-y-6">
-        {/* HERO */}
-        <section
-          data-tour-id="goaltracker-hero"
-          className="relative grid overflow-hidden rounded-[var(--app-radius-card-lg)] border border-app-line/70 bg-app-surface shadow-[var(--app-shadow-card)] lg:grid-cols-[minmax(0,1fr)_280px] dark:border-app-line/70 dark:bg-app-surface"
-        >
-          <div className="relative min-w-0 bg-gradient-to-br from-app-accent-subtle/25 via-transparent to-transparent px-6 py-7 sm:px-8 sm:py-8 lg:px-9 lg:py-9">
-            <div className="mb-4 inline-flex items-center gap-2 rounded-full border border-app-accent/15 bg-app-accent-soft/45 px-3 py-1 text-[10px] font-extrabold uppercase tracking-[0.14em] text-app-accent">
-              <span className="h-1.5 w-1.5 rounded-full bg-app-accent" />
-              Core loop
-            </div>
-            <h1 className="max-w-[11ch] font-serif text-[clamp(30px,4vw,46px)] font-extrabold leading-[0.98] tracking-[-0.035em] text-app-ink sm:max-w-none">
-              Hành trình mục tiêu
-            </h1>
-            <p className="mt-4 max-w-[54ch] text-[14px] leading-[1.7] text-app-ink-soft sm:text-[15px]">
-              Chọn đúng việc, giữ nhịp tuần và biến mục tiêu lớn thành tiến triển nhìn thấy được mỗi ngày.
-            </p>
-            <div className="mt-6 flex flex-col flex-wrap gap-2.5 sm:flex-row">
-              <Button
-                className="inline-flex h-auto items-center justify-center gap-[9px] rounded-full bg-app-accent px-5 py-3 text-[13.5px] font-bold text-white shadow-[var(--app-shadow-sm)] transition-all duration-200 hover:bg-app-accent-hover hover:shadow-[var(--app-shadow-md)] hover:scale-[1.02] motion-reduce:transition-none motion-reduce:hover:scale-100 sm:w-auto"
-                onClick={handleStartGuidedGoalFlow}
-              >
-                <Zap className="h-4 w-4" />
-                Bắt đầu chu kỳ 12 tuần
-              </Button>
-              <Button
-                variant="outline"
-                className="inline-flex h-auto items-center justify-center gap-2 rounded-full border border-app-line bg-app-surface px-5 py-3 text-[13.5px] font-semibold text-app-ink shadow-none transition-all duration-200 hover:bg-app-bg hover:border-app-accent/10 hover:scale-[1.02] motion-reduce:transition-none motion-reduce:hover:scale-100 sm:w-auto dark:border-app-line dark:bg-app-surface"
-                onClick={handleStartDirectGoalFlow}
-              >
-                <Plus className="h-4 w-4" aria-hidden="true" />
-                Tạo nhanh mục tiêu
-              </Button>
-            </div>
-          </div>
-          <div className="relative min-h-[210px] border-t border-app-line/60 bg-app-bg-subtle lg:min-h-full lg:border-l lg:border-t-0">
-            <img
-              src="/vision_board_detail.png"
-              alt="Bản đồ tầm nhìn và mục tiêu"
-              className="absolute inset-0 h-full w-full object-cover opacity-90 saturate-[0.92] dark:brightness-[0.82] dark:contrast-[1.05]"
-              loading="lazy"
-              decoding="async"
-            />
-            <div className="absolute inset-0 bg-gradient-to-t from-app-ink/45 via-transparent to-transparent lg:bg-gradient-to-l lg:from-transparent lg:via-transparent lg:to-app-surface/40" />
-            <p className="absolute bottom-4 left-5 right-5 font-serif text-sm italic leading-snug text-white drop-shadow-[0_1px_10px_rgba(0,0,0,0.55)]">
-              “Mỗi mục tiêu là một chương bạn đang viết.”
-            </p>
-          </div>
-        </section>
+      {/* Page Header matching mockup 32 */}
+      <header
+        data-tour-id="goaltracker-hero"
+        className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between"
+      >
+        <h1 className="font-serif text-[29px] font-bold leading-[1.12] tracking-[-0.02em] text-app-ink lg:text-[38px]">
+          Mục tiêu
+        </h1>
 
-        {/* KPI Row */}
-        <GoalSummaryStrip
-          totalGoals={summary.totalGoals}
-          completedGoals={summary.completedGoals}
-          completedTasks={summary.completedTasks}
-          totalTasks={summary.totalTasks}
-          activeSystems={summary.activeSystems}
-          needsAttention={summary.needsAttention}
-        />
+        {hasGoals ? (
+          <Button
+            type="button"
+            variant="outline"
+            onClick={handleStartGuidedGoalFlow}
+            className="min-h-11 w-full bg-app-surface sm:w-auto"
+          >
+            <Plus className="size-4" aria-hidden="true" />
+            Thêm mục tiêu
+          </Button>
+        ) : null}
+      </header>
 
-        {/* Tiêu điểm hôm nay */}
-        <TodayFocusCard
-          focusData={focusGoal}
-          openTwelveWeekCenter={openTwelveWeekCenter}
-          handleToggleTask={handleToggleTask}
-          onStartGuidedGoalFlow={handleStartGuidedGoalFlow}
-        />
-
-        {/* Search + Filter */}
-        <div className="flex flex-col gap-3.5">
-          <div className="relative w-full">
-            <Search
-              className="pointer-events-none absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-app-ink-muted"
-              aria-hidden="true"
-            />
-            <input
-              type="search"
-              aria-label="Tìm kiếm mục tiêu"
-              placeholder="Tìm theo tên hoặc mô tả mục tiêu…"
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              className="h-[50px] w-full rounded-full border border-app-line bg-app-surface pl-12 pr-4 text-[13.5px] text-app-ink shadow-[var(--app-shadow-sm)] placeholder:text-app-ink-muted focus:outline-none focus:ring-2 focus:ring-app-accent/25 focus:border-app-accent transition-all duration-200"
-            />
-          </div>
-
+      {/* Filter chips + optional search when user has goals */}
+      {hasGoals ? (
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           <GoalFilterChips activeFilter={activeFilter} setActiveFilter={setActiveFilter} counts={filterCounts} />
+          {effectiveGoals.length > 3 ? (
+            <div className="relative w-full sm:w-[240px]">
+              <Search
+                className="pointer-events-none absolute left-3.5 top-1/2 size-4 -translate-y-1/2 text-app-ink-muted"
+                aria-hidden="true"
+              />
+              <input
+                type="search"
+                aria-label="Tìm kiếm mục tiêu"
+                placeholder="Tìm mục tiêu..."
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                className="min-h-10 w-full rounded-control border border-app-line bg-app-surface pl-10 pr-3.5 text-[14px] text-app-ink placeholder:text-app-ink-muted focus:border-app-accent focus:outline-none focus:ring-2 focus:ring-app-accent/25"
+              />
+            </div>
+          ) : null}
         </div>
+      ) : null}
 
-        {/* Danh sách mục tiêu */}
-        <div data-tour-id="goaltracker-goals" className="space-y-6">
-          <ScreenStateView
-            state={goalsScreenState.kind}
-            onRetry={goalsScreenState.retry}
-            errorDescription="Chưa tải được danh sách mục tiêu. Dữ liệu cục bộ của bạn vẫn được giữ nguyên. Hãy thử lại."
-            loadingFallback={<GoalListSkeleton />}
-            empty={
+      {/* Main goals area */}
+      <div data-tour-id="goaltracker-goals" className="min-w-0 space-y-6">
+        <ScreenStateView
+          state={goalsScreenState.kind}
+          onRetry={goalsScreenState.retry}
+          errorDescription="Chưa tải được danh sách mục tiêu. Dữ liệu cục bộ của bạn vẫn được giữ nguyên. Hãy thử lại."
+          loadingFallback={<GoalListSkeleton />}
+          empty={
+            <section className="surface-raised flex flex-col items-start gap-5 rounded-card border border-app-line bg-app-surface px-5 py-7 lg:p-12">
+              <span className="sm:hidden">
+                <MamArtwork width={72} title="Mầm" />
+              </span>
+              <span className="hidden sm:block">
+                <MamArtwork width={92} title="Mầm" />
+              </span>
+              <div>
+                <h2 className="font-serif text-[22px] font-bold leading-snug text-app-ink">
+                  Bạn muốn đạt điều gì trước tiên?
+                </h2>
+                <p className="mt-1.5 max-w-[480px] text-[15px] leading-relaxed text-app-ink-muted">
+                  Bắt đầu với một mục tiêu 12 tuần. Chúng tôi giúp bạn chia nó thành việc mỗi ngày.
+                </p>
+              </div>
+              <div className="flex w-full flex-col gap-2.5 sm:w-auto sm:flex-row">
+                <Button
+                  type="button"
+                  size="lg"
+                  className="bg-app-accent text-[var(--app-ink-on-accent)] hover:bg-app-accent-hover"
+                  onClick={handleStartGuidedGoalFlow}
+                >
+                  Tạo mục tiêu 12 tuần
+                </Button>
+                <Button type="button" variant="outline" size="lg" onClick={handleStartDirectGoalFlow}>
+                  Thêm mục tiêu đơn giản
+                </Button>
+              </div>
+            </section>
+          }
+        >
+          <div className="space-y-6">
+            {/* Featured 12-week goals */}
+            {displayTwelveWeekGoals.length > 0 ? (
+              <div className="space-y-4">
+                {displayTwelveWeekGoals.map((goal) => {
+                  const meta = goalsWithMetadata.find((m) => m.goal.id === goal.id);
+                  return (
+                    <GoalCard
+                      key={goal.id}
+                      goal={goal}
+                      currentPlanCode={currentPlanCode}
+                      progress={meta?.progress ?? 0}
+                      isOverdue={meta?.isOverdue ?? false}
+                      isNearDeadline={meta?.isNearDeadline ?? false}
+                      handleToggleTask={handleToggleTask}
+                      openTwelveWeekCenter={openTwelveWeekCenter}
+                      setGoalToDelete={setGoalToDelete}
+                    />
+                  );
+                })}
+              </div>
+            ) : null}
+
+            {/* Other / standard goals in a flat list card matching mockup 32 */}
+            {displayStandardGoals.length > 0 ? (
+              <section aria-labelledby="other-goals-heading" className="space-y-3">
+                <h2 id="other-goals-heading" className="font-serif text-[20px] font-bold text-app-ink">
+                  Mục tiêu khác
+                </h2>
+                <div className="divide-y divide-app-line overflow-hidden rounded-card border border-app-line bg-app-surface">
+                  {displayStandardGoals.map((goal) => {
+                    const meta = goalsWithMetadata.find((m) => m.goal.id === goal.id);
+                    return (
+                      <GoalCard
+                        key={goal.id}
+                        goal={goal}
+                        currentPlanCode={currentPlanCode}
+                        progress={meta?.progress ?? 0}
+                        isOverdue={meta?.isOverdue ?? false}
+                        isNearDeadline={meta?.isNearDeadline ?? false}
+                        handleToggleTask={handleToggleTask}
+                        openTwelveWeekCenter={openTwelveWeekCenter}
+                        setGoalToDelete={setGoalToDelete}
+                      />
+                    );
+                  })}
+                </div>
+              </section>
+            ) : null}
+
+            {filteredGoalsWithMetadata.length === 0 ? (
               <EmptyState
-                variant="card"
-                illustration={<MountainMoonIllustration className="w-full text-app-ink-muted" />}
-                title="Chưa có mục tiêu"
-                description="Bắt đầu bằng chu kỳ 12 tuần đầu tiên để biến một mục tiêu quan trọng thành hành động cụ thể."
+                variant="dashed"
+                title="Không tìm thấy mục tiêu"
+                description={
+                  searchQuery.trim()
+                    ? `Không tìm thấy mục tiêu nào khớp với "${searchQuery}"`
+                    : "Không tìm thấy mục tiêu nào phù hợp với bộ lọc hiện tại."
+                }
                 actions={
-                  <div className="flex flex-col items-center gap-3 sm:flex-row sm:justify-center">
-                    <Button
-                      className="bg-app-accent text-white hover:bg-app-accent-hover font-bold shadow-[var(--app-shadow-sm)] transition-colors px-6 py-2.5 rounded-full text-sm"
-                      onClick={handleStartGuidedGoalFlow}
-                    >
-                      Bắt đầu chu kỳ 12 tuần
-                    </Button>
-                    <Button
-                      variant="outline"
-                      className="border-app-line bg-app-surface text-app-ink hover:bg-app-bg px-6 py-2.5 rounded-lg font-bold text-sm"
-                      onClick={handleStartDirectGoalFlow}
-                    >
-                      Tạo mục tiêu thường
-                    </Button>
-                  </div>
+                  <Button
+                    variant="outline"
+                    onClick={() => {
+                      setSearchQuery("");
+                      setActiveFilter("all");
+                    }}
+                  >
+                    Xóa bộ lọc
+                  </Button>
                 }
               />
-            }
-          >
-            <div className="space-y-6">
-              {displayTwelveWeekGoals.length > 0 && (
-                <div className="space-y-4">
-                  <div className="mx-1 mb-1 mt-2 flex items-center gap-3">
-                    <span className="h-9 w-1.5 shrink-0 rounded-full bg-app-accent" aria-hidden="true" />
-                    <div>
-                      <p className="mb-0.5 text-[10px] font-bold uppercase tracking-[0.16em] text-app-accent">
-                        Chu kỳ 12 tuần
-                      </p>
-                      <h2 className="font-serif text-[21px] font-bold tracking-normal text-app-ink">
-                        Mục tiêu đang chạy
-                        <span className="ml-2 align-middle text-[13px] font-semibold text-app-ink-muted">
-                          {displayTwelveWeekGoals.length}
-                        </span>
-                      </h2>
-                    </div>
-                  </div>
-                  <div className="space-y-5">
-                    {displayTwelveWeekGoals.map((goal) => {
-                      const meta = goalsWithMetadata.find((m) => m.goal.id === goal.id);
-                      return (
-                        <GoalCard
-                          key={goal.id}
-                          goal={goal}
-                          currentPlanCode={currentPlanCode}
-                          progress={meta?.progress ?? 0}
-                          isOverdue={meta?.isOverdue ?? false}
-                          isNearDeadline={meta?.isNearDeadline ?? false}
-                          handleToggleTask={handleToggleTask}
-                          openTwelveWeekCenter={openTwelveWeekCenter}
-                          setGoalToDelete={setGoalToDelete}
-                        />
-                      );
-                    })}
-                  </div>
-                </div>
-              )}
+            ) : null}
 
-              {displayStandardGoals.length > 0 && (
-                <div className="space-y-4">
-                  <div className="mx-1 mb-1 mt-2 flex items-center gap-3">
-                    <span className="h-9 w-1.5 shrink-0 rounded-full bg-app-ink-muted/40" aria-hidden="true" />
-                    <div>
-                      <p className="mb-0.5 text-[10px] font-bold uppercase tracking-[0.16em] text-app-ink-muted">
-                        Mục tiêu đơn
-                      </p>
-                      <h2 className="font-serif text-[21px] font-bold tracking-normal text-app-ink">
-                        Mục tiêu thường
-                        <span className="ml-2 align-middle text-[13px] font-semibold text-app-ink-muted">
-                          {displayStandardGoals.length}
-                        </span>
-                      </h2>
-                    </div>
-                  </div>
-                  <div className="space-y-5">
-                    {displayStandardGoals.map((goal) => {
-                      const meta = goalsWithMetadata.find((m) => m.goal.id === goal.id);
-                      return (
-                        <GoalCard
-                          key={goal.id}
-                          goal={goal}
-                          currentPlanCode={currentPlanCode}
-                          progress={meta?.progress ?? 0}
-                          isOverdue={meta?.isOverdue ?? false}
-                          isNearDeadline={meta?.isNearDeadline ?? false}
-                          handleToggleTask={handleToggleTask}
-                          openTwelveWeekCenter={openTwelveWeekCenter}
-                          setGoalToDelete={setGoalToDelete}
-                        />
-                      );
-                    })}
-                  </div>
+            {/* Free-tier limit note matching mockup 32 */}
+            {reachedFreeGoalLimit ? (
+              <div className="flex flex-col gap-3 rounded-card bg-app-accent-soft/80 px-5 py-4 sm:flex-row sm:items-center sm:justify-between">
+                <div className="flex items-start gap-3 text-[14px] leading-relaxed text-app-ink">
+                  <Gem className="mt-0.5 size-5 shrink-0 text-app-accent" aria-hidden="true" />
+                  <p>
+                    <strong className="font-semibold">
+                      Bạn đã dùng {effectiveGoals.length} trên {FREE_TIER_LIMITS.maxActiveGoals} mục tiêu của gói Miễn
+                      phí.
+                    </strong>{" "}
+                    Nâng cấp Plus để tạo thêm mục tiêu mới.
+                  </p>
                 </div>
-              )}
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  className="min-h-9 shrink-0 self-start bg-app-surface sm:self-center"
+                  onClick={() => setIsGoalLimitPaywallOpen(true)}
+                >
+                  Mở Plus
+                </Button>
+              </div>
+            ) : null}
 
-              {filteredGoalsWithMetadata.length === 0 && (
-                <EmptyState
-                  variant="dashed"
-                  title="Không tìm thấy mục tiêu"
-                  description={
-                    searchQuery.trim()
-                      ? `Không tìm thấy mục tiêu nào khớp với "${searchQuery}"`
-                      : "Không tìm thấy mục tiêu nào phù hợp với bộ lọc hiện tại."
-                  }
-                  actions={
-                    <Button
-                      variant="outline"
-                      className="mt-2 border-app-line bg-app-surface text-app-accent hover:bg-app-accent-soft font-bold rounded-lg px-4 py-2 text-sm"
-                      onClick={() => {
-                        setSearchQuery("");
-                        setActiveFilter("all");
-                      }}
-                    >
-                      Xóa tìm kiếm & bộ lọc
-                    </Button>
-                  }
+            {/* Vision board banner card matching mockup 32 */}
+            <section
+              aria-label="Thẻ vision board"
+              className="overflow-hidden rounded-card border border-app-line bg-app-surface lg:flex lg:items-center"
+            >
+              <div className="h-[190px] w-full shrink-0 overflow-hidden bg-app-bg-subtle lg:h-[230px] lg:w-[440px]">
+                <img
+                  src="/vision_board_detail.png"
+                  alt="Vision board mục tiêu"
+                  className="h-full w-full object-cover object-center dark:brightness-[0.88]"
+                  loading="lazy"
+                  decoding="async"
                 />
-              )}
-            </div>
-          </ScreenStateView>
-        </div>
+              </div>
+              <div className="flex flex-col gap-2 p-5 lg:p-8">
+                <h2 className="font-serif text-[20px] font-bold leading-snug text-app-ink lg:text-[22px]">
+                  Mỗi mục tiêu là một chương bạn đang viết.
+                </h2>
+                <Link
+                  to="/gallery"
+                  className="text-[14px] font-semibold text-app-accent underline-offset-4 hover:underline"
+                >
+                  Mở vision board
+                </Link>
+              </div>
+            </section>
+          </div>
+        </ScreenStateView>
       </div>
+
       <SpotlightTour
         open={isTourOpen}
         onOpenChange={setIsTourOpen}
-        title="Tour Mục tiêu"
+        title="Hướng dẫn Mục tiêu"
         description="Ba điểm quan trọng để bạn biết nên tạo, theo dõi và xử lý mục tiêu ở đâu."
         steps={GOALTRACKER_TOUR_STEPS}
       />

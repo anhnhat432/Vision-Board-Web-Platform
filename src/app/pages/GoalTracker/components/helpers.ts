@@ -85,7 +85,7 @@ export const getGoalHealthStatus = (
   }
   if (stats.reviewDueToday) {
     return {
-      label: "Đến ngày review",
+      label: "Đến ngày đánh giá",
       bgClass:
         "bg-app-status-warning/10 text-app-status-warning border border-app-status-warning/30",
     };

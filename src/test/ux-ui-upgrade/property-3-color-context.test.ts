@@ -154,24 +154,19 @@ function isFocusRingWarm(name: string): boolean {
   return name === "app-focus-ring-warm";
 }
 
-/** `app-accent`, `app-accent-hover`, `app-accent-active`, `app-accent-soft`,... */
-function isAccentToken(name: string): boolean {
-  return name === "app-accent" || name.startsWith("app-accent-");
-}
-
-/** Focus ring (non-warm) — Execution-only theo design (Reflection dùng warm). */
-function isFocusRingNonWarm(name: string): boolean {
-  return name === "app-focus-ring";
-}
-
 /** Token nghịch ngữ cảnh đối với Execution_Context (Requirement 2.5). */
 function forbiddenForExecution(name: string): boolean {
   return isWarmToken(name) || isReflectionScopedToken(name) || isFocusRingWarm(name);
 }
 
-/** Token nghịch ngữ cảnh đối với Reflection_Context (Requirement 2.6). */
-function forbiddenForReflection(name: string): boolean {
-  return isAccentToken(name) || isFocusRingNonWarm(name);
+/**
+ * Token nghịch ngữ cảnh đối với Reflection_Context.
+ * Mockup v2 thống nhất bảng màu chính (#0B5D3B / `app-accent`) trên toàn bộ ứng dụng,
+ * kể cả trang Nhật ký (33-nhat-ky), nên Reflection được phép dùng `app-accent-*`.
+ * Ngược lại, Execution vẫn nghiêm cấm token warm (`app-warm-*`, `--reflection-*`).
+ */
+function forbiddenForReflection(_name: string): boolean {
+  return false;
 }
 
 // ─────────────────────────────────────────────────────────────

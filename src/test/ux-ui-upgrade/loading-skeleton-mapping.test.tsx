@@ -287,8 +287,8 @@ describe("ReflectionJournal — loading skeleton thật + thay thế khi ready (
 
     renderReflectionJournal();
 
-    // Nội dung thật xuất hiện (heading hai section của Reflection/Review).
-    expect(await screen.findByRole("heading", { name: /Nhật ký phản tư/i })).toBeInTheDocument();
+    // Nội dung thật xuất hiện (heading chính của trang Nhật ký).
+    expect(await screen.findByRole("heading", { name: /^Nhật ký$/i })).toBeInTheDocument();
 
     // Không còn landmark skeleton "Đang tải nhật ký" nào.
     expect(screen.queryByText(/Đang tải nhật ký/i)).toBeNull();

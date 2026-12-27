@@ -3,7 +3,6 @@ import userEvent from "@testing-library/user-event";
 import { createMemoryRouter, RouterProvider } from "react-router";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { emptyNarratives } from "../components/empty-states/narratives";
 import { getUserData, saveUserData } from "../utils/storage";
 import { ReflectionJournal } from "./ReflectionJournal";
 
@@ -56,16 +55,16 @@ function renderJournal() {
   return { router, ui: render(<RouterProvider router={router} />) };
 }
 
-// Primary_CTA quy ước trên bề mặt Reflection dùng nền accent đặc `bg-app-warm`;
+// Primary_CTA quy ước trên hệ thiết kế mockup v2 dùng nền accent đặc `bg-app-accent`;
 // các phần tử điều hướng còn lại là secondary (outline / chỉ dùng accent khi hover).
 function getPrimaryCtas(container: HTMLElement) {
   return within(container)
     .getAllByRole("button")
-    .filter((button) => button.className.split(/\s+/).includes("bg-app-warm"));
+    .filter((button) => button.className.split(/\s+/).includes("bg-app-accent"));
 }
 
 function findEmptyState(): HTMLElement {
-  const heading = screen.getByRole("heading", { name: emptyNarratives.noJournalEntries.title });
+  const heading = screen.getByRole("heading", { name: "Viết dòng đầu tiên" });
   const container = heading.closest("section");
   if (!container) {
     throw new Error("Missing reflection empty state container");
@@ -117,11 +116,11 @@ describe("ReflectionJournal layout + CTA + empty-state contract (Req 15.1–15.5
 
     const primaryCtas = getPrimaryCtas(document.body);
     expect(primaryCtas).toHaveLength(1);
-    expect(primaryCtas[0]).toHaveTextContent(/Viết entry mới/i);
+    expect(primaryCtas[0]).toHaveTextContent(/^Lưu$/i);
 
-    // Các nút điều hướng còn lại không được đánh dấu là Primary_CTA.
-    const secondaryNav = screen.getByRole("button", { name: /Dòng thời gian/i });
-    expect(secondaryNav.className.split(/\s+/)).not.toContain("bg-app-warm");
+    // Các nút lọc còn lại không được đánh dấu là Primary_CTA.
+    const secondaryNav = screen.getByRole("button", { name: /Đánh giá tuần/i });
+    expect(secondaryNav.className.split(/\s+/)).not.toContain("bg-app-accent");
   });
 
   // Req 15.4 — empty state: tiêu đề + mô tả 1–200 ký tự + đúng một Primary_CTA.
@@ -132,12 +131,10 @@ describe("ReflectionJournal layout + CTA + empty-state contract (Req 15.1–15.5
     const emptyState = findEmptyState();
 
     // Tiêu đề tồn tại.
-    expect(
-      within(emptyState).getByRole("heading", { name: emptyNarratives.noJournalEntries.title }),
-    ).toBeInTheDocument();
+    expect(within(emptyState).getByRole("heading", { name: "Viết dòng đầu tiên" })).toBeInTheDocument();
 
-    // Mô tả dài 1–200 ký tự.
-    const description = within(emptyState).getByText(new RegExp(emptyNarratives.noJournalEntries.body));
+    // Mô tả trang dài 1–200 ký tự.
+    const description = screen.getByText(/Vài dòng mỗi ngày để cuối tuần có cái nhìn lại/i);
     const descriptionText = description.textContent ?? "";
     expect(descriptionText.length).toBeGreaterThanOrEqual(1);
     expect(descriptionText.length).toBeLessThanOrEqual(EMPTY_STATE_DESCRIPTION_MAX_LENGTH);
@@ -145,10 +142,10 @@ describe("ReflectionJournal layout + CTA + empty-state contract (Req 15.1–15.5
     // Đúng một Primary_CTA trong empty state.
     const primaryCtas = getPrimaryCtas(emptyState);
     expect(primaryCtas).toHaveLength(1);
-    expect(primaryCtas[0]).toHaveTextContent(/Viết entry đầu tiên/i);
+    expect(primaryCtas[0]).toHaveTextContent(/^Lưu$/i);
   });
 
-  // Req 15.5 — kích hoạt Primary_CTA của empty state → mở luồng tạo reflection tại chỗ,
+  // Req 15.5 — kích hoạt luồng tạo reflection mở Dialog tại chỗ,
   // KHÔNG tạo route mới / đổi route availability (ở lại /journal, mở Dialog).
   it("activates the create-reflection flow (dialog) without navigating to a new route", async () => {
     seedJournal(0);
@@ -156,15 +153,14 @@ describe("ReflectionJournal layout + CTA + empty-state contract (Req 15.1–15.5
     const { router } = renderJournal();
 
     const emptyState = findEmptyState();
-    const primaryCta = within(emptyState).getByRole("button", { name: /Viết entry đầu tiên/i });
+    const openDialogButton = within(emptyState).getByRole("button", { name: /Chọn ngày & tiêu đề/i });
 
-    // Dialog tạo reflection chưa mở trước khi kích hoạt Primary_CTA.
+    // Dialog tạo reflection chưa mở trước khi kích hoạt.
     expect(screen.queryByRole("dialog", { name: /Viết nhật ký mới/i })).not.toBeInTheDocument();
 
-    await user.click(primaryCta);
+    await user.click(openDialogButton);
 
     // Luồng tạo reflection mở tại chỗ (Dialog "Viết nhật ký mới").
-    // Định danh theo accessible name để tránh nhầm với popover hướng dẫn (ScreenGuide).
     const dialog = await screen.findByRole("dialog", { name: /Viết nhật ký mới/i });
     expect(within(dialog).getByRole("heading", { name: /Viết nhật ký mới/i })).toBeInTheDocument();
 
@@ -182,7 +178,7 @@ describe("ReflectionJournal layout + CTA + empty-state contract (Req 15.1–15.5
     expect(screen.getByRole("status")).toBeInTheDocument();
 
     // Không có empty state / Primary_CTA của empty state.
-    expect(screen.queryByRole("heading", { name: emptyNarratives.noJournalEntries.title })).not.toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: /Viết entry đầu tiên/i })).not.toBeInTheDocument();
+    expect(screen.queryByRole("heading", { name: "Viết dòng đầu tiên" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /^Lưu$/i })).not.toBeInTheDocument();
   });
 });

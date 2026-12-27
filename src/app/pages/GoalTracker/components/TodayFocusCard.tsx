@@ -35,7 +35,7 @@ export function TodayFocusCard({
           </div>
           <Button
             onClick={onStartGuidedGoalFlow}
-            className="h-auto rounded-full bg-app-accent px-5 py-3 text-[13px] font-bold text-white transition-all duration-200 hover:bg-app-accent-hover hover:shadow-[var(--app-shadow-md)] hover:scale-[1.02] motion-reduce:transition-none motion-reduce:hover:scale-100 sm:shrink-0"
+            className="h-auto rounded-full bg-app-accent px-5 py-3 text-[13px] font-bold text-[var(--app-ink-on-accent)] transition-all duration-200 hover:bg-app-accent-hover hover:shadow-[var(--app-shadow-md)] hover:scale-[1.02] motion-reduce:transition-none motion-reduce:hover:scale-100 sm:shrink-0"
           >
             Thiết lập mục tiêu mới
           </Button>
@@ -126,7 +126,7 @@ export function TodayFocusCard({
 
         <Button
           onClick={handleCtaClick}
-          className="h-auto rounded-full bg-app-accent px-[22px] py-[13px] text-[13.5px] font-bold text-white shadow-none transition-all duration-200 hover:bg-app-accent-hover hover:shadow-[var(--app-shadow-md)] hover:scale-[1.03] motion-reduce:transition-none motion-reduce:hover:scale-100 sm:shrink-0"
+          className="h-auto rounded-full bg-app-accent px-[22px] py-[13px] text-[13.5px] font-bold text-[var(--app-ink-on-accent)] shadow-none transition-all duration-200 hover:bg-app-accent-hover hover:shadow-[var(--app-shadow-md)] hover:scale-[1.03] motion-reduce:transition-none motion-reduce:hover:scale-100 sm:shrink-0"
         >
           {ctaLabel}
           <ArrowRight className="h-4 w-4 transition-transform duration-200 group-hover:translate-x-0.5 motion-reduce:transition-none" aria-hidden="true" />

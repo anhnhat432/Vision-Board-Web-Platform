@@ -1,18 +1,52 @@
-import { ArrowRight, Award, Calendar, CheckCircle2, Circle, ListChecks, RotateCcw, Trash2 } from "lucide-react";
+import {
+  Award,
+  Briefcase,
+  CheckCircle2,
+  ChevronRight,
+  Circle,
+  Gamepad2,
+  GraduationCap,
+  HeartPulse,
+  Home,
+  type LucideIcon,
+  Sprout,
+  Target,
+  Trash2,
+  Users,
+  Wallet,
+} from "lucide-react";
 import { useMemo, useState } from "react";
-import { getGoalArchetypeIcon } from "@/app/components/illustrations";
-import type { Goal, PricingPlanCode } from "@/app/utils/storage";
-import { getLifeAreaLabel, getTwelveWeekCurrentWeek, getTwelveWeekTodayTasks } from "@/app/utils/storage";
-import { getPlanLabel } from "@/app/utils/twelve-week-premium";
+import { TwelveWeekRuler } from "@/app/components/shared/TwelveWeekVisuals";
 import { Button } from "@/app/components/ui/button";
-import { CountUp } from "@/app/components/ui/count-up";
-import { SpotlightCard } from "@/app/components/ui/spotlight-card";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/app/components/ui/dialog";
 import { cn } from "@/app/components/ui/utils";
-import { useReducedMotion } from "@/app/hooks/useReducedMotion";
+import type { Goal, PricingPlanCode } from "@/app/utils/storage";
+import {
+  getLifeAreaLabel,
+  getTwelveWeekCurrentWeek,
+  getTwelveWeekTodayTasks,
+  getTwelveWeekWeekCompletion,
+} from "@/app/utils/storage";
 import { FutureSelfLetter } from "./FutureSelfLetter";
 import { getGoalCompletionDetails, getGoalHealthStatus } from "./helpers";
-import { StreakHeatmap } from "./StreakHeatmap";
-import { WeeklyQuestLine } from "./WeeklyQuestLine";
+
+const AREA_ICONS: Record<string, LucideIcon> = {
+  Career: Briefcase,
+  Finance: Wallet,
+  Health: HeartPulse,
+  Education: GraduationCap,
+  Relationships: Users,
+  Family: Home,
+  "Personal Growth": Sprout,
+  Leisure: Gamepad2,
+};
 
 interface GoalCardProps {
   goal: Goal;
@@ -25,9 +59,15 @@ interface GoalCardProps {
   setGoalToDelete: (goalId: string) => void;
 }
 
+function formatDeadline(deadline: string | undefined): string {
+  if (!deadline) return "";
+  const date = new Date(deadline);
+  if (Number.isNaN(date.getTime())) return "";
+  return `${date.getDate()}/${date.getMonth() + 1}/${date.getFullYear()}`;
+}
+
 export function GoalCard({
   goal,
-  currentPlanCode,
   progress,
   isOverdue,
   isNearDeadline,
@@ -36,314 +76,309 @@ export function GoalCard({
   setGoalToDelete,
 }: GoalCardProps) {
   const system = goal.twelveWeekSystem;
-  const systemCurrentWeek = system ? getTwelveWeekCurrentWeek(system) : null;
-  const GoalArchetypeIcon = getGoalArchetypeIcon(system?.goalType ?? goal.category);
+  const [isAwardOpen, setIsAwardOpen] = useState(false);
+  const [isExpanded, setIsExpanded] = useState(false);
 
-  const displayTasks = useMemo(() => {
-    if (system) {
-      const todayTasks = getTwelveWeekTodayTasks(system);
-      return todayTasks.filter((task) => !task.completed).slice(0, 2);
-    }
-    return (goal.tasks || []).filter((task) => !task.completed).slice(0, 2);
-  }, [system, goal.tasks]);
+  const systemCurrentWeek = system ? getTwelveWeekCurrentWeek(system) : 1;
+  const totalWeeks = system ? Math.max(system.totalWeeks, 1) : 12;
+
+  const weekPercents = useMemo(() => {
+    if (!system) return [];
+    return Array.from({ length: totalWeeks }, (_, index) => {
+      const weekNo = index + 1;
+      const entry = system.scoreboard.find((item) => item.weekNumber === weekNo);
+      if (entry && entry.leadCompletionPercent > 0) return entry.leadCompletionPercent;
+      const completion = getTwelveWeekWeekCompletion(system, weekNo);
+      return completion.total > 0 ? completion.percent : (entry?.weeklyScore ?? 0);
+    });
+  }, [system, totalWeeks]);
+
+  const todayTasks = useMemo(() => (system ? getTwelveWeekTodayTasks(system) : []), [system]);
+  const openTasks = useMemo(() => {
+    if (system) return todayTasks.filter((task) => !task.completed);
+    return (goal.tasks || []).filter((task) => !task.completed);
+  }, [system, todayTasks, goal.tasks]);
 
   const completedTasksCount = useMemo(() => {
-    if (system) {
-      const todayTasks = getTwelveWeekTodayTasks(system);
-      return todayTasks.filter((t) => t.completed).length;
-    }
+    if (system) return todayTasks.filter((t) => t.completed).length;
     return (goal.tasks || []).filter((t) => t.completed).length;
-  }, [system, goal.tasks]);
+  }, [system, todayTasks, goal.tasks]);
 
   const totalTasksCount = useMemo(() => {
-    if (system) {
-      const todayTasks = getTwelveWeekTodayTasks(system);
-      return todayTasks.length;
-    }
+    if (system) return todayTasks.length;
     return (goal.tasks || []).length;
-  }, [system, goal.tasks]);
+  }, [system, todayTasks, goal.tasks]);
 
-  const [isFlipped, setIsFlipped] = useState(false);
-  const prefersReducedMotion = useReducedMotion();
   const completionDetails = useMemo(() => getGoalCompletionDetails(goal), [goal]);
-  const health = useMemo(
-    () => getGoalHealthStatus(goal, progress, isOverdue, isNearDeadline),
-    [goal, progress, isOverdue, isNearDeadline],
-  );
+  const health = useMemo(() => {
+    if (system && progress < 100) {
+      const currentWeekCompletion = getTwelveWeekWeekCompletion(system, systemCurrentWeek);
+      if (currentWeekCompletion.total > 0 && currentWeekCompletion.percent < 50 && !isOverdue) {
+        return {
+          label: "Đang chậm",
+          bgClass: "bg-app-status-warning/15 text-app-status-warning border border-app-status-warning/30",
+        };
+      }
+    }
+    return getGoalHealthStatus(goal, progress, isOverdue, isNearDeadline);
+  }, [goal, isNearDeadline, isOverdue, progress, system, systemCurrentWeek]);
 
-  const cardToneClass = progress === 100 ? "border-app-accent/25 bg-app-accent-subtle/35" : "border-app-line/70 bg-app-surface";
-  const completionLiftClass = progress === 100 && !prefersReducedMotion ? "completed-goal-glow" : "";
+  const areaLabel = getLifeAreaLabel(goal.category);
+  const deadlineText = formatDeadline(goal.deadline);
+  const AreaIcon = AREA_ICONS[goal.category] ?? Target;
+  const nextTask = openTasks[0] ?? null;
 
-  return (
-    <div id={`goal-card-${goal.id}`} className="perspective-1000 relative w-full">
-      <div className={cn("preserve-3d card-transition relative w-full", isFlipped ? "rotate-y-180" : "")}>
-        {/* FRONT SIDE */}
-        <div className="backface-hidden w-full" aria-hidden={isFlipped}>
-          <SpotlightCard
-            className={cn(
-              "relative overflow-hidden rounded-card-lg border p-0 shadow-[var(--app-shadow-card)]",
-              cardToneClass,
-              completionLiftClass,
-            )}
-          >
-            <div className="grid min-w-0 lg:grid-cols-[minmax(0,1.28fr)_minmax(280px,0.72fr)]">
-              <div className="min-w-0 space-y-5 px-5 py-5 sm:px-6 sm:py-6 lg:border-r lg:border-app-line/45">
-                <div className="flex min-w-0 items-start gap-4">
-                  <div className="mt-0.5 flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-app-accent text-white shadow-[var(--app-shadow-sm)]">
-                    <GoalArchetypeIcon className="h-[22px] w-[22px]" />
-                  </div>
-                  <div className="min-w-0 flex-1 space-y-2">
-                    <div className="flex flex-wrap items-center gap-2">
-                      <span className="rounded-full border border-app-accent/15 bg-app-accent-soft/45 px-2.5 py-1 text-[10px] font-extrabold uppercase tracking-[0.12em] text-app-accent">
-                        {system ? `Tuần ${systemCurrentWeek ?? "-"}/12` : "Mục tiêu thường"}
-                      </span>
-                      {system && (
-                        <span className="rounded-full border border-app-line/70 bg-app-bg-subtle px-2.5 py-1 text-[10px] font-bold text-app-ink-muted">
-                          {getPlanLabel(currentPlanCode)}
-                        </span>
-                      )}
-                    </div>
-                    <h3 className="break-words text-[17px] font-bold leading-[1.35] tracking-[-0.01em] text-app-ink sm:text-lg">
-                      {goal.title}
-                    </h3>
-                    <p className="flex flex-wrap items-center gap-2 text-[12px] font-medium text-app-ink-muted">
-                      <span className="font-bold text-app-accent">{getLifeAreaLabel(goal.category)}</span>
-                      {goal.deadline && (
-                        <>
-                          <span className="text-app-ink-muted/45">·</span>
-                          <span className="inline-flex items-center gap-1 text-app-ink-muted">
-                            <Calendar className="h-3.5 w-3.5" />
-                            Hạn {new Date(goal.deadline).toLocaleDateString("vi-VN")}
-                          </span>
-                        </>
-                      )}
-                    </p>
-                  </div>
-                </div>
-
-                <div className="flex flex-wrap gap-2">
-                  <span className={cn("inline-flex items-center rounded-full px-3 py-1 text-[11px] font-semibold", health.bgClass)}>
-                    {health.label}
-                  </span>
-                  <span className="inline-flex items-center rounded-full border border-app-line/60 bg-app-bg-subtle px-3 py-1 text-[11px] font-semibold text-app-ink-soft">
-                    {completedTasksCount}/{totalTasksCount} việc hôm nay
-                  </span>
-                </div>
-
-                {system && (
-                  <div className="space-y-3 rounded-card border border-app-line/60 bg-app-surface/72 p-4">
-                    <StreakHeatmap system={system} />
-                    <WeeklyQuestLine system={system} />
-                  </div>
-                )}
-
-                <div className="space-y-3 rounded-card border border-app-accent/15 bg-app-accent-subtle/30 p-4">
-                  <div className="flex items-end justify-between gap-3">
-                    <div>
-                      <span className="text-[10px] font-bold uppercase tracking-[0.14em] text-app-accent">Tiến độ</span>
-                      <p className="mt-1 text-xs font-medium text-app-ink-soft">Tổng tiến triển của mục tiêu</p>
-                    </div>
-                    <span className="font-serif text-[32px] font-extrabold leading-none text-app-accent tabular-nums">
-                      <CountUp value={progress} suffix="%" />
-                    </span>
-                  </div>
-                  <div className="h-2.5 overflow-hidden rounded-full bg-app-line/30" aria-hidden="true">
-                    <div
-                      className="h-full rounded-full bg-gradient-to-r from-app-accent to-app-accent-hover transition-all duration-500 ease-out will-change-[width]"
-                      style={{ width: `${progress}%` }}
-                    />
-                  </div>
-                </div>
-
-                <div className="flex flex-wrap items-center gap-2.5 pt-1">
-                  {system && (
-                    <Button
-                      type="button"
-                      className="h-auto rounded-full bg-app-accent px-[18px] py-[11px] text-[13px] font-bold text-white shadow-none transition-all duration-200 hover:bg-app-accent-hover"
-                      onClick={() => openTwelveWeekCenter(goal.id)}
-                    >
-                      Tiếp tục chu kỳ
-                      <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
-                    </Button>
-                  )}
-                  {system ? <FutureSelfLetter goalId={goal.id} progress={progress} system={system} /> : null}
-                  {progress === 100 && (
-                    <Button
-                      type="button"
-                      variant="outline"
-                      size="sm"
-                      onClick={() => setIsFlipped(true)}
-                      className="h-10 rounded-full border border-app-accent/25 bg-app-surface px-3.5 text-xs font-bold text-app-accent transition-all hover:bg-app-accent-subtle"
-                      aria-pressed={isFlipped}
-                    >
-                      <Award className="h-4 w-4 text-app-accent" />
-                      Vinh danh
-                    </Button>
-                  )}
-                </div>
-              </div>
-
-              <div className="flex min-w-0 flex-col bg-app-bg-subtle/35 px-5 py-5 sm:px-6 sm:py-6 lg:bg-app-surface/45">
-                <div className="mb-4 flex items-center justify-between gap-3 border-b border-app-line/50 pb-3">
-                  <div className="flex items-center gap-2.5">
-                    <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-app-accent-soft/60 text-app-accent">
-                      <ListChecks className="h-4 w-4" aria-hidden="true" />
-                    </span>
-                    <div>
-                      <p className="text-[10px] font-extrabold uppercase tracking-[0.16em] text-app-ink-muted">
-                        {system ? "Việc hôm nay" : "Nhiệm vụ chưa xong"}
-                      </p>
-                      <p className="mt-0.5 text-xs font-medium text-app-ink-soft">Ưu tiên các bước còn mở</p>
-                    </div>
-                  </div>
-                  <div className="flex items-center gap-2">
-                    <span className="rounded-full border border-app-accent/14 bg-app-accent-soft/45 px-2.5 py-1 font-mono text-[12px] font-bold tabular-nums text-app-accent">
-                      {completedTasksCount}/{totalTasksCount}
-                    </span>
-                    <button
-                      type="button"
-                      className="rounded-full p-2 text-app-ink-muted transition-colors hover:bg-app-status-error/8 hover:text-app-status-error focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-app-status-error/25"
-                      onClick={() => setGoalToDelete(goal.id)}
-                      aria-label={`Xóa mục tiêu ${goal.title}`}
-                    >
-                      <Trash2 className="h-4 w-4" />
-                    </button>
-                  </div>
-                </div>
-
-                <div className="flex flex-1 flex-col gap-2.5">
-                  {displayTasks.map((task) => (
-                    <div
-                      key={task.id}
-                      className="group/task flex items-center gap-3 rounded-card border border-app-line/55 bg-app-surface px-3.5 py-3 transition-colors duration-150 hover:border-app-accent/25 hover:bg-app-accent-subtle/12 motion-reduce:transition-none"
-                    >
-                      <button
-                        type="button"
-                        onClick={() => handleToggleTask(goal.id, task.id)}
-                        className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-app-line/70 bg-app-bg-subtle text-app-ink-muted transition-colors duration-150 hover:border-app-accent/45 hover:text-app-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-app-accent/30 motion-reduce:transition-none"
-                        aria-label={task.completed ? "Hủy chốt việc" : "Chốt việc"}
-                      >
-                        {task.completed ? (
-                          <CheckCircle2 className="size-4.5 shrink-0 text-app-accent" />
-                        ) : (
-                          <Circle className="size-3.5 shrink-0" />
-                        )}
-                      </button>
-                      <span
-                        className={cn(
-                          "min-w-0 truncate text-[13px] font-semibold leading-snug transition-all duration-200 motion-reduce:transition-none",
-                          task.completed ? "text-app-ink-muted opacity-60 line-through" : "text-app-ink",
-                        )}
-                      >
-                        {task.title}
-                      </span>
-                    </div>
-                  ))}
-
-                  {displayTasks.length === 0 && (
-                    <div className="flex flex-1 flex-col items-center justify-center gap-2.5 rounded-card border border-dashed border-app-line/70 bg-app-surface/55 px-4 py-8 text-center">
-                      <span className="flex h-11 w-11 items-center justify-center rounded-full bg-app-accent-soft/45 text-app-accent">
-                        <CheckCircle2 className="h-[22px] w-[22px]" />
-                      </span>
-                      <p className="text-[13px] font-semibold text-app-ink-soft">
-                        {system ? "Hôm nay không có việc trong mục tiêu này" : "Đã chốt hết việc chưa xong"}
-                      </p>
-                      <p className="max-w-[26ch] text-[11.5px] leading-relaxed text-app-ink-muted">
-                        {system
-                          ? "Giữ nhịp đều đặn — mở chu kỳ để xem kế hoạch tuần và bước tiếp theo."
-                          : "Tạo thêm nhiệm vụ mới khi bạn sẵn sàng."}
-                      </p>
-                    </div>
-                  )}
-                </div>
-
-                {system && (
-                  <button
-                    type="button"
-                    className="group/more mt-5 inline-flex min-h-11 items-center gap-1.5 self-start rounded-full px-1 text-[12.5px] font-bold text-app-accent transition-all duration-200 hover:text-app-accent-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-app-accent/25 motion-reduce:transition-none"
-                    onClick={() => openTwelveWeekCenter(goal.id)}
-                  >
-                    <span>Xem toàn bộ chu kỳ</span>
-                    <ArrowRight
-                      className="h-3.5 w-3.5 transform transition-transform duration-200 group-hover/more:translate-x-0.5 motion-reduce:transition-none"
-                      aria-hidden="true"
-                    />
-                  </button>
-                )}
-              </div>
+  const awardDialog = (
+    <Dialog open={isAwardOpen} onOpenChange={setIsAwardOpen}>
+      <DialogContent className="rounded-card sm:max-w-md">
+        <DialogHeader>
+          <DialogTitle className="flex items-center gap-2 font-serif text-[20px] font-bold text-app-ink">
+            <Award className="size-5 text-app-accent" aria-hidden="true" />
+            Vinh danh mục tiêu hoàn thành
+          </DialogTitle>
+          <DialogDescription className="text-[14px] text-app-ink-muted">
+            Bạn đã biến một mục tiêu lớn thành kết quả cụ thể.
+          </DialogDescription>
+        </DialogHeader>
+        <div className="space-y-3 py-2">
+          <p className="font-serif text-[18px] font-bold text-app-ink">{goal.title}</p>
+          <div className="grid grid-cols-2 gap-3 text-[13px]">
+            <div className="rounded-control border border-app-line bg-app-bg-subtle p-3">
+              <p className="text-app-ink-muted">Hoàn thành ngày</p>
+              <p className="mt-1 font-semibold text-app-ink">{completionDetails.completedAtStr}</p>
             </div>
-          </SpotlightCard>
-        </div>
-
-        {/* BACK SIDE */}
-        <div className="backface-hidden rotate-y-180 absolute inset-0 z-10 h-full w-full" aria-hidden={!isFlipped}>
-          <SpotlightCard
-            className={cn(
-              "flex h-full flex-col justify-between overflow-y-auto rounded-[var(--app-radius-card)] border bg-gradient-to-br from-app-bg-subtle via-app-surface to-app-accent-subtle p-5 shadow-[var(--app-shadow-lg)] sm:p-6",
-              progress === 100 && (prefersReducedMotion ? "border-app-accent/40" : "completed-goal-glow"),
-            )}
-          >
-            <div className="space-y-4">
-              <div className="flex items-center gap-3 border-b border-app-line pb-3">
-                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-app-energy/10 text-app-energy shadow-[var(--app-shadow-sm)]">
-                  <Award className="h-5 w-5" />
-                </div>
-                <div>
-                  <h4 className="text-[11px] font-bold uppercase tracking-[0.15em] text-app-energy">
-                    Thành tích xuất sắc
-                  </h4>
-                  <p className="text-sm font-semibold text-app-ink-soft">Mục tiêu đã hoàn thành</p>
-                </div>
-              </div>
-
-              <div className="space-y-2">
-                <span className="block break-words font-serif text-lg font-bold leading-snug text-app-ink line-clamp-3 sm:text-xl">
-                  {goal.title}
-                </span>
-
-                <div className="grid grid-cols-2 gap-4 pt-1 text-xs">
-                  <div className="rounded-lg border border-app-line/40 bg-app-bg/50 p-2.5">
-                    <p className="font-medium text-app-ink-muted">Hoàn thành ngày</p>
-                    <p className="mt-1 text-sm font-bold text-app-ink">{completionDetails.completedAtStr}</p>
-                  </div>
-                  <div className="rounded-lg border border-app-line/40 bg-app-bg/50 p-2.5">
-                    <p className="font-medium text-app-ink-muted">Nhiệm vụ đã chốt</p>
-                    <p className="mt-1 text-sm font-bold text-app-accent tabular-nums">
-                      {completionDetails.completedTasks}/{completionDetails.totalTasks} việc
-                    </p>
-                  </div>
-                </div>
-              </div>
-
-              <p className="rounded-xl border border-app-accent/10 bg-app-accent-subtle p-3 font-serif text-sm italic leading-relaxed text-app-ink-soft">
-                “Bạn đã biến một mục tiêu lớn thành kết quả cụ thể. Hãy ghi nhận nỗ lực này.”
+            <div className="rounded-control border border-app-line bg-app-bg-subtle p-3">
+              <p className="text-app-ink-muted">Việc đã xong</p>
+              <p className="mt-1 font-semibold text-app-accent tabular-nums">
+                {completionDetails.completedTasks}/{completionDetails.totalTasks} việc
               </p>
             </div>
+          </div>
+        </div>
+        <DialogFooter>
+          <Button type="button" onClick={() => setIsAwardOpen(false)}>
+            Đóng
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  );
 
-            <div className="flex flex-wrap justify-end gap-2.5 border-t border-app-line/50 pt-4">
+  // Featured 12-week goal card matching mockup 32
+  if (system) {
+    return (
+      <article
+        id={`goal-card-${goal.id}`}
+        className="space-y-5 rounded-card border border-app-line bg-app-surface p-5 sm:p-6"
+      >
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+          <div className="min-w-0">
+            <h2 className="break-words font-serif text-[22px] font-bold leading-snug text-app-ink lg:text-[26px]">
+              {goal.title}
+            </h2>
+            <p className="mt-1 text-[14px] text-app-ink-muted">
+              {areaLabel}
+              {deadlineText ? `, hạn ${deadlineText}` : ""} ·{" "}
+              <span className="font-semibold text-app-ink tabular-nums">{progress}%</span>
+            </p>
+          </div>
+
+          <div className="flex shrink-0 items-center gap-2 self-start">
+            <span className={cn("inline-flex items-center rounded-full px-3 py-1 text-[12px] font-semibold", health.bgClass)}>
+              {health.label}
+            </span>
+            <button
+              type="button"
+              onClick={() => setGoalToDelete(goal.id)}
+              aria-label={`Xóa mục tiêu ${goal.title}`}
+              className="flex size-9 items-center justify-center rounded-full text-app-ink-muted transition-colors hover:bg-app-status-error/10 hover:text-app-status-error focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-app-accent/40"
+            >
+              <Trash2 className="size-4" aria-hidden="true" />
+            </button>
+          </div>
+        </div>
+
+        <TwelveWeekRuler
+          currentWeek={systemCurrentWeek}
+          totalWeeks={totalWeeks}
+          weekPercents={weekPercents}
+          variant="lite"
+        />
+
+        <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
+          <div className="min-w-0 flex-1 text-[15px] leading-relaxed text-app-ink">
+            {nextTask ? (
+              <div className="flex items-start gap-2.5">
+                <button
+                  type="button"
+                  onClick={() => handleToggleTask(goal.id, nextTask.id)}
+                  aria-label={nextTask.completed ? "Hủy chốt việc" : "Chốt việc"}
+                  className="mt-0.5 flex size-6 shrink-0 items-center justify-center rounded-full border border-app-line text-app-ink-muted transition-colors hover:border-app-accent hover:text-app-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-app-accent/40"
+                >
+                  {nextTask.completed ? (
+                    <CheckCircle2 className="size-4 text-app-accent" aria-hidden="true" />
+                  ) : (
+                    <Circle className="size-3.5" aria-hidden="true" />
+                  )}
+                </button>
+                <p className="min-w-0">
+                  <strong className="font-semibold">Việc tiếp theo:</strong> <span>{nextTask.title}</span>.{" "}
+                  {totalTasksCount > 0 ? (
+                    <span className="text-app-ink-muted">
+                      Hôm nay xong {completedTasksCount} trên {totalTasksCount}.
+                    </span>
+                  ) : null}
+                </p>
+              </div>
+            ) : (
+              <p className="text-app-ink-muted">
+                {totalTasksCount > 0
+                  ? `Hôm nay đã xong ${completedTasksCount} trên ${totalTasksCount} việc.`
+                  : "Chưa có việc nào trong ngày hôm nay."}
+              </p>
+            )}
+          </div>
+
+          <div className="flex flex-col gap-2 sm:flex-row sm:items-center lg:shrink-0">
+            <Button
+              type="button"
+              onClick={() => openTwelveWeekCenter(goal.id)}
+              className="min-h-10 bg-app-accent text-[var(--app-ink-on-accent)] hover:bg-app-accent-hover"
+            >
+              Mở kế hoạch
+            </Button>
+            <FutureSelfLetter goalId={goal.id} progress={progress} system={system} />
+            {progress === 100 ? (
+              <Button type="button" variant="outline" size="sm" className="min-h-10" onClick={() => setIsAwardOpen(true)}>
+                <Award className="size-4 text-app-accent" aria-hidden="true" />
+                Vinh danh
+              </Button>
+            ) : null}
+          </div>
+        </div>
+        {awardDialog}
+      </article>
+    );
+  }
+
+  // Standard goal row inside the flat "Mục tiêu khác" card matching mockup 32
+  const isCompleted = progress === 100;
+  return (
+    <div id={`goal-card-${goal.id}`} className="px-4 py-4 sm:px-5">
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <div className="flex min-w-0 flex-1 items-start gap-3.5">
+          <AreaIcon className="mt-0.5 size-5 shrink-0 text-app-ink-muted" aria-hidden="true" />
+          <div className="min-w-0 flex-1">
+            <p className="break-words text-[15px] font-semibold leading-snug text-app-ink">{goal.title}</p>
+            <p className="mt-0.5 text-[13px] text-app-ink-muted">
+              {areaLabel}
+              {isCompleted
+                ? `, xong ${completedTasksCount} trên ${totalTasksCount} việc`
+                : deadlineText
+                  ? `, hạn ${deadlineText}`
+                  : ""}
+            </p>
+            {/* Mobile progress bar below subtitle */}
+            {!isCompleted ? (
+              <div className="mt-2 h-[6px] w-full max-w-[220px] overflow-hidden rounded-full bg-app-accent-soft sm:hidden">
+                <div className="h-full rounded-full bg-app-accent" style={{ width: `${progress}%` }} />
+              </div>
+            ) : null}
+          </div>
+        </div>
+
+        <div className="flex shrink-0 items-center justify-between gap-3 pl-8 sm:justify-end sm:pl-0">
+          {isCompleted ? (
+            <div className="flex items-center gap-2">
+              <span className="rounded-full border border-app-accent/20 bg-app-accent-soft px-2.5 py-0.5 text-[12px] font-semibold text-app-accent">
+                Hoàn thành
+              </span>
               <Button
+                type="button"
                 variant="outline"
                 size="sm"
-                onClick={() => setIsFlipped(false)}
-                className="flex h-9 items-center gap-1.5 rounded-lg border border-app-line bg-app-surface px-4 py-2 text-xs font-bold text-app-ink-soft transition-all hover:bg-app-bg sm:text-sm"
+                onClick={() => setIsAwardOpen(true)}
+                className="min-h-9 bg-app-surface text-[13px]"
               >
-                <RotateCcw className="h-3.5 w-3.5" />
-                Quay lại mục tiêu
+                <Award className="size-3.5 text-app-ink-muted" aria-hidden="true" />
+                Vinh danh
               </Button>
-              {system && (
-                <Button
-                  type="button"
-                  className="inline-flex h-auto items-center gap-2 rounded-full bg-app-accent px-[18px] py-[10px] text-[12.5px] font-bold text-white shadow-none transition-all duration-200 hover:bg-app-accent-hover"
-                  onClick={() => openTwelveWeekCenter(goal.id)}
-                >
-                  Tiếp tục chu kỳ
-                  <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
-                </Button>
-              )}
             </div>
-          </SpotlightCard>
+          ) : (
+            <div className="flex items-center gap-3">
+              <div className="hidden h-[6px] w-[140px] overflow-hidden rounded-full bg-app-accent-soft sm:block">
+                <div className="h-full rounded-full bg-app-accent" style={{ width: `${progress}%` }} />
+              </div>
+              <span className="text-[14px] font-semibold text-app-ink-soft tabular-nums">{progress}%</span>
+              {goal.tasks.length > 0 ? (
+                <button
+                  type="button"
+                  aria-expanded={isExpanded}
+                  aria-label={`Xem danh sách việc của ${goal.title}`}
+                  onClick={() => setIsExpanded((open) => !open)}
+                  className="flex size-8 items-center justify-center rounded-full text-app-ink-muted transition-colors hover:bg-app-bg-subtle hover:text-app-ink"
+                >
+                  <ChevronRight
+                    className={cn("size-4 transition-transform", isExpanded && "rotate-90")}
+                    aria-hidden="true"
+                  />
+                </button>
+              ) : null}
+            </div>
+          )}
+
+          <button
+            type="button"
+            onClick={() => setGoalToDelete(goal.id)}
+            aria-label={`Xóa mục tiêu ${goal.title}`}
+            className="flex size-8 items-center justify-center rounded-full text-app-ink-muted transition-colors hover:bg-app-status-error/10 hover:text-app-status-error focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-app-accent/40"
+          >
+            <Trash2 className="size-4" aria-hidden="true" />
+          </button>
         </div>
       </div>
+
+      {/* Inline next open task (always reachable for quick check-off & multi-tab tests) */}
+      {nextTask && !isExpanded ? (
+        <div className="mt-2.5 flex items-center gap-2 pl-8 text-[13px] text-app-ink-soft">
+          <button
+            type="button"
+            onClick={() => handleToggleTask(goal.id, nextTask.id)}
+            aria-label={nextTask.completed ? "Hủy chốt việc" : "Chốt việc"}
+            className="flex size-6 shrink-0 items-center justify-center rounded-full border border-app-line text-app-ink-muted transition-colors hover:border-app-accent hover:text-app-accent"
+          >
+            <Circle className="size-3.5" aria-hidden="true" />
+          </button>
+          <span className="truncate">{nextTask.title}</span>
+        </div>
+      ) : null}
+
+      {/* Expanded full task checklist */}
+      {isExpanded && goal.tasks.length > 0 ? (
+        <div className="mt-3 space-y-2 border-t border-app-line/60 pt-3 pl-8">
+          {goal.tasks.map((task) => (
+            <div key={task.id} className="flex items-center gap-2.5 text-[14px]">
+              <button
+                type="button"
+                onClick={() => handleToggleTask(goal.id, task.id)}
+                aria-label={task.completed ? "Hủy chốt việc" : "Chốt việc"}
+                className="flex size-7 shrink-0 items-center justify-center rounded-full border border-app-line text-app-ink-muted transition-colors hover:border-app-accent hover:text-app-accent"
+              >
+                {task.completed ? (
+                  <CheckCircle2 className="size-4 text-app-accent" aria-hidden="true" />
+                ) : (
+                  <Circle className="size-3.5" aria-hidden="true" />
+                )}
+              </button>
+              <span className={cn("min-w-0 break-words", task.completed ? "text-app-ink-muted line-through" : "text-app-ink")}>
+                {task.title}
+              </span>
+            </div>
+          ))}
+        </div>
+      ) : null}
+
+      {awardDialog}
     </div>
   );
 }

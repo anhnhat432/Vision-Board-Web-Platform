@@ -168,7 +168,7 @@ function renderEditor(initialEntry = "/vision-board") {
 }
 
 async function openAddDialog(user: ReturnType<typeof userEvent.setup>) {
-  await user.click(await screen.findByRole("button", { name: "Thêm phần tử" }));
+  await user.click(await screen.findByRole("button", { name: "Ảnh" }));
 }
 
 function getCanvasItems(): VisionBoardItem[] {
@@ -189,7 +189,7 @@ describe("VisionBoardEditor add dialog", () => {
   it("does not auto-open the initial setup popup for a new board", async () => {
     renderEditor();
 
-    expect(await screen.findByRole("button", { name: "Thêm phần tử" })).toBeInTheDocument();
+    expect(await screen.findByRole("button", { name: "Ảnh" })).toBeInTheDocument();
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
   });
 
@@ -243,7 +243,7 @@ describe("VisionBoardEditor add dialog", () => {
     });
     renderEditor("/vision-board/board_1");
 
-    await user.click(await screen.findByRole("button", { name: "Thêm phần tử" }));
+    await user.click(await screen.findByRole("button", { name: "Ảnh" }));
     await user.click(screen.getByRole("tab", { name: /Mục tiêu/ }));
 
     expect(screen.queryByText("Chạy 5km")).not.toBeInTheDocument();
@@ -274,7 +274,7 @@ describe("VisionBoardEditor add dialog", () => {
     renderEditor();
 
     await openAddDialog(user);
-    await user.click(screen.getByRole("button", { name: /Life area/ }));
+    await user.click(screen.getByRole("button", { name: /Mảng cuộc sống/ }));
     await user.click(screen.getByRole("button", { name: "Sức khỏe" }));
     await user.click(screen.getByRole("button", { name: "Polaroid" }));
     await user.type(screen.getByPlaceholderText("https://example.com/my-image.jpg"), "https://example.com/a.jpg");
@@ -315,14 +315,14 @@ describe("VisionBoardEditor add dialog", () => {
     const user = userEvent.setup();
     const { unmount } = renderEditor();
 
-    await user.click(await screen.findByRole("button", { name: "Bắt đầu Story Mode" }));
+    await user.click(await screen.findByRole("button", { name: "Bắt đầu Kể chuyện" }));
     expect(screen.getByRole("dialog", { name: "Story Mode Wizard" })).toBeInTheDocument();
 
     await user.click(screen.getByRole("button", { name: "Mock tạo bảng" }));
 
     expect(getCanvasItems()).toHaveLength(2);
     expect(screen.getByTestId("vision-board-canvas")).toHaveAttribute("data-theme-id", "sunset");
-    expect(screen.getByRole("button", { name: "Tải về wallpaper" })).toBeEnabled();
+    expect(screen.getByRole("button", { name: "Tải hình nền" })).toBeEnabled();
 
     await user.type(screen.getByPlaceholderText("Tên vision board của bạn"), "Bảng 2026");
     await user.click(screen.getByRole("button", { name: "Lưu bảng" }));
@@ -356,7 +356,7 @@ describe("VisionBoardEditor add dialog", () => {
     expect(screen.getByTestId("vision-board-canvas")).toHaveAttribute("data-theme-id", "sunset");
     expect(getCanvasItems()).toHaveLength(2);
 
-    await user.click(screen.getByRole("button", { name: "Tải về wallpaper" }));
+    await user.click(screen.getByRole("button", { name: "Tải hình nền" }));
     expect(screen.getByText("Wallpaper điện thoại (9:16)")).toBeInTheDocument();
     expect(screen.getByText("Wallpaper máy tính (16:9)")).toBeInTheDocument();
     expect(screen.getByText(/Vuông \(1:1\)/)).toBeInTheDocument();

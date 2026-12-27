@@ -304,9 +304,6 @@ const WARM_AS_STATUS_ALLOWLIST: readonly string[] = [
   "src/app/pages/BillingCheckoutQR.tsx",
   "src/app/pages/BillingConfirm.tsx",
   "src/app/pages/OrderStatusPage.tsx",
-  "src/app/pages/SettingsPage.tsx",
-  "src/app/pages/VisionBoardEditor.tsx",
-  "src/app/pages/VisionBoardGallery.tsx",
 ];
 
 const WARM_AS_STATUS_ALLOWLIST_SET = new Set<string>(WARM_AS_STATUS_ALLOWLIST);

@@ -178,7 +178,7 @@ export function VisionBoardItemRenderer({ item, goalsById }: VisionBoardItemRend
 
     return (
       <div
-        className="flex items-center justify-center rounded-card-lg bg-app-accent text-white shadow-app-lg"
+        className="flex items-center justify-center rounded-card-lg bg-app-accent text-[var(--app-ink-on-accent)] shadow-app-lg"
         style={{ width: `${size}px`, height: `${size}px` }}
       >
         <Icon className="h-10 w-10" style={{ width: size * 0.4, height: size * 0.4 }} />

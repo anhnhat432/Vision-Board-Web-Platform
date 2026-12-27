@@ -65,7 +65,7 @@ export function FutureSelfLetter({ goalId, progress, system }: FutureSelfLetterP
           <AlertDialogCancel>Tiếp tục viết</AlertDialogCancel>
           <AlertDialogAction
             onClick={handleConfirmDiscard}
-            className="bg-app-status-error hover:bg-app-status-error/90 text-white"
+            className="bg-app-status-error text-white hover:bg-app-status-error/90 dark:text-[var(--app-ink-on-accent)]"
           >
             Bỏ thay đổi
           </AlertDialogAction>
@@ -129,10 +129,10 @@ export function FutureSelfLetter({ goalId, progress, system }: FutureSelfLetterP
           variant="outline"
           size="sm"
           onClick={handleOpenWrite}
-          className="h-auto rounded-full border border-app-line bg-app-surface px-4 py-2.5 text-xs font-semibold text-app-ink-soft transition-all inline-flex items-center gap-2 hover:bg-app-bg"
+          className="min-h-10 rounded-control border-app-line bg-app-surface px-3.5 text-[14px] font-semibold text-app-ink hover:bg-app-bg-subtle"
         >
-          <Mail className="h-4 w-4 text-app-accent" />
-          Viết thư tuần 12
+          <Mail className="h-4 w-4 text-app-ink-muted" aria-hidden="true" />
+          Viết thư cho tuần 12
         </Button>
 
         <Dialog open={isWriteOpen} onOpenChange={handleWriteOpenChange}>
@@ -176,7 +176,7 @@ export function FutureSelfLetter({ goalId, progress, system }: FutureSelfLetterP
                 <Button
                   size="sm"
                   onClick={handleSave}
-                  className="rounded-lg bg-app-accent text-white hover:bg-app-accent-hover font-bold h-9 px-4 py-2 text-xs sm:text-sm"
+                  className="rounded-control bg-app-accent text-[var(--app-ink-on-accent)] hover:bg-app-accent-hover font-semibold h-9 px-4 py-2 text-xs sm:text-sm"
                 >
                   Niêm phong thư
                 </Button>
@@ -290,13 +290,13 @@ export function FutureSelfLetter({ goalId, progress, system }: FutureSelfLetterP
               >
                 Hủy
               </Button>
-              <Button
-                size="sm"
-                onClick={handleSave}
-                className="rounded-lg bg-app-accent text-white hover:bg-app-accent-hover font-bold h-9 px-4 py-2 text-xs sm:text-sm"
-              >
-                Lưu thay đổi
-              </Button>
+                <Button
+                  size="sm"
+                  onClick={handleSave}
+                  className="rounded-control bg-app-accent text-[var(--app-ink-on-accent)] hover:bg-app-accent-hover font-semibold h-9 px-4 py-2 text-xs sm:text-sm"
+                >
+                  Lưu thay đổi
+                </Button>
             </div>
           </DialogFooter>
         </DialogContent>

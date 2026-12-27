@@ -30,9 +30,8 @@ function renderJournal() {
   return render(<RouterProvider router={router} />);
 }
 
-async function openJournal(user: ReturnType<typeof userEvent.setup>) {
-  await user.click(await screen.findByRole("button", { name: /Viết entry đầu tiên/i }));
-  return screen.findByPlaceholderText(/Viết về trải nghiệm/i);
+async function getQuickTextarea() {
+  return screen.findByPlaceholderText(/Hôm nay mình nhận ra|Viết một dòng cũng được/i);
 }
 
 function seedDraft(content = DRAFT_CONTENT) {
@@ -57,7 +56,7 @@ describe("ReflectionJournal bản nháp", () => {
     const user = userEvent.setup();
     renderJournal();
 
-    const textarea = await openJournal(user);
+    const textarea = await getQuickTextarea();
     await user.type(textarea, DRAFT_CONTENT);
 
     await waitFor(
@@ -69,11 +68,8 @@ describe("ReflectionJournal bản nháp", () => {
   });
 
   it("hiển thị banner khi mở lại và có bản nháp", async () => {
-    const user = userEvent.setup();
     seedDraft();
     renderJournal();
-
-    await openJournal(user);
 
     expect(await screen.findByText(/Tìm thấy bản nháp chưa lưu lúc/i)).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Khôi phục" })).toHaveClass("min-h-11");
@@ -85,10 +81,9 @@ describe("ReflectionJournal bản nháp", () => {
     seedDraft();
     renderJournal();
 
-    await openJournal(user);
     await user.click(await screen.findByRole("button", { name: "Khôi phục" }));
 
-    expect(screen.getByPlaceholderText(/Viết về trải nghiệm/i)).toHaveValue(DRAFT_CONTENT);
+    expect(await getQuickTextarea()).toHaveValue(DRAFT_CONTENT);
   });
 
   it("xoá bản nháp sau khi submit thành công", async () => {
@@ -96,9 +91,8 @@ describe("ReflectionJournal bản nháp", () => {
     seedDraft();
     renderJournal();
 
-    await openJournal(user);
     await user.click(await screen.findByRole("button", { name: "Khôi phục" }));
-    await user.click(screen.getByRole("button", { name: /Lưu nhật ký/i }));
+    await user.click(screen.getByRole("button", { name: /^Lưu$/i }));
 
     await waitFor(() => {
       expect(localStorage.getItem(REFLECTION_DRAFT_KEY)).toBeNull();

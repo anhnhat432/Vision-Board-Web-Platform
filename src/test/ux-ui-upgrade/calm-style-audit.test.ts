@@ -42,7 +42,6 @@ const KNOWN_PREEXISTING_ALLOWLIST: readonly string[] = [
   // --- Progress-bar / transition dài trong hero, preview, card (marketing/animation) ---
   "src/app/components/twelve-week/ZenJourneyMap.tsx :: motion-duration :: duration-500",
   "src/app/components/ui/input-otp.tsx :: motion-duration :: duration-1000",
-  "src/app/pages/GoalTracker/components/GoalCard.tsx :: motion-duration :: duration-500",
   "src/app/pages/LifeInsight/components/FocusLantern.tsx :: motion-duration :: duration-500",
   "src/app/pages/Onboarding/components/ZenBreathingGate.tsx :: motion-duration :: duration-1000",
   "src/app/pages/Onboarding/components/ZenBreathingGate.tsx :: motion-duration :: duration-500",
@@ -61,9 +60,6 @@ const KNOWN_PREEXISTING_ALLOWLIST: readonly string[] = [
   "src/app/pages/FeasibilityCheck/components/FeasibilityBalanceScale.tsx :: transform-3d :: perspective",
   "src/app/pages/FeasibilityCheck/components/FeasibilityBalanceScale.tsx :: transform-3d :: rotateX(",
   "src/app/pages/FeasibilityCheck/components/FeasibilityBalanceScale.tsx :: transform-3d :: rotateY(",
-  "src/app/pages/GoalTracker/components/GoalCard.tsx :: transform-3d :: backface-hidden",
-  "src/app/pages/GoalTracker/components/GoalCard.tsx :: transform-3d :: preserve-3d",
-  "src/app/pages/GoalTracker/components/GoalCard.tsx :: transform-3d :: rotate-y-180",
   "src/app/pages/GoalTracker/components/constants.ts :: transform-3d :: backface-hidden",
   "src/app/pages/GoalTracker/components/constants.ts :: transform-3d :: backface-visibility",
   "src/app/pages/GoalTracker/components/constants.ts :: transform-3d :: perspective",
