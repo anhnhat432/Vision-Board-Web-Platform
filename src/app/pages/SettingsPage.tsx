@@ -16,7 +16,7 @@ import {
   User2,
   WifiOff,
 } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link, useNavigate } from "react-router";
 import { toast } from "sonner";
 import { MamArtwork, OwlBadge } from "@/app/components/shared/MascotArtwork";
@@ -122,6 +122,8 @@ export function SettingsPage() {
   const [recoverySnapshotKey, setRecoverySnapshotKey] = useState<string | null>(null);
   const [isClearDataDialogOpen, setIsClearDataDialogOpen] = useState(false);
   const [clearDataConfirmStep, setClearDataConfirmStep] = useState<ClearDataConfirmStep>("review");
+  const deleteAccountCancelRef = useRef<HTMLButtonElement | null>(null);
+  const clearDataCancelRef = useRef<HTMLButtonElement | null>(null);
   const [isClearAssistantMemoryDialogOpen, setIsClearAssistantMemoryDialogOpen] = useState(false);
   const [isDeleteAccountDialogOpen, setIsDeleteAccountDialogOpen] = useState(false);
   const [deleteAccountConfirmStep, setDeleteAccountConfirmStep] = useState<DeleteAccountConfirmStep>("review");
@@ -921,12 +923,27 @@ export function SettingsPage() {
             </AlertDialogTitle>
             <AlertDialogDescription>
               {deleteAccountConfirmStep === "review"
-                ? "Hành động này xóa dữ liệu tài khoản trên hệ thống, dữ liệu local trên thiết bị này, mục tiêu, kế hoạch, thanh toán liên quan và không thể hoàn tác từ trong ứng dụng. Hãy xuất dữ liệu trước nếu cần giữ lại bản sao."
+                ? "Hành động này xóa dữ liệu tài khoản trên hệ thống, dữ liệu trên thiết bị này, mục tiêu, kế hoạch, thanh toán liên quan và không thể hoàn tác từ trong ứng dụng."
                 : "Sau bước này, tài khoản sẽ bị xóa hoặc vô hiệu hóa theo khả năng của hệ thống. Bạn sẽ được đăng xuất và ứng dụng quay về trạng thái mới."}
             </AlertDialogDescription>
           </AlertDialogHeader>
+          {deleteAccountConfirmStep === "review" ? (
+            <div className="flex flex-wrap items-center gap-2 rounded-control bg-app-accent-soft px-4 py-3 text-[14px] text-app-ink">
+              <Download className="size-4 shrink-0 text-app-accent" aria-hidden="true" />
+              <span>Nên tải một bản về trước.</span>
+              <button
+                type="button"
+                onClick={handleExport}
+                className="font-semibold text-app-accent underline-offset-4 hover:underline"
+              >
+                Tải dữ liệu
+              </button>
+            </div>
+          ) : null}
           <AlertDialogFooter>
-            <AlertDialogCancel disabled={isDeletingAccount}>Quay lại</AlertDialogCancel>
+            <AlertDialogCancel ref={deleteAccountCancelRef} disabled={isDeletingAccount}>
+              Quay lại
+            </AlertDialogCancel>
             {deleteAccountConfirmStep === "review" ? (
               <AlertDialogAction
                 disabled={isDeletingAccount}
@@ -934,7 +951,9 @@ export function SettingsPage() {
                 onClick={(event) => {
                   event.preventDefault();
                   setDeleteAccountConfirmStep("final");
+                  requestAnimationFrame(() => deleteAccountCancelRef.current?.focus());
                 }}
+                className="bg-app-status-error text-white hover:bg-app-status-error/90 dark:text-[var(--app-ink-on-accent)]"
               >
                 Tôi hiểu, tiếp tục
               </AlertDialogAction>
@@ -957,25 +976,40 @@ export function SettingsPage() {
       </AlertDialog>
 
       <AlertDialog open={isClearDataDialogOpen} onOpenChange={handleClearDataDialogChange}>
-        <AlertDialogContent>
+        <AlertDialogContent data-testid="settings-clear-data-dialog">
           <AlertDialogHeader>
             <AlertDialogTitle>
-              {clearDataConfirmStep === "review" ? "Xóa tất cả dữ liệu trên thiết bị?" : "Xác nhận lần cuối"}
+              {clearDataConfirmStep === "review" ? "Xóa dữ liệu trên thiết bị này?" : "Xác nhận lần cuối"}
             </AlertDialogTitle>
             <AlertDialogDescription>
               {clearDataConfirmStep === "review"
-                ? "Hành động này xóa dữ liệu local: mục tiêu, kế hoạch, nhật ký, vision board và các bản nháp trên thiết bị này. Hãy tải bản dự phòng trước nếu cần."
+                ? "Hành động này xóa dữ liệu local: mục tiêu, kế hoạch, nhật ký, vision board và các bản nháp trên thiết bị này. Dữ liệu sẽ mất và không khôi phục được."
                 : "Sau bước này, dữ liệu local trên thiết bị sẽ bị xóa và ứng dụng quay về trạng thái mới. Hành động này không thể hoàn tác từ trong ứng dụng."}
             </AlertDialogDescription>
           </AlertDialogHeader>
+          {clearDataConfirmStep === "review" ? (
+            <div className="flex flex-wrap items-center gap-2 rounded-control bg-app-accent-soft px-4 py-3 text-[14px] text-app-ink">
+              <Download className="size-4 shrink-0 text-app-accent" aria-hidden="true" />
+              <span>Nên tải một bản về trước.</span>
+              <button
+                type="button"
+                onClick={handleExport}
+                className="font-semibold text-app-accent underline-offset-4 hover:underline"
+              >
+                Tải dữ liệu
+              </button>
+            </div>
+          ) : null}
           <AlertDialogFooter>
-            <AlertDialogCancel>Quay lại</AlertDialogCancel>
+            <AlertDialogCancel ref={clearDataCancelRef}>Giữ lại</AlertDialogCancel>
             {clearDataConfirmStep === "review" ? (
               <AlertDialogAction
                 onClick={(event) => {
                   event.preventDefault();
                   setClearDataConfirmStep("final");
+                  requestAnimationFrame(() => clearDataCancelRef.current?.focus());
                 }}
+                className="bg-app-status-error text-white hover:bg-app-status-error/90 dark:text-[var(--app-ink-on-accent)]"
               >
                 Tôi hiểu, tiếp tục
               </AlertDialogAction>

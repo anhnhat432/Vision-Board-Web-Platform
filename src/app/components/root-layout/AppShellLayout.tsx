@@ -1080,7 +1080,7 @@ export function RootLayout() {
                           navigateAppRoute("/billing/plan");
                         }}
                       >
-                        Xem Plus
+                        {accountPlanLabel === "Plus" ? "Quản lý gói" : "Xem Plus"}
                       </Button>
                     </div>
                   ) : null}

@@ -1,10 +1,10 @@
 import {
+  ArrowUp,
   BarChart3,
   CheckCircle2,
   Loader2,
   Mic,
   MicOff,
-  Send,
   Square,
   ThumbsDown,
   ThumbsUp,
@@ -25,6 +25,7 @@ import {
 import { isRealMode, shouldShowAssistantDebugUi } from "@/app/utils/app-mode";
 import { useOptionalAutoCloudSyncContext } from "@/features/plan12week/hooks/AutoCloudSyncProvider";
 import { useAuthContext } from "@/lib/auth/AuthContext";
+import { OwlBadge } from "../../components/shared/MascotArtwork";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -38,7 +39,6 @@ import {
 import { AssistantActionCard, renderActionPreview } from "./AssistantActionCard";
 import { AssistantMessageContent } from "./AssistantMessageContent";
 import { AssistantObservabilityPanel } from "./AssistantObservabilityPanel";
-import { AssistantPetIcon } from "./AssistantPetIcon";
 import { executeAction } from "./executeAction";
 import type { AssistantAction } from "./parseActions";
 import { filterCommands, getHelpMessage, type SlashCommand } from "./slashCommands";
@@ -63,6 +63,23 @@ const FEEDBACK_REASON_VALUES: FeedbackReason[] = [
 
 function normalizeFeedbackReason(value: string): FeedbackReason {
   return FEEDBACK_REASON_VALUES.includes(value as FeedbackReason) ? (value as FeedbackReason) : "other";
+}
+
+function getWorkflowTypeLabel(type: string): string {
+  switch (type) {
+    case "create_goal_workflow":
+      return "Tạo mục tiêu";
+    case "create_task_workflow":
+      return "Thêm việc";
+    case "create_12_week_plan_workflow":
+      return "Kế hoạch 12 tuần";
+    case "weekly_review_workflow":
+      return "Đánh giá tuần";
+    case "reflection_workflow":
+      return "Nhật ký";
+    default:
+      return "Chuỗi hành động";
+  }
 }
 
 export function AssistantPanel({ open, onClose, route }: AssistantPanelProps) {
@@ -98,7 +115,7 @@ export function AssistantPanel({ open, onClose, route }: AssistantPanelProps) {
       if (textareaRef.current) {
         textareaRef.current.focus();
         textareaRef.current.style.height = "auto";
-        textareaRef.current.style.height = `${Math.min(textareaRef.current.scrollHeight, 72)}px`;
+        textareaRef.current.style.height = `${Math.min(textareaRef.current.scrollHeight, 84)}px`;
       }
     }, 50);
   }, []);
@@ -157,27 +174,27 @@ export function AssistantPanel({ open, onClose, route }: AssistantPanelProps) {
 
     if (!syncState.online) {
       return (
-        <div className="flex items-center gap-1.5 px-3 py-1.5 text-xs text-amber-600 bg-amber-50 border-t border-amber-100/60 transition-all duration-300">
-          <WifiOff size={12} className="shrink-0" />
-          <span>Đang chạy ngoại tuyến. Dữ liệu đã lưu cục bộ trên máy.</span>
+        <div className="flex items-center gap-1.5 border-t border-app-line bg-app-status-warning/12 px-5 py-1.5 text-xs text-app-ink">
+          <WifiOff size={12} className="shrink-0 text-app-status-warning" aria-hidden="true" />
+          <span>Đang ngoại tuyến. Dữ liệu đã lưu trên thiết bị này.</span>
         </div>
       );
     }
 
     if (syncState.syncing) {
       return (
-        <div className="flex items-center gap-1.5 px-3 py-1.5 text-xs text-indigo-600 bg-indigo-50 border-t border-indigo-100/60 transition-all duration-300">
-          <Loader2 size={12} className="shrink-0 animate-spin" />
-          <span>Dữ liệu đã lưu trên máy. Đang sao lưu nền lên tài khoản...</span>
+        <div className="flex items-center gap-1.5 border-t border-app-line bg-app-bg-subtle px-5 py-1.5 text-xs text-app-ink-muted">
+          <Loader2 size={12} className="shrink-0 animate-spin text-app-accent" aria-hidden="true" />
+          <span>Dữ liệu đã lưu trên thiết bị. Đang sao lưu lên tài khoản...</span>
         </div>
       );
     }
 
     if (showSyncSuccess) {
       return (
-        <div className="flex items-center gap-1.5 px-3 py-1.5 text-xs text-green-600 bg-green-50 border-t border-green-100/60 transition-all duration-300 animate-in fade-in slide-in-from-bottom-1 duration-200">
-          <CheckCircle2 size={12} className="shrink-0" />
-          <span>Đã sao lưu nền lên tài khoản.</span>
+        <div className="flex items-center gap-1.5 border-t border-app-line bg-app-accent-soft px-5 py-1.5 text-xs text-app-accent">
+          <CheckCircle2 size={12} className="shrink-0" aria-hidden="true" />
+          <span>Đã sao lưu lên tài khoản.</span>
         </div>
       );
     }
@@ -193,45 +210,8 @@ export function AssistantPanel({ open, onClose, route }: AssistantPanelProps) {
   const filteredCommands = filterCommands(trimmedInput);
   const isShowingCommands = trimmedInput.startsWith("/") && filteredCommands.length > 0;
 
-  const handleExecuteAction = useCallback(async (action: AssistantAction) => {
-    setActionStatus((prev) => ({ ...prev, [action.id]: { status: "executing" } }));
-    try {
-      const result = await executeAction(action, userId);
-      if (result.success) {
-        setActionStatus((prev) => ({
-          ...prev,
-          [action.id]: {
-            status: "done",
-            verified: result.verified,
-            alreadyDone: result.alreadyDone,
-          },
-        }));
-      } else {
-        setActionStatus((prev) => ({ ...prev, [action.id]: { status: "error", errorMessage: result.message } }));
-      }
-    } catch (error) {
-      const errorMessage = error instanceof Error ? error.message : "Unknown error";
-      setActionStatus((prev) => ({ ...prev, [action.id]: { status: "error", errorMessage } }));
-    }
-  }, [userId]);
-
-  const handleRejectAction = useCallback((action: AssistantAction) => {
-    setActionStatus((prev) => ({ ...prev, [action.id]: { status: "rejected" } }));
-  }, []);
-
-  const handleExecuteAllActions = useCallback(async (actionsToRun: AssistantAction[]) => {
-    for (const action of actionsToRun) {
-      let shouldSkip = false;
-      setActionStatus((prev) => {
-        const status = prev[action.id]?.status;
-        if (status === "done" || status === "rejected") {
-          shouldSkip = true;
-        }
-        return prev;
-      });
-
-      if (shouldSkip) continue;
-
+  const handleExecuteAction = useCallback(
+    async (action: AssistantAction) => {
       setActionStatus((prev) => ({ ...prev, [action.id]: { status: "executing" } }));
       try {
         const result = await executeAction(action, userId);
@@ -246,20 +226,63 @@ export function AssistantPanel({ open, onClose, route }: AssistantPanelProps) {
           }));
         } else {
           setActionStatus((prev) => ({ ...prev, [action.id]: { status: "error", errorMessage: result.message } }));
+        }
+      } catch (execError) {
+        const errorMessage = execError instanceof Error ? execError.message : "Đã có lỗi xảy ra";
+        setActionStatus((prev) => ({ ...prev, [action.id]: { status: "error", errorMessage } }));
+      }
+    },
+    [userId],
+  );
+
+  const handleRejectAction = useCallback((action: AssistantAction) => {
+    setActionStatus((prev) => ({ ...prev, [action.id]: { status: "rejected" } }));
+  }, []);
+
+  const handleExecuteAllActions = useCallback(
+    async (actionsToRun: AssistantAction[]) => {
+      for (const action of actionsToRun) {
+        let shouldSkip = false;
+        setActionStatus((prev) => {
+          const status = prev[action.id]?.status;
+          if (status === "done" || status === "rejected") {
+            shouldSkip = true;
+          }
+          return prev;
+        });
+
+        if (shouldSkip) continue;
+
+        setActionStatus((prev) => ({ ...prev, [action.id]: { status: "executing" } }));
+        try {
+          const result = await executeAction(action, userId);
+          if (result.success) {
+            setActionStatus((prev) => ({
+              ...prev,
+              [action.id]: {
+                status: "done",
+                verified: result.verified,
+                alreadyDone: result.alreadyDone,
+              },
+            }));
+          } else {
+            setActionStatus((prev) => ({ ...prev, [action.id]: { status: "error", errorMessage: result.message } }));
+            break;
+          }
+        } catch (execError) {
+          const errorMessage = execError instanceof Error ? execError.message : "Đã có lỗi xảy ra";
+          setActionStatus((prev) => ({ ...prev, [action.id]: { status: "error", errorMessage } }));
           break;
         }
-      } catch (error) {
-        const errorMessage = error instanceof Error ? error.message : "Unknown error";
-        setActionStatus((prev) => ({ ...prev, [action.id]: { status: "error", errorMessage } }));
-        break;
       }
-    }
-  }, [userId]);
+    },
+    [userId],
+  );
 
   const resizeTextarea = useCallback(() => {
     if (!textareaRef.current) return;
     textareaRef.current.style.height = "auto";
-    textareaRef.current.style.height = `${Math.min(textareaRef.current.scrollHeight, 72)}px`;
+    textareaRef.current.style.height = `${Math.min(textareaRef.current.scrollHeight, 84)}px`;
   }, []);
 
   useEffect(() => {
@@ -313,7 +336,7 @@ export function AssistantPanel({ open, onClose, route }: AssistantPanelProps) {
         setInputText("");
         textareaRef.current?.focus();
       } else if (cmd.action === "audit") {
-        let content = "**Nhật ký hành động (Audit Log):**\n\n";
+        let content = "**Nhật ký hành động:**\n\n";
         try {
           const raw = localStorage.getItem("assistant.action_audit_log");
           const logs = raw ? JSON.parse(raw) : [];
@@ -393,13 +416,6 @@ export function AssistantPanel({ open, onClose, route }: AssistantPanelProps) {
     [isShowingCommands, filteredCommands, selectedCommandIndex, handleSelectCommand, handleSubmit],
   );
 
-  const handleTextareaKeyDown = useCallback(
-    (event: ReactKeyboardEvent<HTMLTextAreaElement>) => {
-      handleKeyDownWithCommands(event);
-    },
-    [handleKeyDownWithCommands],
-  );
-
   const handleChange = (event: ChangeEvent<HTMLTextAreaElement>) => {
     setInputText(event.target.value);
     setSelectedCommandIndex(0);
@@ -415,120 +431,101 @@ export function AssistantPanel({ open, onClose, route }: AssistantPanelProps) {
     if (event.target === event.currentTarget) onClose();
   };
 
-  const handleClearHistory = () => {
-    setIsClearHistoryOpen(true);
-  };
-
   if (!open) return null;
-
-  const headerPetState = error ? "failed" : isTyping ? "running" : pendingWorkflow ? "waiting" : "idle";
 
   return (
     <>
-      <div className="fixed inset-0 z-50 bg-black/40 sm:hidden" onClick={handleBackdropClick} aria-hidden="true" />
+      <div
+        className="fixed inset-0 z-50 bg-black/40"
+        onClick={handleBackdropClick}
+        aria-hidden="true"
+      />
 
       <motion.div
-        initial={{ opacity: 0, y: 50 }}
-        animate={{ opacity: 1, y: 0 }}
-        exit={{ opacity: 0, y: 50 }}
-        transition={{ duration: 0.2 }}
-        className="fixed inset-x-0 bottom-0 z-[60] flex flex-col overflow-hidden border border-emerald-200/70 dark:border-emerald-400/15 rounded-t-[28px] bg-[linear-gradient(180deg,rgba(255,255,255,0.92),rgba(247,255,251,0.86))] dark:bg-[linear-gradient(180deg,rgba(15,23,20,0.94),rgba(7,20,18,0.9))] backdrop-blur-2xl shadow-[0_24px_80px_rgba(15,118,110,0.22),0_3px_18px_rgba(15,23,42,0.08)] dark:shadow-[0_24px_80px_rgba(0,0,0,0.52)] sm:bottom-6 sm:left-auto sm:right-6 sm:inset-x-auto sm:w-[420px] sm:max-w-[calc(100vw-3rem)] sm:rounded-[28px] transition-all duration-300"
-        style={{ height: "min(80vh, 720px)" }}
+        initial={{ opacity: 0, x: 24 }}
+        animate={{ opacity: 1, x: 0 }}
+        exit={{ opacity: 0, x: 24 }}
+        transition={{ duration: 0.18 }}
+        className="fixed inset-x-0 bottom-0 z-[60] flex h-[86dvh] flex-col overflow-hidden rounded-t-[20px] border-t border-app-line bg-app-surface shadow-app-lg sm:inset-y-0 sm:left-auto sm:right-0 sm:h-dvh sm:w-[420px] sm:max-w-[calc(100vw-2rem)] sm:rounded-none sm:border-l sm:border-t-0"
         role="dialog"
         aria-modal="true"
         aria-label="Trợ lý AI"
       >
-        <div className="flex justify-center py-2 sm:hidden">
-          <div className="h-1.5 w-12 rounded-full bg-emerald-700/20 shadow-inner" />
-        </div>
-
-        <div className="flex h-16 items-center gap-3 border-b border-emerald-100/70 dark:border-white/10 px-4 bg-white/72 dark:bg-white/[0.03] shadow-[0_1px_0_rgba(255,255,255,0.75)_inset]">
-          <span className="flex size-10 items-center justify-center rounded-2xl bg-gradient-to-br from-emerald-300 via-teal-400 to-emerald-700 text-white shadow-[0_10px_28px_rgba(16,185,129,0.26)] ring-1 ring-white/65">
-            <AssistantPetIcon state={headerPetState} size={34} />
-          </span>
-          <div className="flex flex-col">
-            <span className="font-serif text-[15px] font-extrabold tracking-wide bg-gradient-to-r from-emerald-700 via-teal-700 to-emerald-500 dark:from-emerald-300 dark:via-teal-300 dark:to-emerald-100 bg-clip-text text-transparent">
-              Cú AI
-            </span>
-            <div className="mt-0.5 flex w-fit items-center gap-1 rounded-full border border-emerald-200/70 bg-emerald-50/70 px-1.5 py-0.5 dark:border-emerald-400/20 dark:bg-emerald-400/10">
-              <span className="relative flex h-1.5 w-1.5">
-                <span className="animate-[ping_1.8s_ease-in-out_infinite] absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
-                <span className="relative inline-flex rounded-full h-1.5 w-1.5 bg-emerald-500 shadow-[0_0_6px_rgba(16,185,129,0.8)]"></span>
-              </span>
-              <span className="text-[9px] font-bold text-emerald-700 dark:text-emerald-300 uppercase tracking-wider">
-                Trực tuyến
-              </span>
-            </div>
+        {/* Clean flat header matching mockup 62 */}
+        <header className="flex shrink-0 items-center gap-3 border-b border-app-line bg-app-surface px-5 py-4">
+          <OwlBadge size={42} className="shrink-0" />
+          <div className="min-w-0 flex-1">
+            <h2 className="font-serif text-[16px] font-bold leading-tight text-app-ink">Cú</h2>
+            <p className="mt-0.5 truncate text-[13px] text-app-ink-muted">Biết kế hoạch và tuần này của bạn</p>
           </div>
-          <div className="flex-1" />
-          {showAssistantDebugUi && (
+
+          <div className="flex shrink-0 items-center gap-1">
+            {showAssistantDebugUi ? (
+              <button
+                type="button"
+                onClick={() => setShowDebugPanel(!showDebugPanel)}
+                title="Quan sát chất lượng AI"
+                className={`flex size-9 items-center justify-center rounded-control transition-colors ${
+                  showDebugPanel
+                    ? "bg-app-accent-soft text-app-accent"
+                    : "text-app-ink-muted hover:bg-app-bg-subtle hover:text-app-ink"
+                }`}
+              >
+                <BarChart3 size={18} aria-hidden="true" />
+              </button>
+            ) : null}
+            {messages.length > 0 && !showDebugPanel ? (
+              <button
+                type="button"
+                onClick={() => setIsClearHistoryOpen(true)}
+                aria-label="Xóa lịch sử chat"
+                className="flex size-9 items-center justify-center rounded-control text-app-ink-muted transition-colors hover:bg-app-bg-subtle hover:text-app-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-app-accent/35"
+              >
+                <Trash2 size={18} aria-hidden="true" />
+              </button>
+            ) : null}
             <button
               type="button"
-              onClick={() => setShowDebugPanel(!showDebugPanel)}
-              title="Quan sát chất lượng AI"
-              className={`rounded-lg p-1.5 transition-all hover:scale-105 active:scale-95 ${
-                showDebugPanel
-                  ? "bg-indigo-500/20 text-indigo-500"
-                  : "text-app-ink-soft hover:bg-emerald-50 hover:text-emerald-700 dark:hover:bg-white/10 dark:hover:text-emerald-200"
-              }`}
+              onClick={onClose}
+              aria-label="Đóng"
+              className="flex size-9 items-center justify-center rounded-control text-app-ink-muted transition-colors hover:bg-app-bg-subtle hover:text-app-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-app-accent/35"
             >
-              <BarChart3 size={16} />
+              <X size={20} aria-hidden="true" />
             </button>
-          )}
-          {messages.length > 0 && !showDebugPanel ? (
-            <button
-              type="button"
-              onClick={handleClearHistory}
-              aria-label="Xóa lịch sử chat"
-              className="rounded-xl p-1.5 text-app-ink-soft transition-all hover:bg-emerald-50 hover:text-emerald-700 hover:scale-105 active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-app-accent/30 dark:hover:bg-white/10 dark:hover:text-emerald-200"
-            >
-              <Trash2 size={16} />
-            </button>
-          ) : null}
-          <button
-            type="button"
-            onClick={onClose}
-            aria-label="Đóng"
-            className="rounded-xl p-1.5 text-app-ink-soft transition-all hover:bg-emerald-50 hover:text-emerald-700 hover:scale-105 active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-app-accent/30 dark:hover:bg-white/10 dark:hover:text-emerald-200"
-          >
-            <X size={18} />
-          </button>
-        </div>
+          </div>
+        </header>
 
         {showDebugPanel ? (
-          <div className="flex-1 overflow-hidden">
+          <div className="min-h-0 flex-1 overflow-hidden">
             <AssistantObservabilityPanel userId={userId} onClose={() => setShowDebugPanel(false)} />
           </div>
         ) : (
           <>
-            <div className="flex-1 overflow-y-auto bg-gradient-to-b from-emerald-50/45 via-white/55 to-app-bg-subtle/70 px-4 py-4 dark:from-emerald-950/10 dark:via-black/10 dark:to-black/20">
+            {/* Message stream */}
+            <div className="min-h-0 flex-1 overflow-y-auto bg-app-surface px-5 py-5">
               {messages.length === 0 ? (
-                <div className="flex flex-col gap-3">
-                  <div className="rounded-[22px] bg-white/82 px-4 py-3 text-sm text-app-ink-soft border border-emerald-100/90 shadow-[0_14px_36px_rgba(15,118,110,0.08)] dark:border-emerald-400/10 dark:bg-white/[0.04]">
-                    <span className="font-semibold text-app-ink">Chào bạn 👋</span> Mình có thể giúp về việc hôm nay,
-                    tiến độ tuần này, mục tiêu chính, hoặc reflection.
+                <div className="flex flex-col gap-4">
+                  <div className="max-w-[90%] rounded-[16px] rounded-bl-[4px] bg-app-bg-subtle px-4 py-3 text-[15px] leading-relaxed text-app-ink">
+                    Chào bạn. Mình có thể giúp xem việc hôm nay, tiến độ tuần này, mục tiêu chính hoặc gợi ý nhật ký.
                   </div>
-                  {suggestions.length > 0 && (
-                    <div className="flex flex-col gap-2">
-                      <span className="px-1 text-[10px] font-bold uppercase tracking-wider text-app-ink-muted">
-                        Gợi ý nhanh
-                      </span>
+                  {suggestions.length > 0 ? (
+                    <div className="flex flex-wrap gap-2">
                       {suggestions.map((suggestion) => (
                         <button
                           key={suggestion}
                           type="button"
                           onClick={() => handleSuggestionClick(suggestion)}
                           disabled={isTyping}
-                          className="rounded-2xl border border-emerald-100/85 bg-white/72 px-3.5 py-2.5 text-left text-sm text-app-ink-soft shadow-[0_8px_22px_rgba(15,118,110,0.05)] transition-all duration-200 hover:border-emerald-300/80 hover:bg-emerald-50/85 hover:text-emerald-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-app-accent/30 disabled:cursor-not-allowed disabled:opacity-60 dark:border-white/10 dark:bg-white/[0.04] dark:hover:bg-emerald-400/10 dark:hover:text-emerald-200"
+                          className="rounded-full border border-app-line bg-app-surface px-3.5 py-2 text-left text-[14px] font-medium text-app-ink transition-colors hover:border-app-accent hover:text-app-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-app-accent/35 disabled:cursor-not-allowed disabled:opacity-50"
                         >
                           {suggestion}
                         </button>
                       ))}
                     </div>
-                  )}
+                  ) : null}
                 </div>
               ) : (
-                <div className="flex flex-col gap-4">
+                <div className="flex flex-col gap-3.5">
                   {messages.map((message) => {
                     if (message.role === "assistant" && message.status === "streaming" && !message.content.trim()) {
                       return null;
@@ -539,10 +536,10 @@ export function AssistantPanel({ open, onClose, route }: AssistantPanelProps) {
                         className={`flex flex-col ${message.role === "user" ? "items-end" : "items-start"}`}
                       >
                         <div
-                          className={`min-w-[8rem] max-w-[86%] rounded-[22px] px-4 py-2.5 text-[14.5px] leading-relaxed shadow-sm transition-[border-color,box-shadow,transform] duration-200 ${
+                          className={`max-w-[88%] rounded-[16px] px-4 py-3 text-[15px] leading-relaxed ${
                             message.role === "user"
-                              ? "rounded-br-[7px] bg-gradient-to-br from-emerald-500 via-teal-600 to-emerald-800 text-white font-semibold shadow-[0_10px_26px_rgba(0,137,102,0.22)] ring-1 ring-white/20"
-                              : "rounded-bl-[7px] bg-[linear-gradient(135deg,rgba(255,255,255,0.92),rgba(239,253,247,0.9))] dark:bg-[linear-gradient(135deg,rgba(255,255,255,0.07),rgba(16,185,129,0.06))] backdrop-blur-xl border border-emerald-100/90 dark:border-emerald-400/15 text-app-ink shadow-[inset_3px_0_0_rgba(16,185,129,0.42),0_14px_34px_rgba(15,118,110,0.08)] dark:shadow-[inset_3px_0_0_rgba(52,211,153,0.55),0_14px_34px_rgba(0,0,0,0.22)] px-4.5 py-3"
+                              ? "rounded-br-[4px] bg-app-accent-soft font-medium text-app-ink"
+                              : "rounded-bl-[4px] bg-app-bg-subtle text-app-ink"
                           }`}
                         >
                           {message.role === "user" ? (
@@ -556,24 +553,25 @@ export function AssistantPanel({ open, onClose, route }: AssistantPanelProps) {
                             <AssistantMessageContent content={message.content} status={message.status} />
                           )}
                         </div>
-                        {message.role === "assistant" && message.status !== "streaming" && !message.isWelcome && (
+
+                        {message.role === "assistant" && message.status !== "streaming" && !message.isWelcome ? (
                           <>
-                            {message.actions && message.actions.length > 0 && (
-                              <div className="mt-2 w-full space-y-2">
-                                {message.actions.length > 1 && (
-                                  <div className="flex justify-between items-center bg-app-bg-subtle/40 dark:bg-white/5 px-3 py-1.5 rounded-xl border border-app-line/20">
-                                    <span className="text-[10px] font-bold text-app-ink-soft uppercase tracking-wider">
+                            {message.actions && message.actions.length > 0 ? (
+                              <div className="mt-2.5 w-full space-y-2">
+                                {message.actions.length > 1 ? (
+                                  <div className="flex items-center justify-between rounded-control border border-app-line bg-app-bg-subtle px-3 py-2">
+                                    <span className="text-[12px] font-semibold text-app-ink-muted">
                                       Chuỗi hành động ({message.actions.length})
                                     </span>
                                     <button
                                       type="button"
-                                      className="h-6 text-[10px] font-bold px-2 rounded-lg border border-emerald-500/30 bg-emerald-500/10 hover:bg-emerald-600 text-emerald-600 dark:text-emerald-400 hover:text-white dark:hover:text-white transition-all shadow-2xs cursor-pointer active:scale-95"
+                                      className="rounded-control bg-app-accent px-2.5 py-1 text-[12px] font-semibold text-[var(--app-ink-on-accent)] transition-colors hover:bg-app-accent-hover"
                                       onClick={() => handleExecuteAllActions(message.actions || [])}
                                     >
-                                      Thực thi tất cả
+                                      Thực hiện tất cả
                                     </button>
                                   </div>
-                                )}
+                                ) : null}
                                 {message.actions.map((action) => (
                                   <AssistantActionCard
                                     key={action.id}
@@ -587,8 +585,9 @@ export function AssistantPanel({ open, onClose, route }: AssistantPanelProps) {
                                   />
                                 ))}
                               </div>
-                            )}
-                            <div className="mt-1.5 flex w-fit gap-0.5 rounded-full border border-transparent bg-white/45 px-1 py-0.5 shadow-[0_4px_14px_rgba(15,23,42,0.04)] dark:bg-white/[0.04]">
+                            ) : null}
+
+                            <div className="mt-1.5 flex w-fit items-center gap-1">
                               <button
                                 type="button"
                                 onClick={() => submitFeedback(message.id, "up")}
@@ -596,11 +595,11 @@ export function AssistantPanel({ open, onClose, route }: AssistantPanelProps) {
                                 className={`rounded-full p-1.5 text-xs transition ${
                                   messageFeedback[message.id] === "up"
                                     ? "bg-green-100 text-green-700 dark:bg-green-500/15 dark:text-green-300"
-                                    : "text-app-ink-muted hover:bg-emerald-50 hover:text-emerald-700 dark:hover:bg-white/10 dark:hover:text-emerald-200"
+                                    : "text-app-ink-muted hover:bg-app-bg-subtle hover:text-app-ink"
                                 }`}
                                 disabled={messageFeedback[message.id] === "up"}
                               >
-                                <ThumbsUp size={14} />
+                                <ThumbsUp size={14} aria-hidden="true" />
                               </button>
                               <button
                                 type="button"
@@ -614,54 +613,53 @@ export function AssistantPanel({ open, onClose, route }: AssistantPanelProps) {
                                 aria-label="Phản hồi tệ"
                                 className={`rounded-full p-1.5 text-xs transition ${
                                   messageFeedback[message.id] === "down"
-                                    ? "bg-red-100 text-red-700 dark:bg-red-500/15 dark:text-red-300"
-                                    : "text-app-ink-muted hover:bg-red-50 hover:text-red-700 dark:hover:bg-white/10 dark:hover:text-red-300"
+                                    ? "bg-app-status-error/15 text-app-status-error"
+                                    : "text-app-ink-muted hover:bg-app-bg-subtle hover:text-app-status-error"
                                 }`}
                                 disabled={messageFeedback[message.id] === "down"}
                               >
-                                <ThumbsDown size={14} />
+                                <ThumbsDown size={14} aria-hidden="true" />
                               </button>
                             </div>
 
-                            {activeFeedbackMessageId === message.id && (
-                              <div className="mt-2 rounded-lg border border-red-500/20 bg-red-500/5 p-2 text-xs">
-                                <div className="font-semibold text-app-ink mb-1">Gửi phản hồi chi tiết:</div>
-                                <label className="block text-app-ink-soft mb-1">
+                            {activeFeedbackMessageId === message.id ? (
+                              <div className="mt-2 w-full rounded-control border border-app-line bg-app-bg-subtle p-3 text-xs space-y-2">
+                                <div className="font-semibold text-app-ink">Gửi phản hồi chi tiết</div>
+                                <label className="block text-app-ink-muted">
                                   Lý do:
                                   <select
                                     value={feedbackReason}
                                     onChange={(e) => setFeedbackReason(normalizeFeedbackReason(e.target.value))}
-                                    className="ml-1 rounded border border-app-line bg-app-surface text-app-ink p-1 text-xs"
+                                    className="ml-2 rounded border border-app-line bg-app-surface px-2 py-1 text-xs text-app-ink"
                                   >
                                     <option value="other">Lý do khác</option>
-                                    <option value="too_long">Trả lời quá dài / rườm rà</option>
+                                    <option value="too_long">Trả lời quá dài</option>
                                     <option value="wrong_action">Đề xuất sai hành động</option>
                                     <option value="wrong_context">Hiểu sai ngữ cảnh hiện tại</option>
                                     <option value="too_generic">Lời khuyên chung chung</option>
                                     <option value="unsafe">Nội dung không an toàn</option>
                                   </select>
                                 </label>
-                                <label className="block text-app-ink-soft mb-2">
+                                <label className="block text-app-ink-muted">
                                   Ý kiến sửa đổi (tối đa 300 ký tự):
                                   <textarea
                                     value={feedbackCorrection}
                                     onChange={(e) => setFeedbackCorrection(e.target.value.slice(0, 300))}
                                     placeholder="Nên trả lời như thế nào..."
                                     rows={2}
-                                    className="mt-1 w-full rounded border border-app-line bg-app-surface text-app-ink p-1 text-xs resize-none placeholder:text-app-ink-muted"
+                                    className="mt-1 w-full resize-none rounded border border-app-line bg-app-surface p-2 text-xs text-app-ink placeholder:text-app-ink-muted"
                                   />
                                 </label>
-                                <div className="flex gap-2 justify-end">
+                                <div className="flex justify-end gap-2">
                                   <button
                                     type="button"
                                     onClick={() => {
                                       setActiveFeedbackMessageId(null);
-                                      // Vẫn submit thumbs down nếu người dùng bấm Hủy sau khi mở form
                                       setFeedbackReason("other");
                                       setFeedbackCorrection("");
                                       submitFeedback(message.id, "down");
                                     }}
-                                    className="rounded px-2 py-1 bg-app-bg-subtle text-app-ink-soft hover:bg-app-bg transition"
+                                    className="rounded-control border border-app-line bg-app-surface px-2.5 py-1 text-app-ink-muted hover:text-app-ink"
                                   >
                                     Hủy
                                   </button>
@@ -676,192 +674,170 @@ export function AssistantPanel({ open, onClose, route }: AssistantPanelProps) {
                                       setFeedbackReason("other");
                                       setFeedbackCorrection("");
                                     }}
-                                    className="rounded px-2 py-1 bg-[color:var(--color-danger-fg)] text-white hover:opacity-90 transition"
+                                    className="rounded-control bg-app-status-error px-2.5 py-1 font-semibold text-white dark:text-[var(--app-ink-on-accent)]"
                                   >
                                     Gửi
                                   </button>
                                 </div>
                               </div>
-                            )}
+                            ) : null}
                           </>
-                        )}
+                        ) : null}
                       </div>
                     );
                   })}
+
+                  {/* Pending workflow confirmation card matching mockup 62 */}
                   {pendingWorkflow &&
-                    (pendingWorkflow.status === "ready_for_confirmation" ||
-                      pendingWorkflow.status === "executing" ||
-                      pendingWorkflow.status === "needs_clarification" ||
-                      pendingWorkflow.status === "failed" ||
-                      pendingWorkflow.status === "completed") && (
-                      <div className="flex justify-start">
-                        <div className="w-full max-w-[90%] rounded-[22px] rounded-bl-[7px] bg-white/82 dark:bg-white/[0.05] backdrop-blur-md border border-emerald-100/80 dark:border-emerald-400/15 p-4 space-y-3 shadow-[0_14px_34px_rgba(15,118,110,0.08)]">
-                          <div className="flex items-center justify-between border-b border-app-line/30 pb-2">
-                            <div className="flex items-center gap-2">
-                              <span className="text-xs font-bold text-emerald-600 dark:text-emerald-400 bg-emerald-500/10 px-2 py-0.5 rounded-full uppercase tracking-wider">
-                                Kế hoạch:{" "}
-                                {pendingWorkflow.type === "create_goal_workflow"
-                                  ? "Tạo Mục Tiêu"
-                                  : pendingWorkflow.type === "create_task_workflow"
-                                    ? "Thêm Task"
-                                    : pendingWorkflow.type === "create_12_week_plan_workflow"
-                                      ? "Kế hoạch 12 tuần"
-                                      : pendingWorkflow.type === "weekly_review_workflow"
-                                        ? "Review Tuần"
-                                        : pendingWorkflow.type === "reflection_workflow"
-                                          ? "Suy Ngẫm/Reflection"
-                                          : "Workflow"}
-                              </span>
-                            </div>
-                            <span
-                              className={`text-[10px] font-bold px-2 py-0.5 rounded-full uppercase ${
-                                pendingWorkflow.status === "ready_for_confirmation"
-                                  ? "bg-amber-500/15 text-amber-700 dark:text-amber-300"
-                                  : pendingWorkflow.status === "executing"
-                                    ? "bg-blue-500/15 text-blue-700 dark:text-blue-300 animate-pulse"
-                                    : pendingWorkflow.status === "completed"
-                                      ? "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300"
-                                      : pendingWorkflow.status === "failed"
-                                        ? "bg-red-500/15 text-red-600 dark:text-red-300"
-                                        : "bg-app-bg-subtle text-app-ink-soft"
-                              }`}
-                            >
-                              {pendingWorkflow.status === "ready_for_confirmation"
-                                ? "Chờ xác nhận"
-                                : pendingWorkflow.status === "executing"
-                                  ? "Đang thực hiện"
-                                  : pendingWorkflow.status === "completed"
-                                    ? "Đã hoàn thành"
-                                    : pendingWorkflow.status === "failed"
-                                      ? "Thất bại"
-                                      : pendingWorkflow.status === "needs_clarification"
-                                        ? "Thiếu thông tin"
-                                        : pendingWorkflow.status}
-                            </span>
-                          </div>
-
-                          <p className="text-xs text-app-ink-soft italic">{pendingWorkflow.summary}</p>
-
-                          {pendingWorkflow.missingFields && pendingWorkflow.missingFields.length > 0 && (
-                            <div className="bg-amber-500/5 border border-amber-500/20 rounded-xl p-2.5 space-y-1">
-                              <div className="text-[10px] font-bold text-amber-600 dark:text-amber-400 uppercase tracking-wider">
-                                Thông tin còn thiếu:
-                              </div>
-                              <ul className="list-disc list-inside text-xs text-app-ink-soft pl-1 space-y-0.5">
-                                {pendingWorkflow.missingFields.map((field) => (
-                                  <li key={field}>
-                                    {field === "title"
-                                      ? "Tiêu đề mục tiêu"
-                                      : field === "category"
-                                        ? "Lĩnh vực (category)"
-                                        : field === "deadline"
-                                          ? "Hạn chót (deadline)"
-                                          : field === "goal"
-                                            ? "Mục tiêu liên kết"
-                                            : field}
-                                  </li>
-                                ))}
-                              </ul>
-                            </div>
-                          )}
-
-                          {pendingWorkflow.proposedActions && pendingWorkflow.proposedActions.length > 0 && (
-                            <div className="space-y-2">
-                              <div className="text-[10px] font-bold text-app-ink-soft uppercase tracking-wider">
-                                Danh sách hành động dự kiến:
-                              </div>
-                              <div className="space-y-1.5">
-                                {pendingWorkflow.proposedActions.map((action) => {
-                                  const execRes = pendingWorkflow.executionResults?.find(
-                                    (r) => r.actionId === action.id,
-                                  );
-                                  return (
-                                    <div
-                                      key={action.id}
-                                      className="bg-app-surface/60 dark:bg-white/5 border border-app-line/20 p-2 rounded-xl text-xs"
-                                    >
-                                      <div className="flex items-center justify-between gap-2">
-                                        <span className="text-app-ink font-medium">{action.label}</span>
-                                        {execRes ? (
-                                          <span
-                                            className={`text-[10px] font-bold px-1.5 py-0.5 rounded shrink-0 ${
-                                              execRes.status === "success"
-                                                ? "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300"
-                                                : execRes.status === "alreadyDone"
-                                                  ? "bg-blue-500/15 text-blue-700 dark:text-blue-300"
-                                                  : "bg-red-500/15 text-red-600 dark:text-red-300"
-                                            }`}
-                                          >
-                                            {execRes.status === "success"
-                                              ? "Đã xong"
-                                              : execRes.status === "alreadyDone"
-                                                ? "Đã làm trước đó"
-                                                : "Thất bại"}
-                                          </span>
-                                        ) : (
-                                          <span className="text-[10px] text-app-ink-muted shrink-0">Đang chờ</span>
-                                        )}
-                                      </div>
-                                      {renderActionPreview(action)}
-                                    </div>
-                                  );
-                                })}
-                              </div>
-                            </div>
-                          )}
-
-                          {pendingWorkflow.status === "ready_for_confirmation" && (
-                            <div className="flex gap-2 justify-end border-t border-app-line/30 pt-2">
-                              <button
-                                type="button"
-                                className="h-7 text-xs font-semibold px-3 rounded-lg border border-app-line bg-app-surface hover:bg-app-bg text-app-ink-soft transition-all cursor-pointer active:scale-95"
-                                onClick={() => send("Hủy")}
-                              >
-                                Hủy bỏ
-                              </button>
-                              <button
-                                type="button"
-                                className="h-7 text-xs font-semibold px-3 rounded-lg bg-gradient-to-tr from-emerald-500 to-teal-600 text-white shadow-2xs hover:shadow-[0_0_8px_rgba(16,185,129,0.2)] transition-all cursor-pointer active:scale-95"
-                                onClick={() => send("Đồng ý")}
-                              >
-                                Xác nhận thực hiện
-                              </button>
-                            </div>
-                          )}
-                        </div>
+                  (pendingWorkflow.status === "ready_for_confirmation" ||
+                    pendingWorkflow.status === "executing" ||
+                    pendingWorkflow.status === "needs_clarification" ||
+                    pendingWorkflow.status === "failed" ||
+                    pendingWorkflow.status === "completed") ? (
+                    <div className="w-full rounded-card border border-app-line bg-app-surface p-4 space-y-3">
+                      <div className="flex items-center justify-between gap-2 border-b border-app-line pb-2.5">
+                        <span className="text-[12px] font-semibold text-app-accent">
+                          {getWorkflowTypeLabel(pendingWorkflow.type)}
+                        </span>
+                        <span
+                          className={`rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${
+                            pendingWorkflow.status === "ready_for_confirmation"
+                              ? "bg-app-status-warning/15 text-app-ink"
+                              : pendingWorkflow.status === "completed"
+                                ? "bg-app-accent-soft text-app-accent"
+                                : pendingWorkflow.status === "failed"
+                                  ? "bg-app-status-error/12 text-app-status-error"
+                                  : "bg-app-bg-subtle text-app-ink-muted"
+                          }`}
+                        >
+                          {pendingWorkflow.status === "ready_for_confirmation"
+                            ? "Chờ xác nhận"
+                            : pendingWorkflow.status === "executing"
+                              ? "Đang thực hiện"
+                              : pendingWorkflow.status === "completed"
+                                ? "Đã hoàn thành"
+                                : pendingWorkflow.status === "failed"
+                                  ? "Thất bại"
+                                  : pendingWorkflow.status === "needs_clarification"
+                                    ? "Thiếu thông tin"
+                                    : pendingWorkflow.status}
+                        </span>
                       </div>
-                    )}
+
+                      {pendingWorkflow.summary ? (
+                        <p className="text-[13px] text-app-ink-muted">{pendingWorkflow.summary}</p>
+                      ) : null}
+
+                      {pendingWorkflow.missingFields && pendingWorkflow.missingFields.length > 0 ? (
+                        <div className="rounded-control border border-app-status-warning/35 bg-app-status-warning/12 p-3 space-y-1 text-[13px]">
+                          <p className="font-semibold text-app-ink">Thông tin còn thiếu:</p>
+                          <ul className="list-inside list-disc text-app-ink-soft space-y-0.5">
+                            {pendingWorkflow.missingFields.map((field) => (
+                              <li key={field}>
+                                {field === "title"
+                                  ? "Tiêu đề mục tiêu"
+                                  : field === "category"
+                                    ? "Lĩnh vực"
+                                    : field === "deadline"
+                                      ? "Hạn chót"
+                                      : field === "goal"
+                                        ? "Mục tiêu liên kết"
+                                        : field}
+                              </li>
+                            ))}
+                          </ul>
+                        </div>
+                      ) : null}
+
+                      {pendingWorkflow.proposedActions && pendingWorkflow.proposedActions.length > 0 ? (
+                        <div className="divide-y divide-app-line">
+                          {pendingWorkflow.proposedActions.map((action) => {
+                            const execRes = pendingWorkflow.executionResults?.find((r) => r.actionId === action.id);
+                            return (
+                              <div key={action.id} className="py-2.5 first:pt-0 last:pb-0 text-[13px]">
+                                <div className="flex items-center justify-between gap-2">
+                                  <span className="font-medium text-app-ink">{action.label}</span>
+                                  {execRes ? (
+                                    <span
+                                      className={`shrink-0 rounded-full px-2 py-0.5 text-[11px] font-semibold ${
+                                        execRes.status === "success"
+                                          ? "bg-app-accent-soft text-app-accent"
+                                          : execRes.status === "alreadyDone"
+                                            ? "bg-app-bg-subtle text-app-ink-muted"
+                                            : "bg-app-status-error/12 text-app-status-error"
+                                      }`}
+                                    >
+                                      {execRes.status === "success"
+                                        ? "Đã xong"
+                                        : execRes.status === "alreadyDone"
+                                          ? "Đã làm trước đó"
+                                          : "Thất bại"}
+                                    </span>
+                                  ) : (
+                                    <span className="shrink-0 text-[11px] text-app-ink-muted">Đang chờ</span>
+                                  )}
+                                </div>
+                                {renderActionPreview(action)}
+                              </div>
+                            );
+                          })}
+                        </div>
+                      ) : null}
+
+                      {pendingWorkflow.status === "ready_for_confirmation" ? (
+                        <div className="flex items-center gap-2 pt-1">
+                          <button
+                            type="button"
+                            className="min-h-10 flex-1 rounded-control bg-app-accent px-4 py-2 text-[14px] font-semibold text-[var(--app-ink-on-accent)] transition-colors hover:bg-app-accent-hover"
+                            onClick={() => send("Đồng ý")}
+                          >
+                            Xác nhận thực hiện
+                          </button>
+                          <button
+                            type="button"
+                            className="min-h-10 rounded-control border border-app-line bg-app-surface px-4 py-2 text-[14px] font-semibold text-app-ink transition-colors hover:bg-app-bg-subtle"
+                            onClick={() => send("Hủy")}
+                          >
+                            Hủy bỏ
+                          </button>
+                        </div>
+                      ) : null}
+                    </div>
+                  ) : null}
+
                   {isTyping ? (
                     <div className="flex justify-start" role="status" aria-label="Trợ lý đang trả lời">
-                      <div className="max-w-[80%] rounded-[22px] rounded-bl-[7px] bg-white/78 dark:bg-white/[0.05] backdrop-blur-md border border-emerald-100/80 dark:border-white/10 px-4 py-3 shadow-[0_12px_28px_rgba(15,118,110,0.07)]">
+                      <div className="rounded-[16px] rounded-bl-[4px] bg-app-bg-subtle px-4 py-3">
                         <div className="flex items-center gap-1.5">
                           <span
-                            className="h-2 w-2 animate-[bounce_1.4s_infinite_ease-in-out] rounded-full bg-gradient-to-tr from-emerald-500 to-teal-500"
+                            className="size-2 animate-[bounce_1.4s_infinite_ease-in-out] rounded-full bg-app-accent"
                             style={{ animationDelay: "-0.32s" }}
                           />
                           <span
-                            className="h-2 w-2 animate-[bounce_1.4s_infinite_ease-in-out] rounded-full bg-gradient-to-tr from-emerald-500 to-teal-500"
+                            className="size-2 animate-[bounce_1.4s_infinite_ease-in-out] rounded-full bg-app-accent"
                             style={{ animationDelay: "-0.16s" }}
                           />
-                          <span className="h-2 w-2 animate-[bounce_1.4s_infinite_ease-in-out] rounded-full bg-gradient-to-tr from-emerald-500 to-teal-500" />
+                          <span className="size-2 animate-[bounce_1.4s_infinite_ease-in-out] rounded-full bg-app-accent" />
                         </div>
                       </div>
                     </div>
                   ) : null}
+
                   {error && !isTyping ? (
                     <div className="flex justify-start">
-                      <div className="max-w-[80%] rounded-2xl rounded-bl-sm bg-red-500/10 border border-red-500/20 px-3 py-2 text-sm text-red-600 dark:text-red-300">
+                      <div className="max-w-[88%] rounded-[14px] border border-app-status-error/30 bg-app-status-error/10 px-4 py-3 text-[14px] text-app-status-error">
                         <p>{error.message}</p>
                         <button
                           type="button"
                           onClick={retry}
-                          className="mt-1 text-xs font-medium underline hover:opacity-80"
+                          className="mt-1.5 text-[13px] font-semibold underline underline-offset-2 hover:opacity-80"
                         >
                           Thử lại
                         </button>
                       </div>
                     </div>
                   ) : null}
+
                   <div ref={messagesEndRef} />
                 </div>
               )}
@@ -869,12 +845,37 @@ export function AssistantPanel({ open, onClose, route }: AssistantPanelProps) {
 
             {renderSyncStatus()}
 
-            <div className="border-t border-emerald-100/70 dark:border-white/10 px-3 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] bg-white/72 dark:bg-white/[0.03] shadow-[0_-16px_36px_rgba(15,118,110,0.07)]">
+            {/* Composer footer matching mockup 62 */}
+            <div className="shrink-0 space-y-2.5 border-t border-app-line bg-app-surface px-5 pb-[max(1rem,env(safe-area-inset-bottom))] pt-3">
+              {messages.length > 0 && suggestions.length > 0
+                ? (() => {
+                    const remainingSuggestions = suggestions
+                      .filter((s) => !messages.some((m) => m.role === "user" && m.content.trim() === s))
+                      .slice(0, 2);
+                    if (remainingSuggestions.length === 0) return null;
+                    return (
+                      <div className="hidden flex-wrap gap-2 sm:flex">
+                        {remainingSuggestions.map((suggestion) => (
+                          <button
+                            key={suggestion}
+                            type="button"
+                            onClick={() => handleSuggestionClick(suggestion)}
+                            disabled={isTyping}
+                            className="rounded-full border border-app-line bg-app-surface px-3 py-1.5 text-[13px] font-medium text-app-ink transition-colors hover:border-app-accent hover:text-app-accent disabled:opacity-50"
+                          >
+                            {suggestion}
+                          </button>
+                        ))}
+                      </div>
+                    );
+                  })()
+                : null}
+
               <div className="relative">
-                {isShowingCommands && (
+                {isShowingCommands ? (
                   <div
                     ref={dropdownRef}
-                    className="absolute bottom-full left-0 right-0 mb-2 max-h-60 overflow-y-auto rounded-2xl border border-emerald-100/90 bg-white/95 backdrop-blur-xl shadow-[0_18px_48px_rgba(15,118,110,0.18)] z-10 dark:border-white/10 dark:bg-app-surface/95"
+                    className="absolute bottom-full left-0 right-0 z-10 mb-2 max-h-60 overflow-y-auto rounded-card border border-app-line bg-app-surface p-1 shadow-app-md"
                   >
                     {filteredCommands.map((cmd, idx) => (
                       <button
@@ -882,47 +883,52 @@ export function AssistantPanel({ open, onClose, route }: AssistantPanelProps) {
                         type="button"
                         onClick={() => handleSelectCommand(cmd)}
                         onMouseEnter={() => setSelectedCommandIndex(idx)}
-                        className={`flex w-full items-center gap-3 px-3 py-2 text-left text-sm transition-colors ${
+                        className={`flex w-full items-center gap-3 rounded-control px-3 py-2 text-left text-sm transition-colors ${
                           idx === selectedCommandIndex
-                            ? "bg-app-accent/10 text-app-accent font-medium"
-                            : "hover:bg-app-bg-subtle"
+                            ? "bg-app-accent-soft font-semibold text-app-accent"
+                            : "text-app-ink hover:bg-app-bg-subtle"
                         }`}
                       >
-                        <span className="font-mono text-app-accent text-xs bg-app-accent-soft px-1.5 py-0.5 rounded">
+                        <span className="rounded bg-app-bg-subtle px-1.5 py-0.5 font-mono text-xs text-app-accent">
                           {cmd.command}
                         </span>
-                        <span className="text-app-ink-soft flex-1">{cmd.description}</span>
+                        <span className="flex-1 text-app-ink-muted">{cmd.description}</span>
                       </button>
                     ))}
                   </div>
-                )}
-                {isSpeechListening && (
-                  <div className="px-1 py-1 text-xs text-app-accent italic animate-pulse font-medium">
+                ) : null}
+
+                {isSpeechListening ? (
+                  <div className="px-1 pb-1 text-xs font-medium italic text-app-accent">
                     {interimTranscript ? `Đang nghe: ${interimTranscript}...` : "Đang lắng nghe..."}
                   </div>
-                )}
-                {speechError && <div className="px-1 py-1 text-xs text-red-500 font-medium">{speechError}</div>}
-                <div className="flex items-end gap-2 rounded-[22px] border border-emerald-100/90 bg-white/90 p-1.5 shadow-[0_10px_30px_rgba(15,118,110,0.12)] transition-all duration-300 focus-within:border-emerald-300/80 focus-within:ring-4 focus-within:ring-emerald-500/10 dark:border-white/10 dark:bg-black/20">
+                ) : null}
+                {speechError ? (
+                  <div className="px-1 pb-1 text-xs font-medium text-app-status-error">{speechError}</div>
+                ) : null}
+
+                <div className="flex items-end gap-1.5 rounded-[12px] border border-app-line bg-app-surface py-1.5 pl-3.5 pr-1.5 transition-colors focus-within:border-app-accent focus-within:ring-2 focus-within:ring-app-accent/25">
                   <textarea
                     ref={textareaRef}
                     value={inputText}
                     onChange={handleChange}
-                    onKeyDown={handleTextareaKeyDown}
+                    onKeyDown={handleKeyDownWithCommands}
                     placeholder={isTyping ? "Đợi trợ lý xong rồi gõ nhé..." : "Nhập tin nhắn..."}
                     rows={1}
                     disabled={isTyping}
-                    className="flex-1 resize-none bg-transparent border-0 px-3 py-2 text-sm focus:outline-none focus:ring-0 text-app-ink placeholder:text-app-ink-muted disabled:cursor-not-allowed"
-                    style={{ maxHeight: "72px", minHeight: "36px" }}
+                    className="flex-1 resize-none border-0 bg-transparent py-2 text-[15px] text-app-ink placeholder:text-app-ink-muted focus:outline-none focus:ring-0 disabled:cursor-not-allowed"
+                    style={{ maxHeight: "84px", minHeight: "36px" }}
                   />
-                  {!isTyping && (
+
+                  {!isTyping ? (
                     <button
                       type="button"
                       disabled={!isSpeechSupported}
                       onClick={isSpeechListening ? stopSpeechListening : startSpeechListening}
-                      className={`rounded-lg p-2 transition-all hover:scale-110 active:scale-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500/30 disabled:cursor-not-allowed disabled:opacity-40 ${
+                      className={`flex size-9 shrink-0 items-center justify-center rounded-[9px] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-app-accent/35 disabled:cursor-not-allowed disabled:opacity-40 ${
                         isSpeechListening
-                          ? "bg-red-100 text-red-700 animate-pulse hover:bg-red-200"
-                          : "bg-emerald-50 text-emerald-700 hover:bg-emerald-100 hover:text-emerald-900 dark:bg-white/10 dark:text-emerald-200 dark:hover:bg-white/15"
+                          ? "bg-app-status-error/15 text-app-status-error"
+                          : "text-app-ink-muted hover:bg-app-bg-subtle hover:text-app-ink"
                       }`}
                       title={
                         !isSpeechSupported
@@ -939,27 +945,28 @@ export function AssistantPanel({ open, onClose, route }: AssistantPanelProps) {
                             : "Nhập bằng giọng nói"
                       }
                     >
-                      {isSpeechListening ? <MicOff size={18} /> : <Mic size={18} />}
+                      {isSpeechListening ? <MicOff size={18} aria-hidden="true" /> : <Mic size={18} aria-hidden="true" />}
                     </button>
-                  )}
+                  ) : null}
+
                   {isTyping ? (
                     <button
                       type="button"
                       onClick={stopGeneration}
-                      className="rounded-full bg-red-50 dark:bg-red-950/30 p-2.5 text-red-700 dark:text-red-400 shadow-sm transition-all hover:scale-105 active:scale-95 hover:bg-red-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-500"
+                      className="flex size-9 shrink-0 items-center justify-center rounded-[9px] bg-app-status-error/15 text-app-status-error transition-colors hover:bg-app-status-error/25 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-app-status-error/35"
                       aria-label="Dừng"
                     >
-                      <Square size={18} />
+                      <Square size={16} aria-hidden="true" />
                     </button>
                   ) : (
                     <button
                       type="button"
                       onClick={handleSubmit}
                       disabled={!inputText.trim()}
-                      className="rounded-full bg-gradient-to-br from-emerald-400 via-teal-500 to-emerald-700 p-2.5 text-white shadow-[0_10px_22px_rgba(16,185,129,0.28)] transition-all hover:scale-105 active:scale-95 hover:shadow-[0_12px_28px_rgba(16,185,129,0.36)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500/40 disabled:cursor-not-allowed disabled:opacity-40"
+                      className="flex size-9 shrink-0 items-center justify-center rounded-[9px] bg-app-accent text-[var(--app-ink-on-accent)] transition-colors hover:bg-app-accent-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-app-accent/35 disabled:cursor-not-allowed disabled:opacity-40"
                       aria-label="Gửi"
                     >
-                      <Send size={18} />
+                      <ArrowUp size={18} aria-hidden="true" />
                     </button>
                   )}
                 </div>
@@ -970,19 +977,17 @@ export function AssistantPanel({ open, onClose, route }: AssistantPanelProps) {
       </motion.div>
 
       <AlertDialog open={isClearHistoryOpen} onOpenChange={setIsClearHistoryOpen}>
-        <AlertDialogContent className="surface-elevated rounded-2xl border border-app-line bg-app-surface shadow-2xl">
+        <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle className="font-serif text-app-ink">Xóa lịch sử chat?</AlertDialogTitle>
-            <AlertDialogDescription className="text-app-ink-soft">
-              Hành động này sẽ xóa toàn bộ lịch sử tin nhắn của bạn với Trợ lý AI trên thiết bị này.
+            <AlertDialogTitle>Xóa lịch sử trò chuyện?</AlertDialogTitle>
+            <AlertDialogDescription>
+              Toàn bộ lịch sử tin nhắn với Cú trên thiết bị này sẽ bị xóa và không khôi phục được.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel className="border-app-line bg-app-surface text-app-ink hover:bg-app-bg">
-              Quay lại
-            </AlertDialogCancel>
+            <AlertDialogCancel>Giữ lại</AlertDialogCancel>
             <AlertDialogAction
-              className="bg-[color:var(--color-danger-fg)] text-white hover:bg-[color:var(--color-danger-fg)] hover:opacity-90 animate-none duration-0"
+              className="bg-app-status-error text-white hover:bg-app-status-error/90 dark:text-[var(--app-ink-on-accent)]"
               onClick={() => {
                 clearHistory();
                 setIsClearHistoryOpen(false);

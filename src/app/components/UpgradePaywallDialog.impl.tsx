@@ -1,22 +1,25 @@
-import { CheckCircle2, CreditCard, Crown, LockKeyhole, Sparkles } from "lucide-react";
+import { Check, LockKeyhole, X } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link, useNavigate } from "react-router";
 import { toast } from "sonner";
 import { apiClient } from "@/lib/api/apiClient";
 import * as appMode from "../utils/app-mode";
-import { formatVndAmount, getPlusPriceLabel, PLUS_MONTHLY_PRICE_VND } from "../utils/billing-pricing";
+import {
+  formatVndAmount,
+  getPlusPriceLabel,
+  PLUS_MONTHLY_PRICE_VND,
+  PLUS_PRICE_CYCLE_LABEL,
+} from "../utils/billing-pricing";
 import { logBillingUiError, toastBillingNetworkError } from "../utils/billing-ui-monitoring";
 import { trackPaywallCtaClicked, trackPaywallViewed } from "../utils/monetization-analytics";
 import { getBillingProviderStatus } from "../utils/production";
 import { BILLING_SUPPORT_EMAIL } from "../utils/production/env";
+import { REFUND_POLICY_CONFIG } from "../utils/refund-policy-config";
 import type { PricingPlanCode } from "../utils/storage-types";
-import { getPaywallCopy, getPlanLabel, PLAN_DEFINITIONS } from "../utils/twelve-week-premium";
-import { BillingPlusIllustration } from "./illustrations/BillingPlusIllustration";
-import { BillingTrustSignals } from "./BillingTrustSignals";
-import { Badge } from "./ui/badge";
+import { getPaywallCopy, PLAN_DEFINITIONS } from "../utils/twelve-week-premium";
+import { MamArtwork } from "./shared/MascotArtwork";
 import { Button } from "./ui/button";
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "./ui/dialog";
-import { FeaturedCard } from "./ui/featured-card";
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "./ui/dialog";
 import type { UpgradePaywallDialogProps } from "./UpgradePaywallDialog.utils";
 
 interface SaleEventInfo {
@@ -27,6 +30,8 @@ interface SaleEventInfo {
   discountAmount?: number;
   finalAmount?: number;
 }
+
+const { refundWindowDays, refundMaxUsedPercent } = REFUND_POLICY_CONFIG;
 
 function getNumberField(value: unknown): number | undefined {
   return typeof value === "number" && Number.isFinite(value) ? value : undefined;
@@ -61,35 +66,40 @@ export function UpgradePaywallDialog({
   const providerLabel = paidCheckoutDisabled
     ? "cổng thanh toán mới"
     : billingProviderStatus.providerLabel || "nhà cung cấp thanh toán";
-  const upgradeFeatureLabel = paywallCopy.bullets[0] ?? paywallCopy.title;
-  const blockedFeatureLabel = title ?? upgradeFeatureLabel;
   const [saleEvent, setSaleEvent] = useState<SaleEventInfo | null>(null);
 
+  const plusPlan = useMemo(
+    () => PLAN_DEFINITIONS.find((plan) => plan.code === "PLUS") ?? PLAN_DEFINITIONS[PLAN_DEFINITIONS.length - 1],
+    [],
+  );
+
   const baseAmount = PLUS_MONTHLY_PRICE_VND;
-  const saleFinalAmount = saleEvent?.finalAmount ?? (saleEvent?.discountPercent
-    ? Math.round(baseAmount * (100 - saleEvent.discountPercent) / 100)
-    : saleEvent?.discountValue
-      ? Math.max(baseAmount - saleEvent.discountValue, 1000)
-      : undefined);
+  const saleFinalAmount =
+    saleEvent?.finalAmount ??
+    (saleEvent?.discountPercent
+      ? Math.round((baseAmount * (100 - saleEvent.discountPercent)) / 100)
+      : saleEvent?.discountValue
+        ? Math.max(baseAmount - saleEvent.discountValue, 1000)
+        : undefined);
   const displayAmount = saleFinalAmount ?? baseAmount;
   const hasActiveSale = saleEvent !== null && saleFinalAmount !== undefined && saleFinalAmount < baseAmount;
   const plusPriceAmountLabel = formatVndAmount(displayAmount);
   const plusPriceLabel = hasActiveSale
-    ? `${formatVndAmount(saleFinalAmount)} / ${PLUS_MONTHLY_PRICE_VND > 0 ? "tháng" : ""}`
+    ? `${formatVndAmount(saleFinalAmount)} / ${PLUS_PRICE_CYCLE_LABEL}`
     : getPlusPriceLabel();
-  const receiptEmailLabel = BILLING_SUPPORT_EMAIL ? `email ${BILLING_SUPPORT_EMAIL}` : "email tài khoản của bạn";
+  const isCurrentPlus = currentPlan === "PLUS" || currentPlan === "PRO";
 
-  // Fetch active sale event when dialog opens so the price reflects what
-  // the user will actually pay (backend auto-applies it at checkout).
   const fetchSaleEvent = useCallback(() => {
     const params = new URLSearchParams({
       purpose: "plus_subscription",
       amount: String(PLUS_MONTHLY_PRICE_VND),
     });
-    apiClient.get<{ active: boolean } & Record<string, unknown>>(`/billing/active-sale-event?${params.toString()}`)
+    apiClient
+      .get<{ active: boolean } & Record<string, unknown>>(`/billing/active-sale-event?${params.toString()}`)
       .then((data) => {
         if (data?.active) {
-          const discountType = data.discountType === "percentage" || data.discountType === "fixed" ? data.discountType : undefined;
+          const discountType =
+            data.discountType === "percentage" || data.discountType === "fixed" ? data.discountType : undefined;
           setSaleEvent({
             name: typeof data.name === "string" && data.name.trim() ? data.name : "Đang giảm giá",
             discountPercent: discountType === "percentage" ? getNumberField(data.discountValue) : undefined,
@@ -102,7 +112,9 @@ export function UpgradePaywallDialog({
           setSaleEvent(null);
         }
       })
-      .catch(() => { /* sale event is optional */ });
+      .catch(() => {
+        /* sale event is optional */
+      });
   }, []);
 
   useEffect(() => {
@@ -125,10 +137,11 @@ export function UpgradePaywallDialog({
   const handleUpgrade = async (planCode: Exclude<PricingPlanCode, "FREE">) => {
     if (paidCheckoutDisabled) {
       toast.info(
-        "Đang hoàn tất tích hợp hệ thống thanh toán mới — sẵn sàng trong tuần tới. Quyền hiện có không bị ảnh hưởng. Nếu bạn muốn nâng cấp ngay, liên hệ support để mở Plus thủ công.",
+        "Đang hoàn tất tích hợp hệ thống thanh toán mới — sẵn sàng trong tuần tới. Quyền hiện có không bị ảnh hưởng. Nếu bạn muốn nâng cấp ngay, liên hệ hỗ trợ để mở Plus thủ công.",
       );
       return;
     }
+    if (isUpgrading) return;
     setIsUpgrading(true);
 
     try {
@@ -156,316 +169,143 @@ export function UpgradePaywallDialog({
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent
-        className="!flex !max-h-[calc(100dvh-1rem)] w-[calc(100vw-1rem)] max-w-[calc(100vw-1rem)] !overflow-hidden rounded-card border border-app-line bg-app-surface !p-0 shadow-app-md sm:!max-w-4xl"
+        className="flex max-h-[calc(100dvh-1.5rem)] w-full flex-col gap-0 overflow-hidden border border-app-line bg-app-surface p-0 shadow-app-lg [&>button[data-slot=dialog-close]]:hidden max-sm:fixed max-sm:bottom-0 max-sm:left-0 max-sm:top-auto max-sm:max-w-none max-sm:translate-x-0 max-sm:translate-y-0 max-sm:rounded-b-none max-sm:rounded-t-[20px] sm:max-w-[500px] sm:rounded-[20px]"
         onOpenAutoFocus={(event) => {
           event.preventDefault();
           dialogTitleRef.current?.focus({ preventScroll: true });
         }}
       >
-        <div className="flex max-h-[calc(100dvh-1rem)] min-h-0 w-full flex-col overflow-hidden rounded-card">
-          <div className="shrink-0 border-b border-app-line bg-app-surface px-5 py-6 sm:px-7 sm:py-7">
-            <div className="flex flex-wrap items-start justify-between gap-4">
-              <div className="max-w-2xl">
-                <div className="inline-flex items-center gap-2 rounded-full border border-app-line bg-app-bg px-3 py-1 text-xs font-medium uppercase tracking-[0.18em] text-app-ink-muted">
-                  <LockKeyhole className="h-3.5 w-3.5 text-app-accent" />
-                  Plus cho hệ 12 tuần
-                </div>
-                <DialogHeader className="mt-4 text-left">
-                  <DialogTitle
-                    ref={dialogTitleRef}
-                    tabIndex={-1}
-                    className="font-serif text-3xl font-medium leading-tight tracking-tight text-app-ink focus:outline-none"
-                  >
-                    {title ?? paywallCopy.title}
-                  </DialogTitle>
-                  <DialogDescription className="mt-2 max-w-xl text-sm leading-7 text-app-ink-soft">
-                    {description ?? paywallCopy.description}
-                  </DialogDescription>
-                </DialogHeader>
-              </div>
-              <div className="flex items-center gap-6">
-                <BillingPlusIllustration className="hidden h-20 w-20 text-app-accent sm:block" />
-                <div className="rounded-card border border-app-line bg-app-bg px-4 py-4 text-left sm:text-right">
-                  <p className="text-xs uppercase tracking-[0.16em] text-app-ink-muted">Gói hiện tại</p>
-                  <p className="mt-2 font-serif text-3xl font-medium text-app-ink">{getPlanLabel(currentPlan)}</p>
-                </div>
-              </div>
+        <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-6 py-6 sm:px-7 sm:py-7 space-y-5">
+          {/* Mascot header matching mockup 61 */}
+          <div className="flex items-start justify-between gap-3">
+            <div className="flex items-center gap-3">
+              <MamArtwork width={58} className="shrink-0" />
+              <span className="rounded-[14px] bg-app-accent-soft px-3.5 py-2 text-[14px] font-medium text-app-ink">
+                Gói nào mình cũng đi cùng bạn.
+              </span>
             </div>
+            <button
+              type="button"
+              onClick={() => onOpenChange(false)}
+              aria-label="Đóng"
+              className="flex size-9 shrink-0 items-center justify-center rounded-control text-app-ink-muted transition-colors hover:bg-app-bg-subtle hover:text-app-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-app-accent/35"
+            >
+              <X className="size-5" aria-hidden="true" />
+            </button>
           </div>
 
-          <div className="grid min-h-0 flex-1 gap-6 overflow-y-auto overscroll-contain bg-app-bg px-5 py-5 sm:px-7 sm:py-7 xl:grid-cols-[minmax(0,1fr)_360px]">
-            <div className="min-w-0 space-y-4">
-              <div className="rounded-card border border-app-line bg-app-surface p-5">
-                <p className="text-xs font-medium uppercase tracking-[0.18em] text-app-ink-muted">
-                  Tính năng đang bị giới hạn
-                </p>
-                <h3 className="mt-2 text-xl font-medium text-app-ink">{blockedFeatureLabel}</h3>
-                <p className="mt-2 text-sm leading-7 text-app-ink-soft">
-                  Gói Miễn phí vẫn giúp bạn chạy một chu kỳ 12 tuần cơ bản. Plus mở thêm lớp nâng cao để setup nhanh
-                  hơn, giữ nhịp tốt hơn và review rõ hơn.
-                </p>
-                <p className="mt-4 text-xs font-medium uppercase tracking-[0.18em] text-app-ink-muted">Plus mở khóa</p>
-                <div className="mt-4 space-y-3">
-                  {paywallCopy.bullets.map((bullet) => (
-                    <div key={bullet} className="flex gap-3 rounded-lg border border-app-line bg-app-bg px-4 py-3">
-                      <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-app-accent" />
-                      <p className="text-sm leading-7 text-app-ink-soft">{bullet}</p>
-                    </div>
-                  ))}
-                </div>
+          <DialogHeader className="space-y-1.5 text-left">
+            <DialogTitle
+              ref={dialogTitleRef}
+              tabIndex={-1}
+              className="font-serif text-[26px] font-bold leading-[1.18] tracking-[-0.02em] text-app-ink focus:outline-none sm:text-[28px]"
+            >
+              {title ?? paywallCopy.title}
+            </DialogTitle>
+            <DialogDescription className="text-[15px] leading-relaxed text-app-ink-muted">
+              {description ?? paywallCopy.description}
+            </DialogDescription>
+          </DialogHeader>
+
+          {/* Real Plus entitlements from PLAN_DEFINITIONS */}
+          <ul className="space-y-2.5">
+            {plusPlan.highlights.map((feature) => (
+              <li key={feature} className="flex items-start gap-2.5 text-[15px] leading-snug text-app-ink">
+                <Check className="mt-0.5 size-5 shrink-0 text-app-accent" aria-hidden="true" />
+                <span>{feature}</span>
+              </li>
+            ))}
+          </ul>
+
+          {/* Real price from config/API — only show strikethrough when an active sale exists */}
+          <div className="space-y-1 pt-1">
+            {hasActiveSale ? (
+              <div className="flex flex-wrap items-baseline gap-x-2.5 gap-y-1">
+                <span className="font-serif text-[32px] font-extrabold leading-none tabular-nums text-app-ink">
+                  {formatVndAmount(displayAmount)}
+                </span>
+                <span className="text-[14px] text-app-ink-muted">
+                  / {PLUS_PRICE_CYCLE_LABEL}, giá thường <s className="tabular-nums">{formatVndAmount(baseAmount)}</s>
+                </span>
               </div>
+            ) : (
+              <p className="font-serif text-[30px] font-extrabold leading-none tabular-nums text-app-ink">
+                {plusPriceLabel}
+              </p>
+            )}
+            <p className="text-[13px] text-app-ink-muted">Thanh toán qua {providerLabel}</p>
+          </div>
 
-              {billingDebugUi && (
-                <div className="rounded-card border border-app-line bg-app-surface p-5">
-                  <p className="text-xs font-medium uppercase tracking-[0.18em] text-app-ink-muted">
-                    Trạng thái thanh toán
-                  </p>
-                  <div className="mt-4 grid gap-2 sm:grid-cols-3">
-                    <div className="rounded-lg border border-app-line bg-app-bg px-4 py-3">
-                      <p className="text-xs font-medium uppercase tracking-[0.18em] text-app-ink-muted">Chế độ</p>
-                      <p className="mt-2 text-sm font-medium text-app-ink">
-                        {billingProviderStatus.mode === "api_contract"
-                          ? "Máy chủ thanh toán"
-                          : billingProviderStatus.mode === "mock_provider"
-                            ? "Nhà cung cấp nội bộ"
-                            : "Trên thiết bị này"}
-                      </p>
-                    </div>
-                    <div className="rounded-lg border border-app-line bg-app-bg px-4 py-3">
-                      <p className="text-xs font-medium uppercase tracking-[0.18em] text-app-ink-muted">Thanh toán</p>
-                      <p className="mt-2 text-sm font-medium text-app-ink">
-                        {billingProviderStatus.checkoutReady ? "Sẵn sàng" : "Dự phòng trên thiết bị"}
-                      </p>
-                    </div>
-                    <div className="rounded-lg border border-app-line bg-app-bg px-4 py-3">
-                      <p className="text-xs font-medium uppercase tracking-[0.18em] text-app-ink-muted">Khôi phục</p>
-                      <p className="mt-2 text-sm font-medium text-app-ink">
-                        {billingProviderStatus.restoreReady ? "Sẵn sàng" : "Dự phòng trên thiết bị"}
-                      </p>
-                    </div>
-                  </div>
-                </div>
-              )}
-            </div>
-
-            <fieldset className="min-w-0 space-y-4">
-              <legend className="sr-only">Chọn gói nâng cấp</legend>
-              {paidCheckoutDisabled ? (
-                <div
-                  role="status"
-                  data-testid="paid-checkout-disabled-banner"
-                  className="rounded-card border border-app-warm-border bg-app-warm-soft px-4 py-4 text-app-warm-strong"
-                >
-                  <p className="flex items-center gap-2 text-sm font-medium">
-                    <LockKeyhole className="h-4 w-4 text-app-warm" />
-                    Thanh toán đang tạm khóa.
-                  </p>
-                  <p className="mt-2 text-sm leading-6 text-app-ink-soft">
-                    Đang hoàn tất tích hợp hệ thống thanh toán mới — sẵn sàng trong tuần tới. Quyền hiện có không bị ảnh
-                    hưởng. Nếu bạn muốn nâng cấp ngay, liên hệ{" "}
-                    {BILLING_SUPPORT_EMAIL ? (
-                      <a
-                        href={`mailto:${BILLING_SUPPORT_EMAIL}`}
-                        className="font-medium text-app-ink underline-offset-4 hover:underline"
-                      >
-                        {BILLING_SUPPORT_EMAIL}
-                      </a>
-                    ) : (
-                      "đội hỗ trợ"
-                    )}{" "}
-                    để mở Plus thủ công.
-                  </p>
-                </div>
-              ) : null}
-              {PLAN_DEFINITIONS.filter((plan) => plan.code !== "FREE").map((plan) => {
-                const isRecommended = plan.code === (recommendedPlan ?? paywallCopy.recommendedPlan);
-                const isCurrent = plan.code === currentPlan;
-
-                return isRecommended ? (
-                  <FeaturedCard key={plan.code} className="overflow-hidden p-5 sm:p-6">
-                    {isRecommended && (
-                      <span className="absolute right-4 top-4 rounded-full bg-app-accent px-3 py-1 text-xs font-medium text-[var(--app-ink-on-accent)]">
-                        Phổ biến
-                      </span>
-                    )}
-                    <div className="flex items-start justify-between gap-3 pr-20">
-                      <div>
-                        <div className="flex flex-wrap items-center gap-2">
-                          <p className="font-serif text-lg font-medium text-app-ink">{plan.name}</p>
-                          {isCurrent && (
-                            <Badge variant="outline" className="border-app-line bg-app-surface text-app-ink-soft">
-                              Gói hiện tại
-                            </Badge>
-                          )}
-                        </div>
-                        <p className="mt-2 text-sm leading-7 text-app-ink-soft">{plan.description}</p>
-                        <p className="mt-2 text-sm leading-7 text-app-ink-soft">
-                          Nâng cấp {plan.name} để mở khoá {upgradeFeatureLabel.toLowerCase()}. Quyền Plus được kích hoạt
-                          sau khi hệ thống xác nhận giao dịch.
-                        </p>
-                      </div>
-                      <div className="rounded-lg border border-app-line bg-app-surface p-3 text-app-accent">
-                        <Crown className="h-5 w-5" />
-                      </div>
-                    </div>
-
-                    <div className="mt-5 rounded-card border border-app-line bg-app-surface px-4 py-4">
-                      <p className="text-xs uppercase tracking-[0.16em] text-app-ink-muted">Giá gói</p>
-                      {hasActiveSale ? (
-                        <>
-                          <div className="mt-2 flex items-baseline gap-3">
-                            <span className="font-serif text-4xl font-medium text-app-ink">{formatVndAmount(displayAmount)}</span>
-                            <span className="text-lg text-app-ink-muted line-through">{formatVndAmount(baseAmount)}</span>
-                          </div>
-                          {saleEvent?.name && (
-                            <p className="mt-1 flex items-center gap-1.5 text-sm font-medium text-app-accent">
-                              <Sparkles className="h-3.5 w-3.5" />
-                              {saleEvent.name}
-                            </p>
-                          )}
-                        </>
-                      ) : (
-                        <p className="mt-2 font-serif text-4xl font-medium text-app-ink">{plusPriceLabel}</p>
-                      )}
-                      <p className="mt-2 flex items-center gap-2 text-sm font-medium text-app-ink-soft">
-                        <CreditCard className="h-4 w-4 text-app-accent" />
-                        Thanh toán qua {providerLabel}
-                      </p>
-                    </div>
-
-                    <BillingTrustSignals compact className="mt-4" supportEmail={BILLING_SUPPORT_EMAIL} />
-
-                    <div className="mt-4 space-y-2">
-                      {plan.highlights.map((feature) => (
-                        <div
-                          key={feature}
-                          className="flex gap-3 rounded-lg border border-app-line bg-app-surface px-4 py-3"
-                        >
-                          <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-app-accent" />
-                          <p className="text-sm leading-7 text-app-ink-soft">{feature}</p>
-                        </div>
-                      ))}
-                    </div>
-
-                    <Button
-                      className={`mt-5 w-full ${
-                        isCurrent
-                          ? "border-app-line bg-app-surface text-app-ink hover:bg-app-bg"
-                          : "border-transparent bg-app-accent text-[var(--app-ink-on-accent)] hover:bg-app-accent-hover"
-                      }`}
-                      disabled={isUpgrading || paidCheckoutDisabled}
-                      variant="outline"
-                      onClick={() => handleUpgrade(plan.code as Exclude<PricingPlanCode, "FREE">)}
-                      data-testid={`paywall-upgrade-cta-${plan.code.toLowerCase()}`}
-                    >
-                      {isCurrent ? "Đang dùng" : paidCheckoutDisabled ? "Tạm khóa thanh toán" : "Tiếp tục thanh toán"}
-                    </Button>
-                  </FeaturedCard>
+          {paidCheckoutDisabled ? (
+            <div
+              role="status"
+              data-testid="paid-checkout-disabled-banner"
+              className="rounded-control border border-app-status-warning/40 bg-app-status-warning/12 p-4 text-[13px] text-app-ink"
+            >
+              <p className="flex items-center gap-2 font-semibold">
+                <LockKeyhole className="size-4 shrink-0 text-app-status-warning" aria-hidden="true" />
+                Thanh toán đang tạm khóa.
+              </p>
+              <p className="mt-1.5 leading-relaxed text-app-ink-soft">
+                Đang hoàn tất tích hợp hệ thống thanh toán mới — sẵn sàng trong tuần tới. Quyền hiện có không bị ảnh
+                hưởng. Nếu bạn muốn nâng cấp ngay, liên hệ{" "}
+                {BILLING_SUPPORT_EMAIL ? (
+                  <a
+                    href={`mailto:${BILLING_SUPPORT_EMAIL}`}
+                    className="font-semibold text-app-accent underline-offset-4 hover:underline"
+                  >
+                    {BILLING_SUPPORT_EMAIL}
+                  </a>
                 ) : (
-                  <div
-                    key={plan.code}
-                    className="overflow-hidden rounded-card-lg border border-app-line bg-app-surface p-5 shadow-[var(--shadow-1)] sm:p-6"
-                  >
-                    {isRecommended && (
-                      <span className="absolute right-4 top-4 rounded-full bg-app-accent px-3 py-1 text-xs font-medium text-[var(--app-ink-on-accent)]">
-                        Phổ biến
-                      </span>
-                    )}
-                    <div className="flex items-start justify-between gap-3 pr-20">
-                      <div>
-                        <div className="flex flex-wrap items-center gap-2">
-                          <p className="font-serif text-lg font-medium text-app-ink">{plan.name}</p>
-                          {isCurrent && (
-                            <Badge variant="outline" className="border-app-line bg-app-surface text-app-ink-soft">
-                              Gói hiện tại
-                            </Badge>
-                          )}
-                        </div>
-                        <p className="mt-2 text-sm leading-7 text-app-ink-soft">{plan.description}</p>
-                        <p className="mt-2 text-sm leading-7 text-app-ink-soft">
-                          Nâng cấp {plan.name} để mở khoá {upgradeFeatureLabel.toLowerCase()}. Quyền Plus được kích hoạt
-                          sau khi hệ thống xác nhận giao dịch.
-                        </p>
-                      </div>
-                      <div className="rounded-lg border border-app-line bg-app-surface p-3 text-app-accent">
-                        <Crown className="h-5 w-5" />
-                      </div>
-                    </div>
+                  "đội hỗ trợ"
+                )}{" "}
+                để mở Plus thủ công.
+              </p>
+            </div>
+          ) : null}
 
-                    <div className="mt-5 rounded-card border border-app-line bg-app-surface px-4 py-4">
-                      <p className="text-xs uppercase tracking-[0.16em] text-app-ink-muted">Giá gói</p>
-                      {hasActiveSale ? (
-                        <>
-                          <div className="mt-2 flex items-baseline gap-3">
-                            <span className="font-serif text-4xl font-medium text-app-ink">{formatVndAmount(displayAmount)}</span>
-                            <span className="text-lg text-app-ink-muted line-through">{formatVndAmount(baseAmount)}</span>
-                          </div>
-                          {saleEvent?.name && (
-                            <p className="mt-1 flex items-center gap-1.5 text-sm font-medium text-app-accent">
-                              <Sparkles className="h-3.5 w-3.5" />
-                              {saleEvent.name}
-                            </p>
-                          )}
-                        </>
-                      ) : (
-                        <p className="mt-2 font-serif text-4xl font-medium text-app-ink">{plusPriceLabel}</p>
-                      )}
-                      <p className="mt-2 flex items-center gap-2 text-sm font-medium text-app-ink-soft">
-                        <CreditCard className="h-4 w-4 text-app-accent" />
-                        Thanh toán qua {providerLabel}
-                      </p>
-                    </div>
+          {billingDebugUi ? (
+            <div className="rounded-control border border-app-line bg-app-bg-subtle p-3 text-[12px] text-app-ink-muted">
+              Chế độ: {billingProviderStatus.mode} · Thanh toán:{" "}
+              {billingProviderStatus.checkoutReady ? "Sẵn sàng" : "Dự phòng"}
+            </div>
+          ) : null}
 
-                    <BillingTrustSignals compact className="mt-4" supportEmail={BILLING_SUPPORT_EMAIL} />
-
-                    <div className="mt-4 space-y-2">
-                      {plan.highlights.map((feature) => (
-                        <div
-                          key={feature}
-                          className="flex gap-3 rounded-lg border border-app-line bg-app-surface px-4 py-3"
-                        >
-                          <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-app-accent" />
-                          <p className="text-sm leading-7 text-app-ink-soft">{feature}</p>
-                        </div>
-                      ))}
-                    </div>
-
-                    <Button
-                      className={`mt-5 w-full ${
-                        isCurrent
-                          ? "border-app-line bg-app-surface text-app-ink hover:bg-app-bg"
-                          : "border-transparent bg-app-accent text-[var(--app-ink-on-accent)] hover:bg-app-accent-hover"
-                      }`}
-                      disabled={isUpgrading || paidCheckoutDisabled}
-                      variant="outline"
-                      onClick={() => handleUpgrade(plan.code as Exclude<PricingPlanCode, "FREE">)}
-                      data-testid={`paywall-upgrade-cta-${plan.code.toLowerCase()}`}
-                    >
-                      {isCurrent ? "Đang dùng" : paidCheckoutDisabled ? "Tạm khóa thanh toán" : "Tiếp tục thanh toán"}
-                    </Button>
-                  </div>
-                );
-              })}
-            </fieldset>
-          </div>
-
-          <DialogFooter className="flex shrink-0 flex-col gap-3 border-t border-app-line bg-app-surface px-5 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-7 sm:py-5">
-            <p className="text-sm leading-7 text-app-ink-soft">
-              Bạn sẽ thanh toán {plusPriceAmountLabel} qua nhà cung cấp thanh toán. Sau khi hệ thống xác nhận giao dịch,
-              quyền Plus sẽ kích hoạt và biên nhận gửi về {receiptEmailLabel}. Xem thêm{" "}
-              <Link to="/billing/faq" className="font-medium text-app-accent underline-offset-4 hover:underline">
-                câu hỏi thanh toán
-              </Link>
-              .
-            </p>
+          {/* Primary & secondary full-width buttons */}
+          <div className="flex flex-col gap-2.5 pt-1">
             <Button
-              className="w-full border-app-line bg-app-surface text-app-ink hover:bg-app-bg sm:w-auto"
+              type="button"
+              size="lg"
+              className="min-h-12 w-full bg-app-accent text-[15px] font-semibold text-[var(--app-ink-on-accent)] hover:bg-app-accent-hover disabled:opacity-50"
+              disabled={isUpgrading || paidCheckoutDisabled || isCurrentPlus}
+              onClick={() => handleUpgrade("PLUS")}
+              data-testid="paywall-upgrade-cta-plus"
+            >
+              {isCurrentPlus ? "Đang dùng" : paidCheckoutDisabled ? "Tạm khóa thanh toán" : "Tiếp tục thanh toán"}
+            </Button>
+            <Button
+              type="button"
+              size="lg"
               variant="outline"
+              className="min-h-12 w-full text-[15px]"
               onClick={() => onOpenChange(false)}
             >
               Để sau
             </Button>
-          </DialogFooter>
+          </div>
+
+          <p className="text-[13px] leading-relaxed text-app-ink-muted">
+            Hoàn tiền trong {refundWindowDays} ngày nếu dùng chưa quá {refundMaxUsedPercent}% chu kỳ. Bạn sẽ thanh toán{" "}
+            {plusPriceAmountLabel} qua nhà cung cấp thanh toán.{" "}
+            <Link
+              to="/billing/faq"
+              onClick={() => onOpenChange(false)}
+              className="font-semibold text-app-accent underline-offset-4 hover:underline"
+            >
+              Hỏi đáp thanh toán
+            </Link>
+            .
+          </p>
         </div>
       </DialogContent>
     </Dialog>

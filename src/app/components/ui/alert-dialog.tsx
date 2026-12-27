@@ -30,7 +30,7 @@ const AlertDialogOverlay = React.forwardRef<
       ref={ref}
       data-slot="alert-dialog-overlay"
       className={cn(
-        "data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 fixed inset-0 z-50 bg-app-bg/90 transform-gpu [will-change:opacity]",
+        "data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 fixed inset-0 z-50 bg-black/45 transform-gpu [will-change:opacity]",
         className,
       )}
       {...props}
@@ -50,7 +50,9 @@ const AlertDialogContent = React.forwardRef<
         ref={ref}
         data-slot="alert-dialog-content"
         className={cn(
-          "bg-background data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 data-[state=closed]:zoom-out-95 data-[state=open]:zoom-in-95 fixed top-[50%] left-[50%] z-50 grid w-full max-w-[calc(100%-2rem)] translate-x-[-50%] translate-y-[-50%] transform-gpu gap-4 rounded-[var(--r-card)] border p-6 shadow-lg duration-200 [contain:layout_paint_style] [will-change:transform,opacity] sm:max-w-lg",
+          "bg-app-surface border-app-line data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 data-[state=closed]:zoom-out-95 data-[state=open]:zoom-in-95 fixed left-1/2 z-50 grid max-h-[calc(100dvh-2rem)] w-full -translate-x-1/2 transform-gpu gap-4 overflow-y-auto border p-6 shadow-app-lg duration-200 [contain:layout_paint_style] [will-change:transform,opacity]",
+          "max-sm:bottom-0 max-sm:top-auto max-sm:max-w-none max-sm:translate-y-0 max-sm:rounded-b-none max-sm:rounded-t-[20px] max-sm:pb-[calc(1.5rem+env(safe-area-inset-bottom))]",
+          "sm:top-1/2 sm:max-w-[460px] sm:-translate-y-1/2 sm:rounded-[18px] sm:p-7",
           className,
         )}
         {...props}
@@ -64,7 +66,7 @@ function AlertDialogHeader({ className, ...props }: React.ComponentProps<"div">)
   return (
     <div
       data-slot="alert-dialog-header"
-      className={cn("flex flex-col gap-2 text-center sm:text-left", className)}
+      className={cn("flex flex-col gap-2 text-left", className)}
       {...props}
     />
   );
@@ -74,7 +76,7 @@ function AlertDialogFooter({ className, ...props }: React.ComponentProps<"div">)
   return (
     <div
       data-slot="alert-dialog-footer"
-      className={cn("flex flex-col-reverse gap-2 sm:flex-row sm:justify-end", className)}
+      className={cn("flex flex-col-reverse gap-2.5 pt-1 sm:flex-row sm:justify-end", className)}
       {...props}
     />
   );
@@ -88,7 +90,7 @@ const AlertDialogTitle = React.forwardRef<
     <AlertDialogPrimitive.Title
       ref={ref}
       data-slot="alert-dialog-title"
-      className={cn("text-lg font-semibold", className)}
+      className={cn("font-serif text-[22px] font-bold leading-snug text-app-ink sm:text-[24px]", className)}
       {...props}
     />
   );
@@ -103,7 +105,7 @@ const AlertDialogDescription = React.forwardRef<
     <AlertDialogPrimitive.Description
       ref={ref}
       data-slot="alert-dialog-description"
-      className={cn("text-muted-foreground text-sm", className)}
+      className={cn("text-[15px] leading-relaxed text-app-ink-muted", className)}
       {...props}
     />
   );
@@ -114,7 +116,13 @@ const AlertDialogAction = React.forwardRef<
   React.ComponentRef<typeof AlertDialogPrimitive.Action>,
   React.ComponentPropsWithoutRef<typeof AlertDialogPrimitive.Action>
 >(({ className, ...props }, ref) => {
-  return <AlertDialogPrimitive.Action ref={ref} className={cn(buttonVariants(), className)} {...props} />;
+  return (
+    <AlertDialogPrimitive.Action
+      ref={ref}
+      className={cn(buttonVariants({ size: "lg" }), "min-h-11 px-5", className)}
+      {...props}
+    />
+  );
 });
 AlertDialogAction.displayName = AlertDialogPrimitive.Action.displayName;
 
@@ -125,7 +133,7 @@ const AlertDialogCancel = React.forwardRef<
   return (
     <AlertDialogPrimitive.Cancel
       ref={ref}
-      className={cn(buttonVariants({ variant: "outline" }), className)}
+      className={cn(buttonVariants({ variant: "outline", size: "lg" }), "min-h-11 px-5", className)}
       {...props}
     />
   );

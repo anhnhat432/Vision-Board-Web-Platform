@@ -282,7 +282,6 @@ const WARM_AS_STATUS_ALLOWLIST: readonly string[] = [
   "src/app/components/root-layout/SyncStatusPill.tsx", // trạng thái offline/error sync
   // ── Xác nhận hành động phá huỷ / nhắc nhở khẩn ──
   "src/app/components/twelve-week/DeleteDataConfirmationDialog.tsx", // xoá dữ liệu (danger)
-  "src/app/components/UpgradePaywallDialog.impl.tsx", // cảnh báo giới hạn/paywall
   "src/app/components/NewUserGuide.tsx", // callout cảnh báo trong hướng dẫn
   "src/app/components/celebration/MilestoneToast.tsx", // toast trạng thái
   "src/app/components/layout/PrimaryActionCard.tsx", // trạng thái warning của action card
@@ -300,10 +299,6 @@ const WARM_AS_STATUS_ALLOWLIST: readonly string[] = [
   // ── Vision board: chip/renderer trạng thái ──
   "src/app/components/visionBoard/GoalCardChip.tsx",
   "src/app/components/visionBoard/VisionBoardItemRenderer.tsx",
-  // ── Billing / order / settings: trạng thái giao dịch & cảnh báo ──
-  "src/app/pages/BillingCheckoutQR.tsx",
-  "src/app/pages/BillingConfirm.tsx",
-  "src/app/pages/OrderStatusPage.tsx",
 ];
 
 const WARM_AS_STATUS_ALLOWLIST_SET = new Set<string>(WARM_AS_STATUS_ALLOWLIST);
