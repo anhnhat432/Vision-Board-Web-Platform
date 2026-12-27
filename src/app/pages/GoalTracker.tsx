@@ -234,10 +234,10 @@ function GoalTrackerContent({
     [filteredGoalsWithMetadata],
   );
 
-  const openTwelveWeekCenter = (goalId: string) => {
+  const openTwelveWeekCenter = (goalId: string, tab: "today" | "week" = "today") => {
     localStorage.setItem(APP_STORAGE_KEYS.latest12WeekGoalId, goalId);
     localStorage.setItem(APP_STORAGE_KEYS.latest12WeekSystemGoalId, goalId);
-    navigate("/12-week-system");
+    navigate(tab === "week" ? "/12-week-system?tab=week" : "/12-week-system");
   };
 
   const handleStartGuidedGoalFlow = () => {

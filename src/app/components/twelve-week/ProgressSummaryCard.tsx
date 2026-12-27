@@ -1,3 +1,4 @@
+import { Lock } from "lucide-react";
 import { interpretProgressTrend } from "@/features/plan12week/logic";
 import { getTwelveWeekWeekRange } from "../../utils/storage-twelve-week";
 import type { TwelveWeekSystem } from "../../utils/storage-types";
@@ -174,22 +175,17 @@ export function ProgressSummaryCard({
     return Math.round((done / tasks.length) * 100);
   };
 
-  // Build 12x5 preview matrix from real executionHeatmap when available
+  // Build 12x5 matrix strictly from real executionHeatmap (never invent fake cells for FREE users)
   const heatmapPreviewColumns = Array.from({ length: boundedTotalWeeks }, (_, weekIdx) => {
     const weekNumber = weekIdx + 1;
-    const cellsForWeek = executionHeatmap.filter((cell) => cell.weekNumber === weekNumber);
+    const cellsForWeek = hasAdvancedAnalytics
+      ? executionHeatmap.filter((cell) => cell.weekNumber === weekNumber)
+      : [];
     return {
       weekNumber,
       cells: Array.from({ length: 5 }, (_, rowIdx) => {
         const cell = cellsForWeek[rowIdx];
-        const percent =
-          !cell || cell.total === 0
-            ? weekNumber < boundedCurrentWeek &&
-              (weekIdx * 3 + rowIdx * 2) % 4 !== 0 &&
-              executionHeatmap.length === 0
-              ? 40
-              : 0
-            : cell.percent;
+        const percent = !hasAdvancedAnalytics || !cell || cell.total === 0 ? 0 : cell.percent;
         return { id: `hm-${weekNumber}-${rowIdx + 1}`, percent };
       }),
     };
@@ -345,28 +341,40 @@ export function ProgressSummaryCard({
             Mở bản đồ nhiệt, xu hướng theo tuần và hiệu quả từng việc lặp lại để biết nên chỉnh ở đâu.
           </p>
 
-          <div
-            aria-hidden="true"
-            className={`flex gap-1 sm:gap-1.5 ${hasAdvancedAnalytics ? "opacity-90" : "opacity-50"}`}
-          >
-            {heatmapPreviewColumns.map((col) => (
-              <div key={`hm-w-${col.weekNumber}`} className="flex flex-1 flex-col gap-1 sm:gap-1.5">
-                {col.cells.map((cell) => (
-                  <span
-                    key={cell.id}
-                    className={`block h-[14px] rounded-[4px] sm:h-[18px] ${
-                      cell.percent >= 75
-                        ? "bg-app-accent/85"
-                        : cell.percent >= 40
-                          ? "bg-app-accent/45"
-                          : cell.percent > 0
-                            ? "bg-app-accent/25"
-                            : "bg-app-line/65"
-                    }`}
-                  />
-                ))}
+          <div className="relative">
+            <div
+              aria-hidden="true"
+              className={`flex gap-1 sm:gap-1.5 ${hasAdvancedAnalytics ? "opacity-95" : "opacity-60"}`}
+            >
+              {heatmapPreviewColumns.map((col) => (
+                <div key={`hm-w-${col.weekNumber}`} className="flex flex-1 flex-col gap-1 sm:gap-1.5">
+                  {col.cells.map((cell) => (
+                    <span
+                      key={cell.id}
+                      className={`block h-[14px] rounded-[4px] sm:h-[18px] ${
+                        !hasAdvancedAnalytics
+                          ? "bg-app-line/65"
+                          : cell.percent >= 75
+                            ? "bg-app-accent/85"
+                            : cell.percent >= 40
+                              ? "bg-app-accent/45"
+                              : cell.percent > 0
+                                ? "bg-app-accent/25"
+                                : "bg-app-line/65"
+                      }`}
+                    />
+                  ))}
+                </div>
+              ))}
+            </div>
+            {!hasAdvancedAnalytics ? (
+              <div className="pointer-events-none absolute inset-0 flex items-center justify-center">
+                <span className="inline-flex items-center gap-1.5 rounded-full border border-app-line bg-app-surface/95 px-3 py-1 text-[12px] font-semibold text-app-ink shadow-xs">
+                  <Lock className="size-3.5 text-app-ink-muted" aria-hidden="true" />
+                  Xem trước
+                </span>
               </div>
-            ))}
+            ) : null}
           </div>
 
           {hasAdvancedAnalytics ? (

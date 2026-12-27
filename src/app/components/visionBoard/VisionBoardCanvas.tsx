@@ -182,8 +182,9 @@ const DraggableItem = memo(
 
       const rect = container.getBoundingClientRect();
       containerRectRef.current = rect;
-      const offsetX = event.clientX - rect.left - (rect.width * item.x) / 100;
-      const offsetY = event.clientY - rect.top - (rect.height * item.y) / 100;
+      const itemRect = event.currentTarget.getBoundingClientRect();
+      const offsetX = event.clientX - itemRect.left;
+      const offsetY = event.clientY - itemRect.top;
 
       dragStateRef.current = {
         offsetX,
@@ -228,9 +229,9 @@ const DraggableItem = memo(
           isSelected ? "rounded-xl ring-2 ring-app-accent ring-offset-2" : ""
         }`}
         style={{
-          left: `${item.x}%`,
+          left: `min(${item.x}%, max(4px, calc(100% - min(${item.width}px, 58%) - 8px)))`,
           top: `${item.y}%`,
-          width: `${item.width}px`,
+          width: `min(${item.width}px, 58%)`,
           opacity: isDragging ? 0.56 : 1,
         }}
       >

@@ -10,6 +10,7 @@ import { useIsMobile } from "./ui/use-mobile";
 import { cn } from "./ui/utils";
 
 export const SCREEN_GUIDE_EVENT = "screen-guide-start";
+export const SCREEN_GUIDE_SEEN_EVENT = "screen-guide-seen";
 const PENDING_SCREEN_GUIDE_TTL_MS = 8_000;
 
 /**
@@ -82,6 +83,7 @@ function markGuideSeen(screenId: string): void {
   } catch {
     // Ignore storage failures - guidance is non-critical UX.
   }
+  window.dispatchEvent(new CustomEvent(SCREEN_GUIDE_SEEN_EVENT, { detail: { screenId } }));
 }
 
 const pendingScreenGuideRequests = new Map<string, PendingScreenGuideRequest>();
@@ -333,7 +335,7 @@ export function ScreenGuide({
   );
 
   return (
-    <div className={cn("flex justify-end", className)}>
+    <div className={hasShellTrigger ? "sr-only" : cn("flex justify-end", className)}>
       {isMobile ? (
         <Sheet open={open} onOpenChange={handleOpenChange}>
           {!hasShellTrigger ? (

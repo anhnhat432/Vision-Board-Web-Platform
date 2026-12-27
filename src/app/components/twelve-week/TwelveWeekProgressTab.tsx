@@ -22,6 +22,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "../ui
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "../ui/collapsible";
 import { Progress } from "../ui/progress";
 import { Tooltip, TooltipContent, TooltipTrigger } from "../ui/tooltip";
+import { StreakHeatmap } from "../../pages/GoalTracker/components/StreakHeatmap";
 import { buildCycleRailWeeks, TwelveWeekCycleRail } from "./TwelveWeekCycleRail";
 import { TwelveWeekInsightsCard } from "./TwelveWeekInsightsCard";
 import { ZenJourneyMap } from "./ZenJourneyMap";
@@ -409,6 +410,20 @@ export function TwelveWeekProgressTab({
           </Button>
         </CollapsibleTrigger>
         <CollapsibleContent className="mt-4 space-y-5">
+          <Card className="rounded-card border border-app-line bg-app-surface shadow-none">
+            <CardHeader className="pb-3">
+              <CardTitle className="font-serif text-lg font-bold leading-tight text-app-ink">
+                Lịch làm việc theo từng ngày
+              </CardTitle>
+              <CardDescription className="text-sm leading-relaxed text-app-ink-soft">
+                Xem mức hoàn thành thực tế từng ngày trong chu kỳ 12 tuần của bạn.
+              </CardDescription>
+            </CardHeader>
+            <CardContent>
+              <StreakHeatmap system={system} />
+            </CardContent>
+          </Card>
+
           {hasAdvancedAnalytics ? (
             <>
               {executionHeatmap.length > 0 ? (

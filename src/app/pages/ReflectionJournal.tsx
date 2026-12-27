@@ -16,6 +16,8 @@ import { EmptyState } from "@/app/components/states/EmptyState";
 import { ScreenStateView } from "@/app/components/states/ScreenStateView";
 import { useScreenDataState } from "@/app/components/states/useScreenDataState";
 import { TabErrorBoundary } from "@/app/components/TabErrorBoundary";
+import { ScreenGuide } from "../components/ScreenGuide";
+import { SCREEN_GUIDES } from "../components/screen-guides";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -60,10 +62,12 @@ import {
   getTwelveWeekCurrentWeek,
   getTwelveWeekWeekRange,
   getUserData,
+  isTwelveWeekReviewDueToday,
   parseCalendarDate,
   saveUserData,
   sortReflectionsByDateDesc,
 } from "../utils/storage";
+import { getTwelveWeekReviewDateInWeek } from "../utils/storage-twelve-week";
 import { formatDisplayDate } from "../utils/storage-date-utils";
 
 type MoodValue = "happy" | "neutral" | "sad" | "";
@@ -75,6 +79,27 @@ const EMPTY_PROMPTS = [
 ] as const;
 
 const DAY_SHORT_VI = ["CN", "T2", "T3", "T4", "T5", "T6", "T7"] as const;
+
+const MOOD_LABELS: Record<Exclude<MoodValue, "">, string> = {
+  happy: "Vui vẻ",
+  neutral: "Bình thường",
+  sad: "Suy tư",
+};
+
+function getReflectionMetadataLine(reflection: {
+  entryType?: string;
+  linkedWeekNumber?: number;
+  mood?: string;
+}): string | null {
+  const parts: string[] = [];
+  if (reflection.entryType === "weekly-review") {
+    parts.push(reflection.linkedWeekNumber ? `Đánh giá tuần ${reflection.linkedWeekNumber}` : "Đánh giá tuần");
+  }
+  if (reflection.mood && reflection.mood in MOOD_LABELS) {
+    parts.push(MOOD_LABELS[reflection.mood as Exclude<MoodValue, "">]);
+  }
+  return parts.length > 0 ? parts.join(" · ") : null;
+}
 
 function createEmptyReflectionInput() {
   return {
@@ -118,7 +143,7 @@ function ReflectionJournalContent() {
   const { clearDraft, loadDraft, saveDraft } = useReflectionDraft();
 
   const [quickContent, setQuickContent] = useState("");
-  const [quickMood, setQuickMood] = useState<MoodValue>("happy");
+  const [quickMood, setQuickMood] = useState<MoodValue>("");
   const [pendingReflectionDraft, setPendingReflectionDraft] = useState<ReflectionDraft | null>(() => loadDraft());
   const quickTextareaRef = useRef<HTMLTextAreaElement | null>(null);
 
@@ -201,6 +226,7 @@ function ReflectionJournalContent() {
     });
     if (saved) {
       setQuickContent("");
+      setQuickMood("");
     }
   };
 
@@ -269,14 +295,23 @@ function ReflectionJournalContent() {
     const system = activeGoal.twelveWeekSystem;
     const weekNumber = getTwelveWeekCurrentWeek(system);
     const range = getTwelveWeekWeekRange(system, weekNumber);
+    const reviewDate = getTwelveWeekReviewDateInWeek(range, system.reviewDay);
+    const isReviewed = system.weeklyReviews.some((review) => review.weekNumber === weekNumber && review.reviewCompleted);
+    const isTodayReviewDay = isTwelveWeekReviewDueToday(system);
     const entriesInRange = range
       ? sortedReflections.filter((item) => item.date >= range.start && item.date <= range.end).length
       : sortedReflections.length;
+    const reviewState: "reviewed" | "due-today" | "upcoming" = isReviewed
+      ? "reviewed"
+      : isTodayReviewDay
+        ? "due-today"
+        : "upcoming";
     return {
       weekNumber,
       reviewDayLabel: getReviewDayLabel(system.reviewDay),
-      endDateShort: formatDayMonth(range?.end),
+      reviewDateShort: formatDayMonth(reviewDate ?? range?.end),
       entriesInRange,
+      reviewState,
     };
   }, [activeGoal, sortedReflections]);
 
@@ -352,6 +387,7 @@ function ReflectionJournalContent() {
 
   return (
     <div className="mx-auto flex w-full max-w-[1192px] min-w-0 flex-col gap-6 px-5 pb-12 pt-5 lg:gap-7 lg:px-12 lg:pb-16 lg:pt-8">
+      <ScreenGuide {...SCREEN_GUIDES.reflectionJournal} />
       <AlertDialog
         open={Boolean(reflectionToDelete)}
         onOpenChange={(open) => {
@@ -418,7 +454,11 @@ function ReflectionJournalContent() {
                 rows={5}
                 placeholder="Viết về trải nghiệm, bài học hoặc cảm nhận hôm nay..."
                 value={dialogReflection.content}
-                onChange={(event) => setDialogReflection({ ...dialogReflection, content: event.target.value })}
+                onChange={(event) => {
+                  const nextContent = event.target.value;
+                  setDialogReflection({ ...dialogReflection, content: nextContent });
+                  saveDraft(nextContent);
+                }}
               />
             </div>
 
@@ -438,7 +478,12 @@ function ReflectionJournalContent() {
                       key={item.value}
                       type="button"
                       aria-pressed={active}
-                      onClick={() => setDialogReflection({ ...dialogReflection, mood: item.value })}
+                      onClick={() =>
+                        setDialogReflection({
+                          ...dialogReflection,
+                          mood: active ? "" : item.value,
+                        })
+                      }
                       className={cn(
                         "inline-flex min-h-10 items-center gap-1.5 rounded-full border px-3 py-1.5 text-[13px] font-semibold transition-colors",
                         active
@@ -619,36 +664,64 @@ function ReflectionJournalContent() {
                   className="min-h-[88px] rounded-control border-app-line bg-app-surface text-[15px]"
                 />
 
-                <div className="flex flex-wrap items-center justify-between gap-3">
-                  <fieldset className="m-0 flex items-center gap-2 border-0 p-0" aria-label="Chọn tâm trạng">
-                    {(
-                      [
-                        { value: "happy" as MoodValue, label: "Vui vẻ", icon: Smile },
-                        { value: "neutral" as MoodValue, label: "Bình thường", icon: Meh },
-                        { value: "sad" as MoodValue, label: "Suy tư", icon: Frown },
-                      ] as const
-                    ).map((item) => {
-                      const Icon = item.icon;
-                      const active = quickMood === item.value;
-                      return (
-                        <button
-                          key={item.value}
-                          type="button"
-                          aria-label={item.label}
-                          aria-pressed={active}
-                          onClick={() => setQuickMood(item.value)}
-                          className={cn(
-                            "flex size-10 items-center justify-center rounded-full transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-app-accent/40",
-                            active ? "text-app-accent" : "text-app-ink-muted hover:text-app-ink",
-                          )}
-                        >
-                          <Icon className="size-7" strokeWidth={active ? 2 : 1.7} aria-hidden="true" />
-                        </button>
-                      );
-                    })}
-                  </fieldset>
+                <div className="space-y-2.5">
+                  <div className="flex items-center justify-between gap-2">
+                    <fieldset className="m-0 flex items-center gap-1.5 border-0 p-0" aria-label="Chọn tâm trạng">
+                      {(
+                        [
+                          { value: "happy" as MoodValue, label: "Vui vẻ", icon: Smile },
+                          { value: "neutral" as MoodValue, label: "Bình thường", icon: Meh },
+                          { value: "sad" as MoodValue, label: "Suy tư", icon: Frown },
+                        ] as const
+                      ).map((item) => {
+                        const Icon = item.icon;
+                        const active = quickMood === item.value;
+                        return (
+                          <button
+                            key={item.value}
+                            type="button"
+                            aria-label={item.label}
+                            aria-pressed={active}
+                            onClick={() => setQuickMood((current) => (current === item.value ? "" : item.value))}
+                            className={cn(
+                              "flex size-10 items-center justify-center rounded-full transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-app-accent/40",
+                              active ? "bg-app-accent-soft text-app-accent" : "text-app-ink-muted hover:text-app-ink",
+                            )}
+                          >
+                            <Icon className="size-7" strokeWidth={active ? 2 : 1.7} aria-hidden="true" />
+                          </button>
+                        );
+                      })}
+                    </fieldset>
 
-                  <div className="flex items-center gap-2">
+                    <div className="flex shrink-0 items-center gap-3">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setDialogReflection({
+                            ...createEmptyReflectionInput(),
+                            content: quickContent,
+                            title: quickContent ? getReflectionTitleFromContent(quickContent) : "",
+                            mood: quickMood,
+                          });
+                          setIsEditorDialogOpen(true);
+                        }}
+                        className="hidden text-[13px] font-semibold text-app-ink-muted hover:text-app-accent hover:underline sm:inline-block"
+                      >
+                        Chọn ngày &amp; tiêu đề
+                      </button>
+                      <Button
+                        type="button"
+                        disabled={!quickContent.trim()}
+                        onClick={handleSaveQuickReflection}
+                        className="min-h-10 bg-app-accent px-5 text-[var(--app-ink-on-accent)] hover:bg-app-accent-hover"
+                      >
+                        Lưu
+                      </Button>
+                    </div>
+                  </div>
+
+                  <div className="sm:hidden">
                     <button
                       type="button"
                       onClick={() => {
@@ -664,14 +737,6 @@ function ReflectionJournalContent() {
                     >
                       Chọn ngày &amp; tiêu đề
                     </button>
-                    <Button
-                      type="button"
-                      disabled={!quickContent.trim()}
-                      onClick={handleSaveQuickReflection}
-                      className="min-h-10 bg-app-accent px-5 text-[var(--app-ink-on-accent)] hover:bg-app-accent-hover"
-                    >
-                      Lưu
-                    </Button>
                   </div>
                 </div>
               </div>
@@ -752,6 +817,7 @@ function ReflectionJournalContent() {
                         const dayNum = parsedDate ? parsedDate.getDate() : "--";
                         const weekdayShort = parsedDate ? DAY_SHORT_VI[parsedDate.getDay()] : "";
                         const linkedGoal = reflection.linkedGoalId ? goalsById.get(reflection.linkedGoalId) : null;
+                        const metadataLine = getReflectionMetadataLine(reflection);
 
                         return (
                           <article key={reflection.id} className="flex items-start gap-4 px-4 py-4 sm:px-5">
@@ -766,6 +832,9 @@ function ReflectionJournalContent() {
                               <h4 className="break-words text-[15px] font-semibold leading-snug text-app-ink">
                                 {reflection.title}
                               </h4>
+                              {metadataLine ? (
+                                <p className="text-[12px] font-medium text-app-ink-muted">{metadataLine}</p>
+                              ) : null}
                               <p className="whitespace-pre-line break-words text-[14px] leading-relaxed text-app-ink-muted">
                                 {reflection.content}
                               </p>
@@ -861,9 +930,11 @@ function ReflectionJournalContent() {
             <div className="space-y-3 rounded-card border border-app-line bg-app-surface p-5">
               <h3 className="font-serif text-[20px] font-bold text-app-ink">Đánh giá tuần {activeWeekInfo.weekNumber}</h3>
               <p className="text-[14px] leading-relaxed text-app-ink-muted">
-                Mở vào {activeWeekInfo.reviewDayLabel}
-                {activeWeekInfo.endDateShort ? ` ${activeWeekInfo.endDateShort}` : ""}. Bạn đã có{" "}
-                {activeWeekInfo.entriesInRange} ghi chép để nhìn lại.
+                {activeWeekInfo.reviewState === "reviewed"
+                  ? `Bạn đã hoàn tất đánh giá tuần ${activeWeekInfo.weekNumber}. Có ${activeWeekInfo.entriesInRange} ghi chép trong tuần để xem lại bất cứ lúc nào.`
+                  : activeWeekInfo.reviewState === "due-today"
+                    ? `Hôm nay là ngày đánh giá tuần (${activeWeekInfo.reviewDayLabel}${activeWeekInfo.reviewDateShort ? ` ${activeWeekInfo.reviewDateShort}` : ""}). Bạn đã có ${activeWeekInfo.entriesInRange} ghi chép để nhìn lại.`
+                    : `Mở vào ${activeWeekInfo.reviewDayLabel}${activeWeekInfo.reviewDateShort ? ` ${activeWeekInfo.reviewDateShort}` : ""}. Bạn đã có ${activeWeekInfo.entriesInRange} ghi chép để nhìn lại.`}
               </p>
               <Button
                 type="button"
@@ -871,7 +942,11 @@ function ReflectionJournalContent() {
                 className="min-h-10 w-full bg-app-surface"
                 onClick={() => navigate("/12-week-system?tab=week")}
               >
-                Đánh giá sớm
+                {activeWeekInfo.reviewState === "reviewed"
+                  ? "Xem lại"
+                  : activeWeekInfo.reviewState === "due-today"
+                    ? "Đánh giá hôm nay"
+                    : "Đánh giá sớm"}
               </Button>
             </div>
           ) : null}

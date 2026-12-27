@@ -1,10 +1,7 @@
 export { GoalCard } from "./GoalCard";
 export { FutureSelfLetter } from "./FutureSelfLetter";
 export { StreakHeatmap } from "./StreakHeatmap";
-export { TodayFocusCard } from "./TodayFocusCard";
-export { GoalSummaryStrip } from "./GoalSummaryStrip";
 export { GoalFilterChips } from "./GoalFilterChips";
-export { WeeklyQuestLine } from "./WeeklyQuestLine";
 export { GoalTrackerSkeleton } from "./GoalTrackerSkeleton";
 export { GoalListSkeleton } from "./GoalListSkeleton";
 export * from "./types";

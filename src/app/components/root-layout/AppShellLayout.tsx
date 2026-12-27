@@ -55,7 +55,7 @@ import {
 } from "../../utils/storage";
 import { GracePeriodBanner } from "../billing/GracePeriodBanner";
 import { AppPublicFooter } from "../layout/AppPublicFooter";
-import { startScreenGuide, ScreenGuideContext } from "../ScreenGuide";
+import { SCREEN_GUIDE_SEEN_EVENT, startScreenGuide, ScreenGuideContext } from "../ScreenGuide";
 import { HeaderAssistantButton, HeaderAssistantNudgeBar } from "@/app/features/assistant/HeaderAssistantButton";
 import { GuidedGuideContext } from "../shared/GuidedFlowShell";
 import { BrandLogo } from "../shared/MascotArtwork";
@@ -216,6 +216,7 @@ export function RootLayout() {
 
   useCommandPaletteHotkey(setCommandPaletteOpen);
   const [guideUserData, setGuideUserData] = useState(() => getUserData());
+  const [guideSeenTick, setGuideSeenTick] = useState(0);
   const [isGuideOpen, setIsGuideOpen] = useState(false);
   const [hasGuidedHeaderSlot, setHasGuidedHeaderSlot] = useState(false);
   const welcomeGuideOpenedThisSessionRef = useRef(false);
@@ -502,7 +503,17 @@ export function RootLayout() {
     hasTwelveWeek: Boolean(goal.twelveWeekSystem),
   }));
 
+  useEffect(() => {
+    if (typeof window === "undefined") return undefined;
+    const handleGuideSeen = () => {
+      setGuideSeenTick((tick) => tick + 1);
+    };
+    window.addEventListener(SCREEN_GUIDE_SEEN_EVENT, handleGuideSeen);
+    return () => window.removeEventListener(SCREEN_GUIDE_SEEN_EVENT, handleGuideSeen);
+  }, []);
+
   const hasUnseenContextualGuide = (() => {
+    void guideSeenTick;
     if (typeof window === "undefined") return false;
 
     const contextualGuide = getContextualGuide(location.pathname, isSignedOutVisitor);
@@ -945,6 +956,7 @@ export function RootLayout() {
   return (
     <AutoCloudSyncProvider>
       <AssistantPageContextProvider>
+        <ScreenGuideContext.Provider value={showSidebar}>
         <div className="app-shell min-h-screen">
           <OfflineBanner />
           <a href="#main-content" className="skip-to-content">
@@ -1411,6 +1423,7 @@ export function RootLayout() {
             </Suspense>
           ) : null}
         </div>
+        </ScreenGuideContext.Provider>
       </AssistantPageContextProvider>
       {!demoMode && user ? <FirstLoginRestoreToast /> : null}
     </AutoCloudSyncProvider>

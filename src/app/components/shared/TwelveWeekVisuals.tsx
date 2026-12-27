@@ -138,7 +138,8 @@ export function TwelveWeekRuler({
         const week = index + 1;
         const isCurrent = week === clampedWeek;
         const isMilestone = week === 4 || week === 8 || week === 12;
-        const pct = week <= clampedWeek ? Math.max(weekPercents[index] ?? 0, 8) : 0;
+        const rawPct = weekPercents[index] ?? 0;
+        const pct = week > clampedWeek ? 0 : isCurrent ? Math.max(rawPct, 8) : rawPct;
 
         return (
           <div key={week} className="flex min-w-0 flex-1 flex-col items-stretch gap-[7px] text-center">

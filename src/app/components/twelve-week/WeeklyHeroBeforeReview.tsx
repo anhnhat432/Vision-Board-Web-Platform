@@ -1,5 +1,6 @@
 import type { ExecutionInsight } from "@/features/plan12week/logic";
 import { interpretWeeklyExecutionScore } from "@/features/plan12week/logic";
+import { getTwelveWeekReviewDateInWeek, stripPerWeekUnitSuffix } from "../../utils/storage-twelve-week";
 import type { LeadIndicator } from "../../utils/storage-types";
 import { Button } from "../ui/button";
 import { CountUp } from "../ui/count-up";
@@ -75,7 +76,9 @@ export function WeeklyHeroBeforeReview({
 }: WeeklyHeroBeforeReviewProps) {
   const scoreInterpretation = interpretWeeklyExecutionScore(leadScoreValue);
   const daysRemaining = isCurrentWeek ? getDaysRemainingInWeek(currentWeekRange?.end) : null;
-  const reviewDateShort = formatDayMonth(currentWeekRange?.end);
+  const reviewDateShort = formatDayMonth(
+    getTwelveWeekReviewDateInWeek(currentWeekRange, reviewDay) ?? currentWeekRange?.end,
+  );
   const isSlowPace = !weekCompletion.isEmpty && leadScoreValue < 50;
 
   return (
@@ -111,7 +114,7 @@ export function WeeklyHeroBeforeReview({
               {mergedIndicators.map((indicator) => {
                 const { total, completed, percent } = getTacticProgress(indicator);
                 const targetCount = total || Number.parseInt(indicator.target, 10) || 1;
-                const unitLabel = indicator.unit?.trim() || "lần";
+                const unitLabel = stripPerWeekUnitSuffix(indicator.unit, "lần");
 
                 return (
                   <div
@@ -177,7 +180,11 @@ export function WeeklyHeroBeforeReview({
             )}
             <p className="text-[14px] text-app-ink-muted tabular-nums">
               {weekCompletion.completed} trên {weekCompletion.total} việc
-              {daysRemaining !== null ? `, còn ${daysRemaining} ngày` : ""}
+              {daysRemaining === 0
+                ? ", hôm nay là ngày cuối"
+                : daysRemaining !== null
+                  ? `, còn ${daysRemaining} ngày`
+                  : ""}
             </p>
           </div>
 

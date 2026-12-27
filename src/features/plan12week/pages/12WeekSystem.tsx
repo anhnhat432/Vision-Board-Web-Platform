@@ -1084,7 +1084,9 @@ export function TwelveWeekSystem() {
             dismissedTriggerKind={dismissedTriggerKind}
             setDismissedTriggerKind={setDismissedTriggerKind}
             handleOpenUpgradeDialog={handleOpenUpgradeDialog}
-            hideSlowPaceRescueBanner={(activeTab === "today" || activeTab === "week") && rescueStatus.severity !== "none"}
+            hideSlowPaceRescueBanner={
+              activeTab === "week" || (activeTab === "today" && rescueStatus.severity !== "none")
+            }
           />
         }
         activeTab={activeTab}

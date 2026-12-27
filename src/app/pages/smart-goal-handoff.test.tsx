@@ -1,8 +1,9 @@
-import { render, screen, waitFor } from "@testing-library/react";
+import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { APP_STORAGE_KEYS, getUserData, LIFE_AREAS, saveUserData } from "../utils/storage";
+import { SCREEN_GUIDE_SEEN_STORAGE_PREFIX } from "../utils/storage-constants";
 import { SMARTGoalSetup } from "./SMARTGoalSetup";
 
 function seedSmartGoalHandoff(focusArea = "Health") {
@@ -25,6 +26,7 @@ function seedSmartGoalHandoff(focusArea = "Health") {
 describe("SMARTGoalSetup handoff", () => {
   beforeEach(() => {
     localStorage.clear();
+    localStorage.setItem(`${SCREEN_GUIDE_SEEN_STORAGE_PREFIX}smart-goal`, "true");
     seedSmartGoalHandoff();
   });
 
@@ -122,8 +124,10 @@ describe("SMARTGoalSetup handoff", () => {
     expect(targetDateInput).not.toBeNull();
     expect(targetDateInput?.value).toBe("");
 
-    // Click "Kiểm tra khả thi" with empty target date
-    const feasibilityBtn = screen.getByRole("button", { name: /Kiểm tra khả thi/i });
+    // Click "Kiểm tra khả thi" in the step action footer with empty target date
+    const actionBar = document.querySelector("[data-smart-mobile-action-bar]") as HTMLElement | null;
+    expect(actionBar).not.toBeNull();
+    const feasibilityBtn = within(actionBar!).getByRole("button", { name: /Kiểm tra khả thi/i });
     await user.click(feasibilityBtn);
 
     // Must remain on Step 5, show validation error, and focus the date input

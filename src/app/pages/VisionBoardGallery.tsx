@@ -32,6 +32,8 @@ import {
   getVisionBoards as backendGetVisionBoards,
 } from "@/services/visionBoardService";
 import { ImageWithFallback } from "../components/figma/ImageWithFallback";
+import { ScreenGuide } from "../components/ScreenGuide";
+import { SCREEN_GUIDES } from "../components/screen-guides";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -82,7 +84,8 @@ function BoardPreviewIcon({ content }: { content: string }) {
 }
 
 /**
- * Clean bento collage preview matching mockup 35 (uses real board items, no hardcoded fake images).
+ * Clean gap-free bento collage preview matching mockup 35 (web + compact mobile).
+ * Adapts spans strictly to real item count so no empty corner gap appears.
  */
 function BoardCollagePreview({ board }: { board: VisionBoard }) {
   const images = useMemo(() => board.items.filter((item) => item.type === "image"), [board.items]);
@@ -91,7 +94,7 @@ function BoardCollagePreview({ board }: { board: VisionBoard }) {
 
   if (images.length === 0 && quotes.length === 0) {
     return (
-      <div className="flex h-[220px] w-full flex-col items-center justify-center gap-2 rounded-control bg-app-bg-subtle p-6 text-center sm:h-[260px]">
+      <div className="flex h-[180px] w-full flex-col items-center justify-center gap-2 rounded-control bg-app-bg-subtle p-6 text-center sm:h-[220px]">
         <p className="text-sm font-medium text-app-ink-muted">Bảng chưa có hình ảnh hoặc câu nói nào</p>
         {icons.length > 0 ? (
           <div className="flex justify-center gap-2 pt-1">
@@ -104,43 +107,71 @@ function BoardCollagePreview({ board }: { board: VisionBoard }) {
     );
   }
 
+  // Order tiles: up to 2 hero images -> primary quote -> remaining images -> secondary quote (max 6 tiles)
+  type PreviewTile =
+    | { id: string; kind: "image"; content: string }
+    | { id: string; kind: "quote-light" | "quote-dark"; content: string };
+
+  const tiles: PreviewTile[] = [];
+  if (images[0]) tiles.push({ id: images[0].id, kind: "image", content: images[0].content });
+  if (images[1]) tiles.push({ id: images[1].id, kind: "image", content: images[1].content });
+  if (quotes[0]) tiles.push({ id: quotes[0].id, kind: "quote-light", content: quotes[0].content });
+  for (const img of images.slice(2, 6)) {
+    if (tiles.length < 6) tiles.push({ id: img.id, kind: "image", content: img.content });
+  }
+  if (quotes[1] && tiles.length < 6) {
+    tiles.push({ id: quotes[1].id, kind: "quote-dark", content: quotes[1].content });
+  }
+
+  const getTileSpanClass = (count: number, index: number): string => {
+    if (count === 1) return "col-span-6 row-span-2";
+    if (count === 2) return "col-span-3 row-span-2";
+    if (count === 3) return "col-span-2 row-span-2";
+    if (count === 4) {
+      if (index === 0) return "col-span-3 row-span-2";
+      if (index === 1) return "col-span-3 row-span-1";
+      return "col-span-3 row-span-1 sm:col-span-3";
+    }
+    if (count === 5) {
+      // Exact 6x2 gap-free rectangle on both mobile & desktop (matches mockup 35 proportions)
+      if (index === 0) return "col-span-2 row-span-2";
+      if (index === 1) return "col-span-2 row-span-2";
+      if (index === 2) return "col-span-2 row-span-1";
+      return "col-span-1 row-span-1";
+    }
+    // 6 tiles: exact 6x3 gap-free bento matching mockup 35
+    if (index === 0) return "col-span-2 row-span-2";
+    if (index === 1) return "col-span-2 row-span-2";
+    if (index === 2) return "col-span-2 row-span-1";
+    if (index === 3) return "col-span-1 row-span-2";
+    if (index === 4) return "col-span-1 row-span-2";
+    return "col-span-4 row-span-1";
+  };
+
   return (
-    <div className="grid auto-rows-[96px] grid-cols-2 gap-2.5 sm:auto-rows-[120px] sm:grid-cols-6">
-      {images[0] ? (
-        <div className="col-span-2 row-span-2 overflow-hidden rounded-control bg-app-bg-subtle sm:col-span-2">
-          <ImageWithFallback src={images[0].content} alt={board.name} className="h-full w-full object-cover" />
-        </div>
-      ) : null}
-
-      {images[1] ? (
-        <div className="col-span-2 row-span-2 overflow-hidden rounded-control bg-app-bg-subtle sm:col-span-2">
-          <ImageWithFallback src={images[1].content} alt={board.name} className="h-full w-full object-cover" />
-        </div>
-      ) : null}
-
-      {quotes[0] ? (
-        <div className="col-span-2 flex items-end rounded-control bg-app-highlight p-4 font-serif text-base font-bold leading-snug text-app-band sm:col-span-2">
-          <p className="line-clamp-3">{quotes[0].content}</p>
-        </div>
-      ) : null}
-
-      {images.slice(2, 6).map((imgItem, idx) => (
-        <div
-          key={imgItem.id}
-          className={cn(
-            "overflow-hidden rounded-control bg-app-bg-subtle",
-            idx < 2 ? "row-span-2 sm:col-span-1" : "sm:col-span-1",
-          )}
-        >
-          <ImageWithFallback src={imgItem.content} alt={board.name} className="h-full w-full object-cover" />
-        </div>
-      ))}
-
-      {quotes[1] ? (
-        <div className="col-span-2 flex items-end rounded-control bg-app-band p-4 font-serif text-base font-bold leading-snug text-white sm:col-span-2">
-          <p className="line-clamp-2">{quotes[1].content}</p>
-        </div>
-      ) : null}
+    <div className="grid grid-flow-dense auto-rows-[76px] grid-cols-6 gap-2 sm:auto-rows-[116px] sm:gap-2.5">
+      {tiles.map((tile, index) => {
+        const spanClass = getTileSpanClass(tiles.length, index);
+        if (tile.kind === "image") {
+          return (
+            <div key={tile.id} className={cn("overflow-hidden rounded-control bg-app-bg-subtle", spanClass)}>
+              <ImageWithFallback src={tile.content} alt={board.name} className="h-full w-full object-cover" />
+            </div>
+          );
+        }
+        return (
+          <div
+            key={tile.id}
+            className={cn(
+              "flex items-end rounded-control p-2.5 font-serif text-xs font-bold leading-snug sm:p-4 sm:text-base",
+              tile.kind === "quote-light" ? "bg-app-highlight text-app-band" : "bg-app-band text-white",
+              spanClass,
+            )}
+          >
+            <p className="line-clamp-3">{tile.content}</p>
+          </div>
+        );
+      })}
     </div>
   );
 }
@@ -187,7 +218,7 @@ function BoardListView({
                     </Badge>
                   </div>
                   <p className="mt-0.5 text-xs text-app-ink-muted">
-                    Sửa lần cuối {formatDisplayDate(board.createdAt)} · {imageCount} ảnh · {quoteCount} câu nói
+                    Tạo ngày {formatDisplayDate(board.createdAt)} · {imageCount} ảnh · {quoteCount} câu nói
                   </p>
                 </div>
               </div>
@@ -284,7 +315,7 @@ function BoardGridCard({
                 )
               ) : null}
             </div>
-            <p className="mt-1 text-sm text-app-ink-muted">Sửa lần cuối {formatDisplayDate(board.createdAt)}</p>
+            <p className="mt-1 text-sm text-app-ink-muted">Tạo ngày {formatDisplayDate(board.createdAt)}</p>
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
@@ -501,6 +532,7 @@ export function VisionBoardGallery() {
       </AlertDialog>
 
       {/* Clean page header matching mockup 35 */}
+      <ScreenGuide {...SCREEN_GUIDES.visionBoardGallery} />
       <header className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
         <div className="space-y-1">
           <h1 data-slot="page-hero-title" className="font-serif text-3xl font-bold leading-tight text-app-ink sm:text-4xl">

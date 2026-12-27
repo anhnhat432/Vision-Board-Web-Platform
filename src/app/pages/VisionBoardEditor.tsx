@@ -282,7 +282,7 @@ export function VisionBoardEditor() {
     return () => mql.removeEventListener("change", onChange);
   }, []);
   const canvasExportRef = useRef<HTMLDivElement>(null);
-  const boardNameInputRef = useRef<HTMLInputElement>(null);
+  const boardNameInputRef = useRef<HTMLTextAreaElement>(null);
   const handledQueryActionRef = useRef(false);
   const blocker = useBlocker(hasUnsavedChanges);
   const editorUserData = useMemo(() => getUserData(), []);
@@ -771,12 +771,21 @@ export function VisionBoardEditor() {
     setHasUnsavedChanges(true);
   }, []);
 
+  useEffect(() => {
+    const el = boardNameInputRef.current;
+    if (!el || isResolvingBoard || !board) return;
+    el.style.height = "auto";
+    el.style.height = `${el.scrollHeight}px`;
+    el.setAttribute("data-title-len", String(boardName.length));
+    el.setAttribute("data-layout", isDesktop ? "desktop" : "mobile");
+  }, [board, boardName.length, isDesktop, isResolvingBoard]);
+
   if (isResolvingBoard || !board) return null;
 
   const selectedItem = selectedItemId ? board.items.find((item) => item.id === selectedItemId) : undefined;
 
   return (
-    <div className="mx-auto w-full max-w-[1192px] space-y-5 px-4 pb-12 pt-5 sm:px-6 lg:px-8 lg:pt-7">
+    <div className="mx-auto w-full max-w-[1192px] px-5 pb-20 pt-5 lg:px-12 lg:pb-14 lg:pt-7">
       <UpgradePaywallDialog
         open={isVisionBoardLimitPaywallOpen}
         onOpenChange={setIsVisionBoardLimitPaywallOpen}
@@ -830,7 +839,7 @@ export function VisionBoardEditor() {
         year={boardYear}
       />
 
-      <div aria-hidden={isWizardOpen} className={isWizardOpen ? "hidden" : "contents"}>
+      <div aria-hidden={isWizardOpen} className={isWizardOpen ? "hidden" : "space-y-6"}>
 
         {/* Export Dialog */}
         <Dialog open={isExportDialogOpen} onOpenChange={setIsExportDialogOpen}>
@@ -1458,7 +1467,7 @@ export function VisionBoardEditor() {
         </Dialog>
 
         {/* Page Header matching mockup 36 */}
-        <header className="space-y-2">
+        <header className="space-y-3">
           <div className="flex items-center justify-between gap-2">
             <Link
               to="/gallery"
@@ -1471,19 +1480,26 @@ export function VisionBoardEditor() {
           </div>
 
           <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
-            <div className="flex min-w-0 flex-1 flex-col gap-2 sm:flex-row sm:items-center sm:gap-2.5">
+            <div className="flex min-w-0 flex-1 flex-col gap-2.5 sm:flex-row sm:items-center sm:gap-2.5">
               <h1 className="sr-only">{boardName.trim() || "Bảng tầm nhìn mới"}</h1>
-              <Input
+              <textarea
                 ref={boardNameInputRef}
+                rows={1}
                 aria-label="Tên vision board"
                 placeholder="Tên vision board của bạn"
                 value={boardName}
                 onChange={(event) => {
-                  setBoardName(event.target.value);
+                  setBoardName(event.target.value.replace(/\r?\n/g, " "));
                   setHasUnsavedChanges(true);
                 }}
+                onKeyDown={(event) => {
+                  if (event.key === "Enter") {
+                    event.preventDefault();
+                    event.currentTarget.blur();
+                  }
+                }}
                 className={cn(
-                  "h-auto w-full min-w-0 flex-1 rounded-control py-1 font-serif text-[26px] font-extrabold leading-tight tracking-tight text-app-ink shadow-none transition-colors sm:text-[32px]",
+                  "min-h-[38px] w-full min-w-0 flex-1 resize-none overflow-hidden rounded-control border py-1 font-serif text-[26px] font-extrabold leading-[1.18] tracking-tight text-app-ink shadow-none outline-none transition-colors focus-visible:ring-2 focus-visible:ring-app-accent/35 sm:text-[32px]",
                   boardName.trim()
                     ? "border-transparent bg-transparent px-0 hover:border-app-line focus-visible:border-app-accent focus-visible:bg-app-surface focus-visible:px-3"
                     : "border-app-line bg-app-surface px-3",
@@ -1566,7 +1582,7 @@ export function VisionBoardEditor() {
                 onItemPositionChange={handleUpdateItemPosition}
                 onItemDelete={handleDeleteItem}
                 onItemSelect={setSelectedItemId}
-                className="h-[340px] sm:h-[480px] lg:h-[560px]"
+                className="h-[460px] sm:h-[520px] lg:h-[580px]"
                 emptyStateSlot={
                   board.items.length === 0 ? (
                     <div className="absolute inset-0 flex items-center justify-center p-4 sm:p-8">
@@ -1632,10 +1648,10 @@ export function VisionBoardEditor() {
           </aside>
         </div>
 
-        {/* Mobile Missing Areas & Bottom Actions matching mobile/36-soan-vision-board.png */}
+        {/* Mobile Missing Areas & Sticky Save Bar matching mobile/36-soan-vision-board.png */}
         {!isDesktop ? (
-          <div className="space-y-5">
-            <section className="space-y-2.5">
+          <div className="space-y-6 pt-1">
+            <section className="space-y-3">
               <h2 className="font-serif text-[18px] font-bold tracking-tight text-app-ink">Mảng chưa có hình</h2>
               {missingAreas.length > 0 ? (
                 <div className="flex flex-wrap gap-2">
@@ -1672,7 +1688,7 @@ export function VisionBoardEditor() {
               </Button>
             </div>
 
-            <div className="border-t border-app-line pt-4">
+            <div className="sticky bottom-[calc(4rem+env(safe-area-inset-bottom))] z-20 -mx-5 border-t border-app-line bg-app-bg/95 px-5 py-3 backdrop-blur-sm">
               <Button
                 type="button"
                 size="lg"

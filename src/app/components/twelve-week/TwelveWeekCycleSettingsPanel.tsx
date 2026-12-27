@@ -1,4 +1,5 @@
 import { type ReactNode, useState } from "react";
+import { stripPerWeekUnitSuffix } from "../../utils/storage-twelve-week";
 import { LOAD_OPTIONS, REVIEW_DAYS, STATUS_OPTIONS } from "../../utils/twelve-week-system-ui";
 import {
   AlertDialog,
@@ -194,7 +195,7 @@ export function TwelveWeekCycleSettingsPanel({
                       <div className="min-w-0">
                         <p className="break-words text-[15px] font-semibold text-app-ink">{indicator.name}</p>
                         <p className="mt-0.5 text-[13px] text-app-ink-muted">
-                          {indicator.target || "1"} {indicator.unit || "lần"} mỗi tuần
+                          {indicator.target || "1"} {stripPerWeekUnitSuffix(indicator.unit, "lần")} mỗi tuần
                         </p>
                       </div>
                     </div>

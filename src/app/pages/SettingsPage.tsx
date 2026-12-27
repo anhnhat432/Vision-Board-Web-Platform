@@ -26,6 +26,8 @@ import { useAutoCloudSyncContext } from "@/features/plan12week/hooks/AutoCloudSy
 import { useAuthContext } from "@/lib/auth/AuthContext";
 import { deleteAccount, exportAccountData } from "@/services/syncService";
 import { LocalDataImportManager } from "../components/LocalDataImportManager";
+import { ScreenGuide } from "../components/ScreenGuide";
+import { SCREEN_GUIDES } from "../components/screen-guides";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -331,6 +333,14 @@ export function SettingsPage() {
       ? "Dữ liệu đang lưu trên thiết bị này. Đăng nhập để sao lưu vào tài khoản và dùng tiếp trên thiết bị khác."
       : null;
 
+  const hasLastSyncError = Boolean(
+    autoSyncState.lastResult &&
+      (autoSyncState.lastResult.status === "error" ||
+        autoSyncState.lastResult.status === "drain_failed" ||
+        autoSyncState.lastResult.status === "unsafe" ||
+        autoSyncState.lastResult.status === "conflict"),
+  );
+
   const SyncIcon =
     autoSyncState.pauseReason === "local_import_pending" || syncBlockedByEmailVerification
       ? ShieldAlert
@@ -340,9 +350,11 @@ export function SettingsPage() {
           ? Loader2
           : !autoSyncState.online
             ? WifiOff
-            : autoSyncState.pendingCount > 0
-              ? Upload
-              : CheckCircle2;
+            : hasLastSyncError
+              ? AlertTriangle
+              : autoSyncState.pendingCount > 0
+                ? Upload
+                : CheckCircle2;
 
   const syncHeadline =
     autoSyncState.pauseReason === "local_import_pending"
@@ -355,9 +367,11 @@ export function SettingsPage() {
             ? "Đang sao lưu"
             : !autoSyncState.online
               ? "Đang mất kết nối"
-              : autoSyncState.pendingCount > 0
-                ? "Đang chờ đồng bộ"
-                : "Đã sao lưu";
+              : hasLastSyncError
+                ? "Sao lưu gặp lỗi"
+                : autoSyncState.pendingCount > 0
+                  ? "Đang chờ đồng bộ"
+                  : "Đã sao lưu";
 
   const syncStatusMessage =
     autoSyncState.pauseReason === "local_import_pending"
@@ -370,10 +384,14 @@ export function SettingsPage() {
             ? "Bạn đang mất kết nối. Dữ liệu vẫn được lưu trên thiết bị và sẽ gửi lên tài khoản khi có mạng."
             : autoSyncState.syncing
               ? "Đang sao lưu lên tài khoản. Bạn có thể tiếp tục dùng ứng dụng."
-              : "Sao lưu sẵn sàng. Dữ liệu lưu trên thiết bị trước, rồi đồng bộ lên tài khoản.";
+              : hasLastSyncError
+                ? "Lần đồng bộ gần nhất gặp lỗi. Dữ liệu trên thiết bị vẫn an toàn, bạn có thể thử kiểm tra lại."
+                : "Sao lưu sẵn sàng. Dữ liệu lưu trên thiết bị trước, rồi đồng bộ lên tài khoản.";
 
   return (
-    <div className="mx-auto flex w-full max-w-[780px] min-w-0 flex-col gap-6 px-5 pb-14 pt-5 lg:gap-7 lg:px-8 lg:pb-16 lg:pt-8">
+    <div className="mx-auto w-full max-w-[1192px] min-w-0 px-5 pb-14 pt-5 lg:px-12 lg:pb-16 lg:pt-8">
+      <ScreenGuide {...SCREEN_GUIDES.settings} />
+      <div className="flex max-w-[780px] min-w-0 flex-col gap-6 lg:gap-7">
       <h1 className="font-serif text-[29px] font-bold leading-[1.12] tracking-[-0.02em] text-app-ink lg:text-[38px]">
         Cài đặt
       </h1>
@@ -575,7 +593,11 @@ export function SettingsPage() {
                 <SyncIcon
                   className={cn(
                     "mt-0.5 size-5 shrink-0",
-                    autoSyncState.syncing ? "animate-spin text-app-accent" : "text-app-ink-muted",
+                    autoSyncState.syncing
+                      ? "animate-spin text-app-accent"
+                      : hasLastSyncError && autoSyncState.online
+                        ? "text-app-status-warning"
+                        : "text-app-ink-muted",
                   )}
                   aria-hidden="true"
                 />
@@ -672,10 +694,13 @@ export function SettingsPage() {
           ) : null}
 
           {/* Local import row */}
-          <div className="flex min-h-14 items-center justify-between gap-3 px-4 py-3 sm:px-5">
+          <div className="flex flex-wrap items-center justify-between gap-3 px-4 py-3.5 sm:px-5">
             <span className="flex min-w-0 items-center gap-3.5">
               <Upload className="size-5 shrink-0 text-app-ink-muted" aria-hidden="true" />
-              <span className="text-[15px] font-semibold text-app-ink">Nhập dữ liệu</span>
+              <span className="min-w-0">
+                <span className="block text-[15px] font-semibold text-app-ink">Khôi phục từ tệp sao lưu</span>
+                <span className="block text-[12px] text-app-ink-muted">Chọn tệp JSON đã tải về trước đó</span>
+              </span>
             </span>
             <LocalDataImportManager
               currentData={userData}
@@ -965,6 +990,7 @@ export function SettingsPage() {
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
+      </div>
     </div>
   );
 }

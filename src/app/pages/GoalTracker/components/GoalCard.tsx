@@ -29,6 +29,7 @@ import {
 import { cn } from "@/app/components/ui/utils";
 import type { Goal, PricingPlanCode } from "@/app/utils/storage";
 import {
+  getGoalExecutionStats,
   getLifeAreaLabel,
   getTwelveWeekCurrentWeek,
   getTwelveWeekTodayTasks,
@@ -55,7 +56,7 @@ interface GoalCardProps {
   isOverdue: boolean;
   isNearDeadline: boolean;
   handleToggleTask: (goalId: string, taskId: string) => void;
-  openTwelveWeekCenter: (goalId: string) => void;
+  openTwelveWeekCenter: (goalId: string, tab?: "today" | "week") => void;
   setGoalToDelete: (goalId: string) => void;
 }
 
@@ -110,18 +111,26 @@ export function GoalCard({
   }, [system, todayTasks, goal.tasks]);
 
   const completionDetails = useMemo(() => getGoalCompletionDetails(goal), [goal]);
+  const executionStats = useMemo(() => getGoalExecutionStats(goal), [goal]);
+  const isReviewDueToday = Boolean(system && progress < 100 && executionStats.reviewDueToday);
+
   const health = useMemo(() => {
-    if (system && progress < 100) {
+    // Ưu tiên: hoàn thành -> trễ hạn -> đến ngày đánh giá -> sắp đến hạn -> đang chậm -> đang đi đều
+    const baseHealth = getGoalHealthStatus(goal, progress, isOverdue, isNearDeadline);
+    if (progress === 100 || isOverdue || executionStats.reviewDueToday || isNearDeadline) {
+      return baseHealth;
+    }
+    if (system) {
       const currentWeekCompletion = getTwelveWeekWeekCompletion(system, systemCurrentWeek);
-      if (currentWeekCompletion.total > 0 && currentWeekCompletion.percent < 50 && !isOverdue) {
+      if (currentWeekCompletion.total > 0 && currentWeekCompletion.percent < 50) {
         return {
           label: "Đang chậm",
           bgClass: "bg-app-status-warning/15 text-app-status-warning border border-app-status-warning/30",
         };
       }
     }
-    return getGoalHealthStatus(goal, progress, isOverdue, isNearDeadline);
-  }, [goal, isNearDeadline, isOverdue, progress, system, systemCurrentWeek]);
+    return baseHealth;
+  }, [executionStats.reviewDueToday, goal, isNearDeadline, isOverdue, progress, system, systemCurrentWeek]);
 
   const areaLabel = getLifeAreaLabel(goal.category);
   const deadlineText = formatDeadline(goal.deadline);
@@ -242,10 +251,10 @@ export function GoalCard({
           <div className="flex flex-col gap-2 sm:flex-row sm:items-center lg:shrink-0">
             <Button
               type="button"
-              onClick={() => openTwelveWeekCenter(goal.id)}
+              onClick={() => openTwelveWeekCenter(goal.id, isReviewDueToday ? "week" : "today")}
               className="min-h-10 bg-app-accent text-[var(--app-ink-on-accent)] hover:bg-app-accent-hover"
             >
-              Mở kế hoạch
+              {isReviewDueToday ? "Đánh giá tuần" : "Mở kế hoạch"}
             </Button>
             <FutureSelfLetter goalId={goal.id} progress={progress} system={system} />
             {progress === 100 ? (
