@@ -34,21 +34,17 @@ export function WeeklyRail({
     <section
       data-testid="weekly-week-selector"
       aria-labelledby="weekly-cycle-rail-heading"
-      className="rounded-card border border-app-line bg-app-surface p-4 sm:p-5"
+      className="rounded-card bg-[var(--app-band)] p-4 sm:p-6"
     >
-      <div className="mb-3 flex items-center justify-between gap-3">
-        <h2 id="weekly-cycle-rail-heading" className="text-[15px] font-bold text-app-ink">
-          Nhịp độ chu kỳ 12 tuần
-        </h2>
-        <span className="rounded-full bg-app-accent-soft px-3 py-1 text-xs font-bold text-app-accent">
-          Tuần {currentWeek} đang là trọng tâm
-        </span>
-      </div>
+      <h2 id="weekly-cycle-rail-heading" className="sr-only">
+        Nhịp độ chu kỳ {totalWeeks} tuần
+      </h2>
       <TwelveWeekCycleRail
         weeks={weeks}
         selectedWeek={selectedWeek}
         onSelectWeek={onSelectWeek}
-        label="Nhịp độ chu kỳ 12 tuần"
+        label={`Nhịp độ chu kỳ ${totalWeeks} tuần`}
+        variant="band"
       />
     </section>
   );

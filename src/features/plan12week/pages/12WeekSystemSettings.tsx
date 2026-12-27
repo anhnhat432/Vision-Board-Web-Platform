@@ -269,10 +269,10 @@ export function TwelveWeekSystemSettings() {
       <AlertDialog open={isResetDialogOpen} onOpenChange={setIsResetDialogOpen}>
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>Reset chu kỳ 12 tuần?</AlertDialogTitle>
+            <AlertDialogTitle>Làm mới chu kỳ 12 tuần?</AlertDialogTitle>
             <AlertDialogDescription>
-              Hành động này sẽ xóa toàn bộ việc, check-in và review của chu kỳ hiện tại để bạn bắt đầu lại từ tuần này.
-              Bạn sẽ không mất dữ liệu các chu kỳ trước đó.
+              Hành động này sẽ xóa toàn bộ việc, check-in và đánh giá tuần của chu kỳ hiện tại để bạn bắt đầu lại từ
+              tuần 1. Mục tiêu và các việc lặp lại vẫn được giữ nguyên.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
@@ -282,9 +282,9 @@ export function TwelveWeekSystemSettings() {
                 handleResetCycle();
                 navigate("/12-week-system");
               }}
-              className="bg-app-status-error hover:bg-app-status-error/90 text-white"
+              className="bg-app-status-error text-white hover:bg-app-status-error/90 dark:text-[var(--app-ink-on-accent)]"
             >
-              Reset chu kỳ
+              Làm mới chu kỳ
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
@@ -295,15 +295,15 @@ export function TwelveWeekSystemSettings() {
           <AlertDialogHeader>
             <AlertDialogTitle>Xóa dữ liệu cục bộ?</AlertDialogTitle>
             <AlertDialogDescription>
-              Hành động này sẽ xóa log, hàng chờ đồng bộ và trạng thái nhắc việc trên thiết bị này. Dữ liệu chính của
-              bạn (mục tiêu, kế hoạch, việc, check-in, review) sẽ không bị ảnh hưởng.
+              Hành động này sẽ xóa nhật ký sự kiện, hàng chờ đồng bộ và trạng thái nhắc việc trên thiết bị này. Dữ liệu
+              chính của bạn (mục tiêu, kế hoạch, việc, check-in, đánh giá tuần) sẽ không bị ảnh hưởng.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
             <AlertDialogCancel>Hủy</AlertDialogCancel>
             <AlertDialogAction
               onClick={handleClearLocalSignals}
-              className="bg-app-status-error hover:bg-app-status-error/90 text-white"
+              className="bg-app-status-error text-white hover:bg-app-status-error/90 dark:text-[var(--app-ink-on-accent)]"
             >
               Xóa dữ liệu cục bộ
             </AlertDialogAction>
@@ -397,6 +397,7 @@ export function TwelveWeekSystemSettings() {
             onNavigateGoals={() => navigate("/goals")}
             onNavigateJournal={() => navigate("/journal")}
             onNavigateSetup={() => navigate("/life-insight")}
+            onNavigateSettings={() => navigate("/settings")}
           />
         </Suspense>
       </TabErrorBoundary>

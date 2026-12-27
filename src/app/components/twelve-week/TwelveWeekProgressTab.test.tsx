@@ -205,7 +205,7 @@ describe("TwelveWeekProgressTab", () => {
         hasReviewedCurrentWeek: false,
         hasAnyTasks: true,
       },
-      "Mở Cycle Review",
+      "Mở tổng kết chu kỳ",
     ],
     [
       "open work this week",
@@ -229,7 +229,7 @@ describe("TwelveWeekProgressTab", () => {
         hasReviewedCurrentWeek: false,
         hasAnyTasks: true,
       },
-      "Mở review tuần",
+      "Mở đánh giá tuần",
     ],
     [
       "review completed",
@@ -265,7 +265,7 @@ describe("TwelveWeekProgressTab", () => {
         hasReviewedCurrentWeek: false,
         hasAnyTasks: false,
       },
-      "Hoàn tất setup trong Cài đặt",
+      "Hoàn tất thiết lập trong Cài đặt",
     ],
   ])("maps next action for %s", (_caseName, input, expectedLabel) => {
     expect(getProgressNextActionSuggestion(input).label).toBe(expectedLabel);

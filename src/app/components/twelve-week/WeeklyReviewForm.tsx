@@ -348,12 +348,12 @@ export function WeeklyReviewForm({
           )}
           <Button
             type="button"
-            className="min-h-11 bg-app-warm text-white hover:bg-app-warm-hover"
+            className="min-h-11 bg-app-warm text-[var(--app-ink-on-warm)] hover:bg-app-warm-hover"
             onClick={onSaveWeeklyReview}
             disabled={isSavingReview || !canSubmitWeeklyReview}
             aria-busy={isSavingReview}
           >
-            {isSavingReview ? "Đang lưu…" : "Lưu review"}
+            {isSavingReview ? "Đang lưu…" : "Lưu đánh giá"}
           </Button>
         </div>
       </section>
@@ -395,7 +395,7 @@ export function WeeklyReviewForm({
           <Button
             type="button"
             size="lg"
-            className="min-h-12 w-full rounded-xl bg-app-warm text-sm font-bold text-white hover:bg-app-warm-hover"
+            className="min-h-12 w-full rounded-xl bg-app-warm text-sm font-bold text-[var(--app-ink-on-warm)] hover:bg-app-warm-hover"
             onClick={onSaveWeeklyReview}
             disabled={isSavingReview || !canSubmitWeeklyReview}
             aria-busy={isSavingReview}
@@ -406,7 +406,7 @@ export function WeeklyReviewForm({
                 Đang lưu…
               </>
             ) : (
-              "Lưu review"
+              "Lưu đánh giá"
             )}
           </Button>
         </div>

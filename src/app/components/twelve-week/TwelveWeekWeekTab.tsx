@@ -410,16 +410,18 @@ export function TwelveWeekWeekTab({
         </AlertDialogContent>
       </AlertDialog>
 
-      {rescueStatus && rescueStatus.severity !== "none" && (
-        <TwelveWeekRescueNudge
-          status={rescueStatus}
-          variant="week"
-          onPickTinyTask={onPickTinyTask ?? onOpenTodayTab}
-          onOpenWeekTab={onOpenTodayTab}
-          onReducePlan={onReducePlan}
-          onReviewPlan={onApplySuggestedPlan}
-        />
-      )}
+      {rescueStatus &&
+        rescueStatus.severity !== "none" &&
+        !(isCurrentWeekSelected && !reviewIsCompleted && !canShowFormReview) && (
+          <TwelveWeekRescueNudge
+            status={rescueStatus}
+            variant="week"
+            onPickTinyTask={onPickTinyTask ?? onOpenTodayTab}
+            onOpenWeekTab={onOpenTodayTab}
+            onReducePlan={onReducePlan}
+            onReviewPlan={onApplySuggestedPlan}
+          />
+        )}
 
       <WeeklyRail
         totalWeeks={system.totalWeeks}
@@ -470,6 +472,8 @@ export function TwelveWeekWeekTab({
                 formatCalendarDate={formatCalendarDate}
                 getReviewDayLabel={(day) => getReviewDayLabel(String(day))}
                 reviewDay={system.reviewDay}
+                isCurrentWeek={isCurrentWeekSelected}
+                onReducePlan={onReducePlan}
                 onStartEarlyReview={() => {
                   if (onPrepareReviewEdit && !onPrepareReviewEdit(selectedWeek)) return;
                   setIsStartingEarly(true);

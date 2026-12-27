@@ -175,7 +175,7 @@ export function CycleReviewPanel({
 
           <div className="flex flex-col gap-3 sm:flex-row">
             <Button
-              className="w-full bg-app-warm text-white hover:bg-app-warm/90 sm:w-auto"
+              className="w-full bg-app-warm text-[var(--app-ink-on-warm)] hover:bg-app-warm/90 sm:w-auto"
               onClick={() => onSaveCycleReview({ lessons: sanitizedLessons, summary })}
             >
               <Save className="mr-2 h-4 w-4" />

@@ -1,20 +1,9 @@
-import {
-  ArrowDown,
-  ArrowRight,
-  ArrowUp,
-  BarChart3,
-  CalendarDays,
-  CheckCircle2,
-  Flag,
-  Minus,
-  Sparkles,
-  Target,
-} from "lucide-react";
-import { interpretProgressTrend, type ProgressTrendInterpretation } from "@/features/plan12week/logic";
-import { formatCalendarDate } from "../../utils/storage";
+import { interpretProgressTrend } from "@/features/plan12week/logic";
+import { getTwelveWeekWeekRange } from "../../utils/storage-twelve-week";
 import type { TwelveWeekSystem } from "../../utils/storage-types";
+import type { HeatmapCell } from "../../utils/twelve-week-system-ui";
+import { MamArtwork } from "../shared/MascotArtwork";
 import { Button } from "../ui/button";
-import { Card, CardContent } from "../ui/card";
 import { getProgressNextActionSuggestion, type ProgressNextActionSuggestion } from "./TwelveWeekProgressTab";
 
 interface WeekRange {
@@ -37,51 +26,15 @@ interface ProgressSummaryCardProps {
   reviewDoneCount: number;
   weekCompletion: WeekCompletionSummary;
   reviewDueToday?: boolean;
+  hasAdvancedAnalytics?: boolean;
+  executionHeatmap?: HeatmapCell[];
   onOpenTodayTab?: () => void;
   onOpenWeekTab?: () => void;
   onOpenSettingsTab?: () => void;
   onOpenCycleReview?: () => void;
+  onOpenUpgradeAnalytics?: () => void;
   onNavigateToSetup?: () => void;
   onViewFull?: () => void;
-}
-
-function getNarrativeStyle(level: ProgressTrendInterpretation["level"]) {
-  switch (level) {
-    case "on_track":
-      return {
-        container:
-          "border-app-line bg-white dark:bg-app-surface rounded-card",
-        badge: "border-app-accent/15 bg-app-accent-soft/80 text-app-accent px-3 py-1 rounded-full",
-        badgeLabel: "Đang đúng nhịp",
-      };
-    case "early":
-      return {
-        container:
-          "border-app-line bg-white dark:bg-app-surface rounded-card",
-        badge: "border-app-accent/15 bg-app-accent-soft/80 text-app-accent px-3 py-1 rounded-full",
-        badgeLabel: "Mới bắt đầu",
-      };
-    case "slowing":
-      return {
-        container:
-          "border-app-line bg-white dark:bg-app-surface rounded-card",
-        badge: "border-app-warm/20 bg-app-warm-soft/80 text-app-warm-strong px-3 py-1 rounded-full",
-        badgeLabel: "Cần chú ý",
-      };
-    case "at_risk":
-      return {
-        container:
-          "border-app-line bg-white dark:bg-app-surface rounded-card",
-        badge: "border-app-warm/25 bg-app-warm-soft text-app-warm-strong px-3 py-1 rounded-full",
-        badgeLabel: "Cần quay lại nhịp",
-      };
-    default:
-      return {
-        container: "border-app-line bg-white dark:bg-app-surface rounded-card",
-        badge: "border-app-line bg-app-bg text-app-ink-soft px-3 py-1 rounded-full",
-        badgeLabel: "Chưa có dữ liệu",
-      };
-  }
 }
 
 function pickNextActionHandler(
@@ -100,6 +53,29 @@ function pickNextActionHandler(
   return callbacks.onOpenTodayTab;
 }
 
+function formatDayMonth(dateStr: string | undefined): string {
+  if (!dateStr) return "";
+  const parsed = new Date(`${dateStr}T00:00:00`);
+  if (Number.isNaN(parsed.getTime())) return "";
+  return `${parsed.getDate()}/${parsed.getMonth() + 1}`;
+}
+
+function formatReviewedWeeksSummary(reviewedWeekNumbers: number[]): string {
+  if (reviewedWeekNumbers.length === 0) return "Chưa có tuần nào";
+  const sorted = [...reviewedWeekNumbers].sort((a, b) => a - b);
+  if (sorted.length === 1) return `Tuần ${sorted[0]}`;
+  if (sorted.length === 2) return `Tuần ${sorted[0]} và ${sorted[1]}`;
+  return `Tuần ${sorted[0]} đến ${sorted[sorted.length - 1]}`;
+}
+
+function formatMilestoneList(milestones: number[]): string {
+  if (milestones.length === 0) return "";
+  if (milestones.length === 1) return `Tuần ${milestones[0]} là mốc kiểm tra`;
+  const last = milestones[milestones.length - 1];
+  const head = milestones.slice(0, -1).join(", ");
+  return `Tuần ${head} và ${last} là mốc kiểm tra`;
+}
+
 export function ProgressSummaryCard({
   system,
   currentWeek,
@@ -109,10 +85,13 @@ export function ProgressSummaryCard({
   reviewDoneCount,
   weekCompletion,
   reviewDueToday = false,
+  hasAdvancedAnalytics = false,
+  executionHeatmap = [],
   onOpenTodayTab,
   onOpenWeekTab,
   onOpenSettingsTab,
   onOpenCycleReview,
+  onOpenUpgradeAnalytics,
   onNavigateToSetup,
   onViewFull,
 }: ProgressSummaryCardProps) {
@@ -120,7 +99,9 @@ export function ProgressSummaryCard({
   const boundedCurrentWeek = Math.min(Math.max(currentWeek, 1), boundedTotalWeeks);
   const previousWeekEntry = system.scoreboard.find((entry) => entry.weekNumber === boundedCurrentWeek - 1);
   const previousWeekScore =
-    previousWeekEntry && previousWeekEntry.weeklyScore > 0 ? previousWeekEntry.weeklyScore : null;
+    previousWeekEntry && (previousWeekEntry.leadCompletionPercent > 0 || previousWeekEntry.weeklyScore > 0)
+      ? previousWeekEntry.leadCompletionPercent || previousWeekEntry.weeklyScore
+      : null;
   const hasAnyTasks = system.scoreboard.some((entry) => entry.weeklyScore > 0) || system.taskInstances.length > 0;
 
   const trend = interpretProgressTrend({
@@ -133,11 +114,12 @@ export function ProgressSummaryCard({
     reviewDueToday,
     hasAnyTasks,
   });
-  const narrativeStyle = getNarrativeStyle(trend.level);
+
   const currentWeekScoreboardEntry = system.scoreboard.find((entry) => entry.weekNumber === currentWeek);
   const hasReviewedCurrentWeek =
     currentWeekScoreboardEntry?.reviewDone ||
     Boolean(system.weeklyReviews.find((review) => review.weekNumber === currentWeek)?.reviewCompleted);
+
   const nextActionSuggestion = getProgressNextActionSuggestion({
     currentWeek,
     totalWeeks: boundedTotalWeeks,
@@ -146,6 +128,7 @@ export function ProgressSummaryCard({
     hasReviewedCurrentWeek,
     hasAnyTasks,
   });
+
   const nextActionHandler = pickNextActionHandler(nextActionSuggestion, {
     onOpenTodayTab,
     onOpenWeekTab,
@@ -154,255 +137,281 @@ export function ProgressSummaryCard({
     onNavigateToSetup,
   });
 
-  const isEarlyState = trend.level === "early" || trend.level === "no_data";
-  const reviewedWeeks = new Set(
-    system.weeklyReviews.filter((review) => review.reviewCompleted).map((review) => review.weekNumber),
-  );
+  const reviewedWeekNumbers = system.weeklyReviews
+    .filter((review) => review.reviewCompleted)
+    .map((review) => review.weekNumber);
+  const reviewedWeeks = new Set(reviewedWeekNumbers);
   const milestoneWeekList = [4, 8, 12].filter((weekNumber) => weekNumber <= boundedTotalWeeks);
   const milestoneWeeks = new Set(milestoneWeekList);
   const cycleWeeks = Array.from({ length: boundedTotalWeeks }, (_, index) => index + 1);
-  const nextMilestoneWeek = milestoneWeekList.find((weekNumber) => weekNumber >= boundedCurrentWeek);
-  const nextMilestoneLabel = nextMilestoneWeek ? `Week ${nextMilestoneWeek}` : `Week ${boundedTotalWeeks}`;
+  const nextMilestoneWeek = milestoneWeekList.find((weekNumber) => weekNumber >= boundedCurrentWeek) ?? boundedTotalWeeks;
+  const nextMilestoneLabel = `Tuần ${nextMilestoneWeek}`;
   const previousMilestoneWeek = [...milestoneWeekList].reverse().find((weekNumber) => weekNumber < boundedCurrentWeek);
   const currentPhaseStartWeek = previousMilestoneWeek ?? boundedCurrentWeek;
-  const currentPhaseEndWeek = nextMilestoneWeek ?? boundedTotalWeeks;
+  const currentPhaseEndWeek = nextMilestoneWeek;
   const currentPhaseLabel =
     currentPhaseStartWeek === currentPhaseEndWeek
-      ? `Week ${currentPhaseStartWeek}`
-      : `Week ${currentPhaseStartWeek} -> Week ${currentPhaseEndWeek}`;
+      ? `Tuần ${currentPhaseStartWeek}`
+      : `Tuần ${currentPhaseStartWeek} đến Tuần ${currentPhaseEndWeek}`;
+
+  const nextMilestoneRange = getTwelveWeekWeekRange(system, nextMilestoneWeek);
+  const nextMilestoneDateText = nextMilestoneRange?.start
+    ? `Bắt đầu ${formatDayMonth(nextMilestoneRange.start)}`
+    : currentPhaseLabel;
+
+  const getWeekCompletionPercent = (weekNumber: number): number => {
+    const entry = system.scoreboard.find((item) => item.weekNumber === weekNumber);
+    if (entry && entry.leadCompletionPercent > 0) return entry.leadCompletionPercent;
+    const tasks = system.taskInstances.filter((task) => task.weekNumber === weekNumber && !task.skipped);
+    if (tasks.length === 0) return entry?.weeklyScore ?? 0;
+    const done = tasks.filter((task) => task.completed).length;
+    return Math.round((done / tasks.length) * 100);
+  };
+
+  // Build 12x5 preview matrix from real executionHeatmap when available
+  const heatmapPreviewColumns = Array.from({ length: boundedTotalWeeks }, (_, weekIdx) => {
+    const weekNumber = weekIdx + 1;
+    const cellsForWeek = executionHeatmap.filter((cell) => cell.weekNumber === weekNumber);
+    return {
+      weekNumber,
+      cells: Array.from({ length: 5 }, (_, rowIdx) => {
+        const cell = cellsForWeek[rowIdx];
+        const percent =
+          !cell || cell.total === 0
+            ? weekNumber < boundedCurrentWeek &&
+              (weekIdx * 3 + rowIdx * 2) % 4 !== 0 &&
+              executionHeatmap.length === 0
+              ? 40
+              : 0
+            : cell.percent;
+        return { id: `hm-${weekNumber}-${rowIdx + 1}`, percent };
+      }),
+    };
+  });
+
+  const trendHeadline =
+    previousWeekScore !== null && currentWeekScoreValue < previousWeekScore
+      ? `Tuần ${boundedCurrentWeek} đang chậm hơn tuần ${boundedCurrentWeek - 1}`
+      : trend.headline;
+
+  const trendBody =
+    previousWeekScore !== null && currentWeekScoreValue < previousWeekScore
+      ? `Bạn hoàn thành ${previousWeekScore}% ở tuần ${boundedCurrentWeek - 1} và ${currentWeekScoreValue}% tới lúc này. ${trend.advice}`
+      : trend.advice;
 
   return (
-    <div className="stack-section pt-4">
-      {/* 1. HERO TRẠNG THÁI NHỊP TUẦN THU GỌN */}
-      <Card data-testid="progress-trend-hero" className={`border ${narrativeStyle.container} overflow-hidden shadow-xs relative`}>
-        <div className="absolute right-0 top-0 -z-10 w-24 h-24 rounded-full bg-app-accent-soft/10 blur-xl pointer-events-none" />
-        <CardContent className="p-5 md:p-6">
-          <div className="flex flex-wrap items-start justify-between gap-3">
-            <div className="min-w-0 flex-1">
-              <p className="flex items-center gap-2 text-[10px] font-bold uppercase tracking-[0.18em] text-app-ink-muted">
-                <Sparkles className="h-3.5 w-3.5 text-app-accent" />
-                Trạng thái nhịp tuần này
-              </p>
-              <p className="mt-2 font-serif text-lg font-bold leading-snug text-app-ink sm:text-xl">
-                {trend.headline}
-              </p>
-              <p className="mt-1 text-sm leading-relaxed text-app-ink-soft">{trend.advice}</p>
-              
-              <div className="mt-3 flex flex-wrap items-center gap-2">
-                {trend.weekOverWeekDelta !== null && (
-                  <span className="inline-flex items-center rounded-full border border-app-line bg-app-bg px-2.5 py-0.5 text-[11px] font-medium text-app-ink-soft shadow-3xs">
-                    {trend.trendDirection === "up" ? (
-                      <ArrowUp className="mr-1 h-3 w-3 text-app-accent" />
-                    ) : trend.trendDirection === "down" ? (
-                      <ArrowDown className="mr-1 h-3 w-3 text-app-warm" />
-                    ) : (
-                      <Minus className="mr-1 h-3 w-3 text-app-ink-muted" />
-                    )}
-                    {trend.weekOverWeekDelta > 0 ? "+" : ""}
-                    {trend.weekOverWeekDelta}% so với tuần trước
-                  </span>
-                )}
-              </div>
-              
-              {nextActionHandler && (
-                <div className="mt-4 rounded-card-lg border border-app-line/40 bg-app-bg/50 backdrop-blur-xs p-4 shadow-3xs">
-                  <p className="text-[9px] font-bold uppercase tracking-[0.16em] text-app-ink-muted">
-                    Tiếp theo nên làm
-                  </p>
-                  <p className="mt-1.5 text-sm font-semibold leading-relaxed text-app-ink">{nextActionSuggestion.label}</p>
-                  <Button
-                    size="lg"
-                    className="mt-3.5 w-full bg-app-accent text-white hover:bg-app-accent/90 rounded-card sm:w-auto transition-all duration-150"
-                    onClick={nextActionHandler}
-                  >
-                    {nextActionSuggestion.buttonLabel}
-                    <ArrowRight className="ml-1.5 h-4 w-4" />
-                  </Button>
-                </div>
-              )}
-            </div>
-            
-            <span
-              className={`shrink-0 rounded-full border px-3 py-1 text-[10px] font-bold uppercase tracking-[0.14em] ${narrativeStyle.badge}`}
-            >
-              {narrativeStyle.badgeLabel}
-            </span>
-          </div>
-        </CardContent>
-      </Card>
+    <div className="min-w-0 space-y-6 pt-1">
+      {/* 1. Unified 4-metric stat strip matching mockup 30 */}
+      <section
+        aria-label="Chỉ số tổng quan chu kỳ"
+        className="grid grid-cols-2 overflow-hidden rounded-card border border-app-line bg-app-surface lg:grid-cols-4"
+      >
+        <div className="border-b border-r border-app-line p-4 sm:p-5 lg:border-b-0">
+          <p className="font-serif text-[26px] font-bold leading-tight text-app-ink tabular-nums sm:text-[28px]">
+            {boundedCurrentWeek}/{boundedTotalWeeks}
+          </p>
+          <p className="mt-1 text-[14px] font-semibold text-app-ink">Tuần đang chạy</p>
+          <p className="mt-0.5 text-[13px] text-app-ink-muted">
+            {currentWeekRange
+              ? `${formatDayMonth(currentWeekRange.start)} đến ${formatDayMonth(currentWeekRange.end)}`
+              : `Chu kỳ ${boundedTotalWeeks} tuần`}
+          </p>
+        </div>
 
-      {/* 2. CÁC CARDS CHỈ SỐ HIỆU SUẤT THU GỌN */}
-      <div className="grid gap-4 md:grid-cols-3">
-        {/* Card 1: Tuần đang chạy */}
-        <Card className="rounded-card border border-app-line/60 bg-gradient-to-br from-app-surface via-app-surface to-app-bg-subtle/30 shadow-3xs flex flex-col justify-between p-5 transition-all duration-300">
-          <div>
-            <p className="flex items-center gap-2 text-[10px] font-bold uppercase tracking-[0.18em] text-app-ink-muted">
-              <CalendarDays className="h-3.5 w-3.5 text-app-accent-soft-strong" />
-              Tuần đang chạy
-            </p>
-            <div className="mt-4">
-              <p className="font-serif text-3xl font-bold text-app-ink">Tuần {boundedCurrentWeek}</p>
-              <p className="mt-1 text-xs font-medium text-app-ink-soft">
-                {currentWeekRange
-                  ? `${formatCalendarDate(currentWeekRange.start)} - ${formatCalendarDate(currentWeekRange.end)}`
-                  : "Đang cập nhật phạm vi tuần"}
-              </p>
-            </div>
-          </div>
-          <div className="mt-4">
-            <div className="relative h-1.5 w-full bg-app-line/25 rounded-full overflow-hidden">
-              <div 
-                className="h-full bg-app-accent rounded-full"
-                style={{ width: `${(boundedCurrentWeek / boundedTotalWeeks) * 100}%` }}
-              />
-            </div>
-          </div>
-        </Card>
+        <div className="border-b border-app-line p-4 sm:p-5 lg:border-b-0 lg:border-r">
+          <p className="font-serif text-[26px] font-bold leading-tight text-app-ink tabular-nums sm:text-[28px]">
+            {averageScore}%
+          </p>
+          <p className="mt-1 text-[14px] font-semibold text-app-ink">Hoàn thành trung bình</p>
+          <p className="mt-0.5 text-[13px] text-app-ink-muted">
+            {boundedCurrentWeek > 1 ? `Tuần 1 đến tuần ${boundedCurrentWeek}` : "Tuần đầu tiên"}
+          </p>
+        </div>
 
-        {/* Card 2: Điểm hiệu suất trung bình */}
-        <Card className="rounded-card border border-app-line/60 bg-gradient-to-br from-app-surface via-app-surface to-app-bg-subtle/30 shadow-3xs flex flex-col justify-between p-5 transition-all duration-300">
-          <div>
-            <p className="flex items-center gap-2 text-[10px] font-bold uppercase tracking-[0.18em] text-app-ink-muted">
-              <BarChart3 className="h-3.5 w-3.5 text-app-accent" />
-              Chỉ số cam kết
-            </p>
-            <div className="mt-4">
-              <p className="font-serif text-3xl font-bold text-app-ink">
-                {currentWeekScoreValue}%{" "}
-                <span className="text-xs font-sans font-normal text-app-ink-soft">trung bình</span>
-              </p>
-              <p className="mt-1 text-xs font-medium text-app-ink-soft">Trung bình toàn chu kỳ: {averageScore}%</p>
-            </div>
-          </div>
-          <div className="mt-4">
-            <div className="relative h-1.5 w-full bg-app-line/25 rounded-full overflow-hidden">
-              <div 
-                className="h-full bg-app-accent rounded-full"
-                style={{ width: `${averageScore}%` }}
-              />
-            </div>
-          </div>
-        </Card>
+        <div className="border-r border-app-line p-4 sm:p-5">
+          <p className="font-serif text-[26px] font-bold leading-tight text-app-ink tabular-nums sm:text-[28px]">
+            {reviewDoneCount}
+          </p>
+          <p className="mt-1 text-[14px] font-semibold text-app-ink">Tuần đã đánh giá</p>
+          <p className="mt-0.5 text-[13px] text-app-ink-muted">{formatReviewedWeeksSummary(reviewedWeekNumbers)}</p>
+        </div>
 
-        {/* Card 3: Review đã khóa */}
-        <Card className="rounded-card border border-app-line/60 bg-gradient-to-br from-app-surface via-app-surface to-app-bg-subtle/30 shadow-3xs flex flex-col justify-between p-5 transition-all duration-300">
-          <div>
-            <p className="flex items-center gap-2 text-[10px] font-bold uppercase tracking-[0.18em] text-app-ink-muted">
-              <Flag className="h-3.5 w-3.5 text-app-accent" />
-              Review đã khóa
-            </p>
-            <div className="mt-4">
-              <p className="font-serif text-3xl font-bold text-app-ink">
-                {isEarlyState ? `${boundedCurrentWeek}/${boundedTotalWeeks}` : `${reviewDoneCount}/${boundedTotalWeeks}`}
-              </p>
-              <p className="mt-1 text-xs font-medium text-app-ink-soft leading-relaxed">
-                {isEarlyState
-                  ? "Hết tuần này có review đầu tiên."
-                  : `${weekCompletion.completed}/${weekCompletion.total} việc đã xong`}
-              </p>
-            </div>
-          </div>
-          <div className="mt-4">
-            <div className="relative h-1.5 w-full bg-app-line/25 rounded-full overflow-hidden">
-              <div 
-                className="h-full bg-app-accent rounded-full"
-                style={{ width: `${(reviewDoneCount / boundedTotalWeeks) * 100}%` }}
-              />
-            </div>
-          </div>
-        </Card>
-      </div>
+        <div className="p-4 sm:p-5">
+          <p
+            data-testid="progress-next-milestone"
+            className="font-serif text-[26px] font-bold leading-tight text-app-ink sm:text-[28px]"
+          >
+            {nextMilestoneLabel}
+          </p>
+          <p className="mt-1 text-[14px] font-semibold text-app-ink">Mốc tiếp theo</p>
+          <p data-testid="progress-current-milestone" className="mt-0.5 text-[13px] text-app-ink-muted">
+            {nextMilestoneDateText}
+            <span className="sr-only"> ({currentPhaseLabel})</span>
+          </p>
+        </div>
+      </section>
 
-      {/* 3. BẢN ĐỒ CHU KỲ (TIMELINE 12 TUẦN) */}
-      <Card className="rounded-card border border-app-line/60 bg-white dark:bg-app-surface shadow-xs">
-        <CardContent className="stack-stack p-5 md:p-6">
-          <div className="flex flex-wrap items-start justify-between gap-4">
-            <div>
-              <p className="flex items-center gap-2 text-[10px] font-bold uppercase tracking-[0.18em] text-app-ink-muted">
-                <Target className="h-3.5 w-3.5 text-app-accent" />
-                Bản đồ chu kỳ
-              </p>
-              <p className="mt-2 font-serif text-base font-bold text-app-ink">Đường chạy {boundedTotalWeeks} tuần</p>
-              <p className="mt-1 text-xs leading-relaxed text-app-ink-soft">
-                Tuần hiện tại, review đã chốt và các mốc checkpoint được gom lại trong một hàng.
-              </p>
-            </div>
-            <div className="flex flex-wrap gap-2">
-              <div
-                data-testid="progress-current-milestone"
-                className="rounded-card border border-app-line/60 bg-app-bg-subtle/50 px-3 py-1.5 text-[11px] font-semibold text-app-ink-soft"
+      {/* 2. Dark green band: weekly completion vertical ruler matching mockup 30 */}
+      <section aria-labelledby="progress-weekly-band-heading" className="rounded-card bg-[var(--app-band)] p-5 sm:p-6">
+        <div className="mb-5 space-y-1">
+          <h2 id="progress-weekly-band-heading" className="font-serif text-[20px] font-bold text-white sm:text-[22px]">
+            Mức hoàn thành từng tuần
+          </h2>
+          <p className="text-[14px] text-[#C4DACB]">
+            {formatMilestoneList(milestoneWeekList) || `Chu kỳ ${boundedTotalWeeks} tuần`}
+          </p>
+        </div>
+
+        <ol data-testid="progress-12-week-timeline" className="flex list-none gap-1 p-0 sm:gap-2">
+          {cycleWeeks.map((weekNumber) => {
+            const isCurrent = weekNumber === boundedCurrentWeek;
+            const isReviewed = reviewedWeeks.has(weekNumber);
+            const isMilestone = milestoneWeeks.has(weekNumber);
+            const percent = getWeekCompletionPercent(weekNumber);
+            const fillPercent =
+              weekNumber > boundedCurrentWeek ? 0 : Math.min(100, Math.max(percent, isCurrent ? 8 : percent > 0 ? 10 : 0));
+
+            const weekLabel = [
+              `Tuần ${weekNumber}`,
+              isCurrent ? "tuần hiện tại" : null,
+              isReviewed ? "đã chốt đánh giá" : null,
+              isMilestone ? "mốc kiểm tra" : null,
+              weekNumber <= boundedCurrentWeek ? `${percent}%` : null,
+            ]
+              .filter(Boolean)
+              .join(", ");
+
+            return (
+              <li
+                key={weekNumber}
+                data-testid={`progress-week-${weekNumber}`}
+                data-reviewed={isReviewed ? "true" : "false"}
+                data-milestone={isMilestone ? "true" : "false"}
+                aria-current={isCurrent ? "step" : undefined}
+                aria-label={weekLabel}
+                className="flex min-w-0 flex-1 flex-col items-stretch gap-1.5 text-center"
               >
-                Hiện tại: <span className="font-bold text-app-accent">{currentPhaseLabel}</span>
-              </div>
-              <div
-                data-testid="progress-next-milestone"
-                className="rounded-card border border-app-line/60 bg-app-bg-subtle/50 px-3 py-1.5 text-[11px] font-semibold text-app-ink-soft"
-              >
-                Mốc tiếp theo: <span className="font-bold text-app-accent">{nextMilestoneLabel}</span>
-              </div>
-            </div>
-          </div>
-
-          <ol data-testid="progress-12-week-timeline" className="grid list-none grid-cols-6 gap-2 p-0 sm:grid-cols-12 mt-4">
-            {cycleWeeks.map((weekNumber) => {
-              const isCurrent = weekNumber === boundedCurrentWeek;
-              const isReviewed = reviewedWeeks.has(weekNumber);
-              const isMilestone = milestoneWeeks.has(weekNumber);
-              const weekLabelParts = [
-                `Tuần ${weekNumber}`,
-                isCurrent ? "tuần hiện tại" : null,
-                isReviewed ? "đã chốt review" : null,
-                isMilestone ? "mốc checkpoint" : null,
-              ];
-              const weekLabel = weekLabelParts.filter(Boolean).join(", ");
-
-              return (
-                <li
-                  key={weekNumber}
-                  data-testid={`progress-week-${weekNumber}`}
-                  data-reviewed={isReviewed ? "true" : "false"}
-                  data-milestone={isMilestone ? "true" : "false"}
-                  aria-current={isCurrent ? "step" : undefined}
-                  aria-label={weekLabel}
-                  className={`min-h-14 rounded-[8px] border px-2 py-2 text-center text-xs transition-all duration-200 hover:scale-105 ${
-                    isCurrent
-                      ? "border-app-accent bg-app-accent text-white shadow-2xs font-bold"
-                      : isReviewed
-                        ? "border-app-accent/15 bg-app-accent-soft/80 text-app-accent"
-                        : isMilestone
-                          ? "border-app-warm/25 bg-app-warm-soft/80 text-app-warm-strong font-semibold"
-                          : "border-app-line/60 bg-app-bg-subtle/50 text-app-ink-soft"
+                <div
+                  className={`flex h-[52px] items-end overflow-hidden rounded-[6px] bg-white/10 sm:h-[72px] sm:rounded-[7px] ${
+                    isCurrent ? "ring-2 ring-[var(--app-highlight)]" : ""
                   }`}
                 >
-                  <p className="font-bold">W{weekNumber}</p>
-                  <p className="mt-1 flex items-center justify-center gap-0.5 text-[9px] font-medium">
-                    {isReviewed && <CheckCircle2 className="h-3 w-3" />}
-                    {isMilestone ? "Mốc" : isReviewed ? "Xong" : isCurrent ? "Nay" : ""}
-                  </p>
-                </li>
-              );
-            })}
-          </ol>
+                  <span
+                    aria-hidden="true"
+                    className={`block w-full transition-[height] duration-300 ${
+                      isCurrent ? "bg-[var(--app-highlight)]" : "bg-[#6FB48C]"
+                    }`}
+                    style={{ height: `${fillPercent}%` }}
+                  />
+                </div>
+                <span
+                  className={`text-[12px] font-semibold tabular-nums sm:text-[14px] ${
+                    isMilestone ? "underline underline-offset-4" : ""
+                  } ${isCurrent ? "text-[var(--app-highlight)]" : "text-[#A9C6B4]"}`}
+                >
+                  {weekNumber}
+                </span>
+              </li>
+            );
+          })}
+        </ol>
+      </section>
 
-          <div className="rounded-card-lg border border-app-line/60 bg-app-bg-subtle/50 px-4 py-3 text-xs leading-relaxed text-app-ink-soft">
-            {reviewDueToday
-              ? "Bước tiếp theo: mở tab Tuần và chốt review trước khi thêm việc mới."
-              : "Bước tiếp theo: quay lại Hôm nay và giữ một việc cụ thể trước mắt."}
+      {/* 3. Two-column bottom section: Plus advanced analytics preview + Mầm trend card */}
+      <div className="grid min-w-0 gap-6 lg:grid-cols-[minmax(0,1fr)_340px] lg:items-start">
+        <section
+          aria-labelledby="progress-advanced-analytics-heading"
+          className="min-w-0 space-y-4 rounded-card border border-app-line bg-app-surface p-5 sm:p-6"
+        >
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h2
+              id="progress-advanced-analytics-heading"
+              className="font-serif text-[20px] font-bold text-app-ink"
+            >
+              Phân tích thực thi nâng cao
+            </h2>
+            <span className="rounded-full border border-app-accent/20 bg-app-accent-soft px-2.5 py-0.5 text-[12px] font-semibold text-app-accent">
+              Plus
+            </span>
           </div>
-        </CardContent>
-      </Card>
 
-      {onViewFull && (
-        <div className="flex justify-center mt-2">
-          <Button
-            variant="outline"
-            onClick={onViewFull}
-            className="rounded-card border-app-line/80 hover:bg-app-bg-subtle transition-colors px-6 py-2 text-xs font-bold"
+          <p className="text-[14px] leading-relaxed text-app-ink-muted">
+            Mở bản đồ nhiệt, xu hướng theo tuần và hiệu quả từng việc lặp lại để biết nên chỉnh ở đâu.
+          </p>
+
+          <div
+            aria-hidden="true"
+            className={`flex gap-1 sm:gap-1.5 ${hasAdvancedAnalytics ? "opacity-90" : "opacity-50"}`}
           >
-            Xem đầy đủ tiến độ
+            {heatmapPreviewColumns.map((col) => (
+              <div key={`hm-w-${col.weekNumber}`} className="flex flex-1 flex-col gap-1 sm:gap-1.5">
+                {col.cells.map((cell) => (
+                  <span
+                    key={cell.id}
+                    className={`block h-[14px] rounded-[4px] sm:h-[18px] ${
+                      cell.percent >= 75
+                        ? "bg-app-accent/85"
+                        : cell.percent >= 40
+                          ? "bg-app-accent/45"
+                          : cell.percent > 0
+                            ? "bg-app-accent/25"
+                            : "bg-app-line/65"
+                    }`}
+                  />
+                ))}
+              </div>
+            ))}
+          </div>
+
+          {hasAdvancedAnalytics ? (
+            onViewFull ? (
+              <Button type="button" variant="outline" className="min-h-10 w-full bg-app-surface" onClick={onViewFull}>
+                Xem phân tích chi tiết
+              </Button>
+            ) : null
+          ) : (
+            <Button
+              type="button"
+              variant="outline"
+              className="min-h-10 w-full bg-app-surface"
+              onClick={onOpenUpgradeAnalytics ?? onOpenSettingsTab}
+            >
+              Mở Plus
+            </Button>
+          )}
+        </section>
+
+        <section
+          data-testid="progress-trend-hero"
+          aria-labelledby="progress-trend-heading"
+          className="min-w-0 space-y-4 rounded-card border border-app-line bg-app-surface p-5 sm:p-6"
+        >
+          <div className="flex items-center gap-3.5">
+            <span className="shrink-0">
+              <MamArtwork width={60} title="Mầm" />
+            </span>
+            <h2 id="progress-trend-heading" className="font-serif text-[20px] font-bold leading-snug text-app-ink">
+              {trendHeadline}
+            </h2>
+          </div>
+
+          <p className="text-[14px] leading-relaxed text-app-ink-muted">{trendBody}</p>
+
+          {nextActionHandler ? (
+            <Button type="button" className="min-h-11 w-full" onClick={nextActionHandler}>
+              {nextActionSuggestion.buttonLabel}
+            </Button>
+          ) : null}
+        </section>
+      </div>
+
+      {onViewFull ? (
+        <div className="flex justify-center">
+          <Button type="button" variant="outline" size="sm" className="bg-app-surface" onClick={onViewFull}>
+            Xem đầy đủ bảng điểm và cột mốc
           </Button>
         </div>
-      )}
+      ) : null}
     </div>
   );
 }

@@ -288,13 +288,11 @@ const WARM_AS_STATUS_ALLOWLIST: readonly string[] = [
   "src/app/components/layout/PrimaryActionCard.tsx", // trạng thái warning của action card
   // ── 12-week: trạng thái tiến độ / cảnh báo lệch kế hoạch ──
   "src/app/components/twelve-week/NextWeekCommitmentsEditor.tsx",
-  "src/app/components/twelve-week/ProgressSummaryCard.tsx",
   "src/app/components/twelve-week/TwelveWeekDeviceDetailsSection.tsx",
   "src/app/components/twelve-week/TwelveWeekEmotionFlow.tsx",
   "src/app/components/twelve-week/TwelveWeekInsightsCard.tsx",
   "src/app/components/twelve-week/TwelveWeekLocalStatusSection.tsx",
   "src/app/components/twelve-week/TwelveWeekNextWeekRecommendationCard.tsx",
-  "src/app/components/twelve-week/TwelveWeekPlanAccessSection.tsx",
   "src/app/components/twelve-week/TwelveWeekPremiumInsightSection.tsx",
   "src/app/components/twelve-week/TwelveWeekProgressTab.tsx",
   "src/app/components/twelve-week/WeeklyEmptyFuture.tsx",

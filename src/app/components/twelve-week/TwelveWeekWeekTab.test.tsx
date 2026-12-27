@@ -373,7 +373,7 @@ describe("TwelveWeekWeekTab review flow", () => {
     );
     expect(within(actionBar).getByText("Đã trả lời 0/3 câu")).toBeInTheDocument();
     expect(within(actionBar).getByText("Cần hướng tuần sau")).toBeInTheDocument();
-    expect(within(actionBar).getByRole("button", { name: "Lưu review" })).toHaveClass("min-h-12");
+    expect(within(actionBar).getByRole("button", { name: "Lưu đánh giá" })).toHaveClass("min-h-12");
   });
 
   it("blocks review submit for a future week number", async () => {
@@ -395,10 +395,10 @@ describe("TwelveWeekWeekTab review flow", () => {
       />,
     );
 
-    for (const button of screen.getAllByRole("button", { name: "Lưu review" })) {
+    for (const button of screen.getAllByRole("button", { name: "Lưu đánh giá" })) {
       expect(button).toBeDisabled();
     }
-    await user.click(screen.getAllByRole("button", { name: "Lưu review" })[0]);
+    await user.click(screen.getAllByRole("button", { name: "Lưu đánh giá" })[0]);
 
     expect(onSaveWeeklyReview).not.toHaveBeenCalled();
     expect(screen.getByTestId("weekly-review-readiness")).toHaveTextContent(/không thể chốt tuần tương lai/i);
@@ -422,8 +422,8 @@ describe("TwelveWeekWeekTab review flow", () => {
       />,
     );
 
-    await user.click(screen.getByRole("button", { name: /bắt đầu review sớm/i }));
-    await user.click(screen.getAllByRole("button", { name: "Lưu review" })[0]);
+    await user.click(screen.getByRole("button", { name: /đánh giá sớm/i }));
+    await user.click(screen.getAllByRole("button", { name: "Lưu đánh giá" })[0]);
 
     expect(onSaveWeeklyReview).not.toHaveBeenCalled();
     expect(await screen.findByRole("alertdialog")).toBeInTheDocument();
@@ -452,7 +452,7 @@ describe("TwelveWeekWeekTab review flow", () => {
       />,
     );
 
-    for (const button of screen.getAllByRole("button", { name: "Lưu review" })) {
+    for (const button of screen.getAllByRole("button", { name: "Lưu đánh giá" })) {
       expect(button).toBeEnabled();
     }
     await user.click(screen.getByRole("button", { name: /Phân loại cam kết cũ \(không bắt buộc\)/i }));
@@ -473,7 +473,7 @@ describe("TwelveWeekWeekTab review flow", () => {
     );
 
     expect(screen.getByTestId("weekly-review-readiness")).toHaveTextContent("1/3 câu");
-    for (const button of screen.getAllByRole("button", { name: "Lưu review" })) {
+    for (const button of screen.getAllByRole("button", { name: "Lưu đánh giá" })) {
       expect(button).toBeEnabled();
     }
   });
@@ -491,7 +491,7 @@ describe("TwelveWeekWeekTab review flow", () => {
     );
 
     expect(screen.getByTestId("weekly-review-readiness")).toHaveTextContent("1/3 câu");
-    for (const button of screen.getAllByRole("button", { name: "Lưu review" })) {
+    for (const button of screen.getAllByRole("button", { name: "Lưu đánh giá" })) {
       expect(button).toBeEnabled();
     }
   });
@@ -519,7 +519,7 @@ describe("TwelveWeekWeekTab review flow", () => {
 
     expect(screen.getByLabelText(/Bạn muốn mang điều gì sang chu kỳ tiếp theo/i)).toBeInTheDocument();
     expect(screen.queryByText(/Mức tải bạn muốn thử/i)).not.toBeInTheDocument();
-    for (const button of screen.getAllByRole("button", { name: "Lưu review" })) {
+    for (const button of screen.getAllByRole("button", { name: "Lưu đánh giá" })) {
       expect(button).toBeEnabled();
     }
     expect(screen.getByTestId("weekly-review-readiness")).toHaveTextContent(/không tạo hoặc áp dụng kế hoạch Tuần 13/i);
@@ -573,17 +573,17 @@ describe("TwelveWeekWeekTab review flow", () => {
       />,
     );
 
-    await user.click(screen.getByRole("button", { name: /Tuần 1, đã chốt review/i }));
+    await user.click(screen.getByRole("button", { name: /Tuần 1, đã chốt đánh giá/i }));
     expect(screen.getByText(/Review lịch sử đã lưu/i)).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /Xác nhận thay đổi tuần sau/i })).not.toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: /Chỉnh sửa đánh giá/i }));
 
     expect(onPrepareReviewEdit).toHaveBeenCalledWith(1);
     expect(screen.getByTestId("weekly-review-readiness")).toHaveTextContent(/chỉ cập nhật review lịch sử/i);
-    for (const button of screen.getAllByRole("button", { name: "Lưu review" })) {
+    for (const button of screen.getAllByRole("button", { name: "Lưu đánh giá" })) {
       expect(button).toBeEnabled();
     }
-    await user.click(screen.getAllByRole("button", { name: "Lưu review" })[0]);
+    await user.click(screen.getAllByRole("button", { name: "Lưu đánh giá" })[0]);
     await waitFor(() => expect(onSaveWeeklyReview).toHaveBeenCalledWith(1));
   });
 
@@ -611,9 +611,9 @@ describe("TwelveWeekWeekTab review flow", () => {
       />,
     );
 
-    await user.click(screen.getByRole("button", { name: /Tuần 1, đã chốt review/i }));
+    await user.click(screen.getByRole("button", { name: /Tuần 1, đã chốt đánh giá/i }));
     await user.click(screen.getByRole("button", { name: /Chỉnh sửa đánh giá/i }));
-    await user.click(screen.getAllByRole("button", { name: "Lưu review" })[0]);
+    await user.click(screen.getAllByRole("button", { name: "Lưu đánh giá" })[0]);
 
     expect(await screen.findByTestId("weekly-review-three-questions")).toBeInTheDocument();
     expect(screen.queryByTestId("weekly-review-summary")).not.toBeInTheDocument();
@@ -641,12 +641,12 @@ describe("TwelveWeekWeekTab review flow", () => {
       />,
     );
 
-    await user.click(screen.getByRole("button", { name: /Tuần 1, đã chốt review/i }));
+    await user.click(screen.getByRole("button", { name: /Tuần 1, đã chốt đánh giá/i }));
     expect(onResetReviewForm).not.toHaveBeenCalled();
     await user.click(screen.getByRole("button", { name: /Chỉnh sửa đánh giá/i }));
     expect(screen.getByTestId("weekly-review-three-questions")).toBeInTheDocument();
 
-    await user.click(screen.getByRole("button", { name: /Tuần 2, đã chốt review/i }));
+    await user.click(screen.getByRole("button", { name: /Tuần 2, đã chốt đánh giá/i }));
 
     expect(onResetReviewForm).toHaveBeenCalledTimes(1);
     expect(screen.queryByTestId("weekly-review-three-questions")).not.toBeInTheDocument();

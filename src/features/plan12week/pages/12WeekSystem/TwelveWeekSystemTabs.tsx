@@ -555,10 +555,13 @@ export function TwelveWeekSystemTabs({
                     reviewDoneCount={reviewDoneCount}
                     weekCompletion={weekCompletion}
                     reviewDueToday={reviewDueToday}
+                    hasAdvancedAnalytics={hasAdvancedAnalytics}
+                    executionHeatmap={executionHeatmap}
                     onOpenTodayTab={() => setActiveTab("today")}
                     onOpenWeekTab={() => setActiveTab("week")}
                     onOpenSettingsTab={() => setActiveTab("settings")}
                     onOpenCycleReview={() => setActiveTab("progress")}
+                    onOpenUpgradeAnalytics={() => handleOpenUpgradeDialog("plan", "PLUS")}
                     onNavigateToSetup={onNavigateToSetup}
                     onViewFull={() => setShowFullProgress(true)}
                   />
@@ -682,6 +685,7 @@ export function TwelveWeekSystemTabs({
                   onNavigateGoals={() => navigate("/goals")}
                   onNavigateJournal={() => navigate("/journal")}
                   onNavigateSetup={() => navigate("/life-insight")}
+                  onNavigateSettings={() => navigate("/settings")}
                 />
               </motion.div>
             </Suspense>
