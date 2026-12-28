@@ -1,34 +1,35 @@
+import { Download } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useSearchParams } from "react-router";
 import { toast } from "sonner";
 
 import {
-  type AdminSalesReviewDecisionPayload,
-  type AdminSalesReportRow,
   type AdminSalesReportParams,
   type AdminSalesReportResult,
+  type AdminSalesReportRow,
+  type AdminSalesReviewDecisionPayload,
   adminExportSalesReport,
   adminGetSalesReport,
   adminReconcilePaymentOrderPayerSource,
   adminReviewSalesOrder,
 } from "@/services/adminService";
 
+import { AdminDataPanel } from "../components/admin/AdminDataPanel";
+import { AdminEmptyState } from "../components/admin/AdminEmptyState";
+import { AdminFeedbackBanner } from "../components/admin/AdminFeedbackBanner";
+import { AdminPageHeader } from "../components/admin/AdminPageHeader";
+import { AdminPagination } from "../components/admin/AdminPagination";
+import { AdminPaymentPayerEvidenceDialog } from "../components/admin/AdminPaymentPayerEvidenceDialog";
+import { AdminSalesKpiGrid } from "../components/admin/sales/AdminSalesKpiGrid";
 import {
   AdminSalesReportFilters,
   type SalesReportUrlState,
   parseSalesReportUrlState,
   validateSalesReportUrlState,
 } from "../components/admin/sales/AdminSalesReportFilters";
-import { AdminSalesKpiGrid } from "../components/admin/sales/AdminSalesKpiGrid";
 import { AdminSalesReportList } from "../components/admin/sales/AdminSalesReportList";
-import { AdminSalesReviewDialog } from "../components/admin/sales/AdminSalesReviewDialog";
 import { AdminSalesRevenueChart } from "../components/admin/sales/AdminSalesRevenueChart";
-import { AdminDataPanel } from "../components/admin/AdminDataPanel";
-import { AdminEmptyState } from "../components/admin/AdminEmptyState";
-import { AdminFeedbackBanner } from "../components/admin/AdminFeedbackBanner";
-import { AdminPagination } from "../components/admin/AdminPagination";
-import { AdminPageHeader } from "../components/admin/AdminPageHeader";
-import { AdminPaymentPayerEvidenceDialog } from "../components/admin/AdminPaymentPayerEvidenceDialog";
+import { AdminSalesReviewDialog } from "../components/admin/sales/AdminSalesReviewDialog";
 import { getErrorMessage } from "../components/admin/utils";
 import { Button } from "../components/ui/button";
 
@@ -43,7 +44,10 @@ function toSearchParams(state: SalesReportUrlState): URLSearchParams {
   return params;
 }
 
-function buildReviewCommandKey(orderId: string, decision: AdminSalesReviewDecisionPayload): string {
+function buildReviewCommandKey(
+  orderId: string,
+  decision: AdminSalesReviewDecisionPayload,
+): string {
   return JSON.stringify({
     orderId,
     kpiStatus: decision.kpiStatus,
@@ -68,14 +72,17 @@ export function AdminSalesReportPage() {
   const reviewRequestRef = useRef<{ commandKey: string; reviewRequestId: string } | null>(null);
   const state = useMemo(() => parseSalesReportUrlState(searchParams), [searchParams]);
   const validationError = validateSalesReportUrlState(state);
-  const activeParams = useMemo<AdminSalesReportParams>(() => ({
-    from: state.from,
-    to: state.to,
-    provider: state.provider,
-    kpiStatus: state.kpiStatus,
-    page: state.page,
-    limit: 20,
-  }), [state]);
+  const activeParams = useMemo<AdminSalesReportParams>(
+    () => ({
+      from: state.from,
+      to: state.to,
+      provider: state.provider,
+      kpiStatus: state.kpiStatus,
+      page: state.page,
+      limit: 20,
+    }),
+    [state],
+  );
 
   const loadReport = useCallback(async (params: AdminSalesReportParams) => {
     const generation = ++requestGeneration.current;
@@ -105,14 +112,15 @@ export function AdminSalesReportPage() {
     void loadReport(activeParams);
   }, [activeParams, loadReport, validationError]);
 
-  const updateState = (next: SalesReportUrlState) => setSearchParams(toSearchParams(next), { replace: true });
+  const updateState = (next: SalesReportUrlState) =>
+    setSearchParams(toSearchParams(next), { replace: true });
+
   const handleReview = async (decision: AdminSalesReviewDecisionPayload) => {
     if (!reviewItem) return;
     const commandKey = buildReviewCommandKey(reviewItem.orderId, decision);
     const current = reviewRequestRef.current;
-    const reviewRequestId = current?.commandKey === commandKey
-      ? current.reviewRequestId
-      : crypto.randomUUID();
+    const reviewRequestId =
+      current?.commandKey === commandKey ? current.reviewRequestId : crypto.randomUUID();
     reviewRequestRef.current = { commandKey, reviewRequestId };
     try {
       setReviewBusy(true);
@@ -128,14 +136,21 @@ export function AdminSalesReportPage() {
       setReviewBusy(false);
     }
   };
+
   const handleReconcile = async (orderId: string) => {
     setBusyOrderId(orderId);
     try {
       const result = await adminReconcilePaymentOrderPayerSource(orderId);
-      setReport((current) => current ? {
-        ...current,
-        items: current.items.map((item) => item.orderId === orderId ? { ...item, payer: result.payer } : item),
-      } : current);
+      setReport((current) =>
+        current
+          ? {
+              ...current,
+              items: current.items.map((item) =>
+                item.orderId === orderId ? { ...item, payer: result.payer } : item,
+              ),
+            }
+          : current,
+      );
       if (result.payer.source === "reconciliation") {
         const item = report?.items.find((candidate) => candidate.orderId === orderId);
         if (item) setEvidenceItem({ ...item, payer: result.payer });
@@ -147,6 +162,7 @@ export function AdminSalesReportPage() {
       setBusyOrderId(null);
     }
   };
+
   const handleExport = async () => {
     setExportBusy(true);
     setExportError(null);
@@ -155,7 +171,8 @@ export function AdminSalesReportPage() {
       const url = URL.createObjectURL(exported.blob);
       const link = document.createElement("a");
       link.href = url;
-      link.download = exported.filename || `sales-report-${activeParams.from}-to-${activeParams.to}.csv`;
+      link.download =
+        exported.filename || `sales-report-${activeParams.from}-to-${activeParams.to}.csv`;
       document.body.appendChild(link);
       link.click();
       link.remove();
@@ -166,27 +183,40 @@ export function AdminSalesReportPage() {
       setExportBusy(false);
     }
   };
+
   const noQualifyingSales = report
     ? report.tabCounts.pending + report.tabCounts.included + report.tabCounts.excluded === 0
     : false;
   const tabs = [
-    { status: "included" as const, label: "Được tính KPI" },
     { status: "pending" as const, label: "Chờ duyệt" },
+    { status: "included" as const, label: "Được tính KPI" },
     { status: "excluded" as const, label: "Đã loại" },
   ];
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-7">
       <AdminPageHeader
         title="Báo cáo kinh doanh"
-        description="Đối soát giao dịch Plus thực, duyệt KPI và xuất bằng chứng đã ẩn thông tin nhạy cảm."
-        actions={<Button type="button" variant="outline" disabled={exportBusy} onClick={() => void handleExport()}>{exportBusy ? "Đang xuất..." : "Xuất CSV"}</Button>}
+        actions={
+          <Button
+            type="button"
+            variant="outline"
+            className="h-11 w-full gap-2 rounded-xl border-app-line bg-app-surface px-4 text-app-ink hover:bg-app-bg-subtle sm:w-auto"
+            disabled={exportBusy}
+            onClick={() => void handleExport()}
+          >
+            <Download className="h-4 w-4" aria-hidden="true" />
+            {exportBusy ? "Đang xuất..." : "Xuất CSV"}
+          </Button>
+        }
       />
+
       <AdminSalesReportFilters
         value={state}
         availableProviders={report?.availableProviders ?? ["payos", "casso"]}
         onChange={updateState}
       />
+
       {validationError ? <AdminFeedbackBanner tone="error" summary={validationError} /> : null}
       {loadError ? (
         <AdminFeedbackBanner
@@ -198,7 +228,12 @@ export function AdminSalesReportPage() {
             </div>
           }
           action={
-            <Button type="button" variant="outline" size="sm" onClick={() => void loadReport(activeParams)}>
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={() => void loadReport(activeParams)}
+            >
               Thử lại
             </Button>
           }
@@ -217,49 +252,78 @@ export function AdminSalesReportPage() {
           dismissLabel="Đóng lỗi xuất báo cáo"
         />
       ) : null}
-      {loading && !report ? <p role="status">Đang tải báo cáo kinh doanh…</p> : null}
+
+      {loading && !report ? (
+        <p role="status" className="py-8 text-sm text-app-ink-muted">
+          Đang tải báo cáo kinh doanh…
+        </p>
+      ) : null}
+
       {report ? (
         <>
           <AdminSalesKpiGrid summary={report.summary} />
           <AdminSalesRevenueChart dailyBuckets={report.dailyBuckets} />
+
           <AdminDataPanel
             title="Giao dịch trong báo cáo"
             description="Trạng thái KPI hiệu lực sau phân loại tài khoản, duyệt thủ công và hoàn tiền."
             busy={loading}
-            contentClassName="space-y-4 p-3 sm:p-4"
           >
-          <div role="tablist" aria-label="Trạng thái KPI hiệu lực" className="flex flex-wrap gap-2">
-            {tabs.map((tab) => (
-              <Button
-                key={tab.status}
-                type="button"
-                role="tab"
-                aria-selected={state.kpiStatus === tab.status}
-                variant={state.kpiStatus === tab.status ? "default" : "outline"}
-                onClick={() => updateState({ ...state, kpiStatus: tab.status, page: 1 })}
-              >
-                {tab.label} ({report.tabCounts[tab.status]})
-              </Button>
-            ))}
-          </div>
-          {noQualifyingSales ? (
-            <AdminEmptyState title="Chưa có giao dịch phù hợp" description="Khoảng ngày và provider hiện tại chưa có giao dịch Plus thực đã hoàn tất." />
-          ) : report.total === 0 ? (
-            <AdminEmptyState title="Không có giao dịch trong trạng thái này" description="Đổi tab hoặc bộ lọc để xem các giao dịch khác." />
-          ) : (
-            <AdminSalesReportList
-              items={report.items}
-              busyOrderId={busyOrderId}
-              onReview={(item) => {
-                reviewRequestRef.current = null;
-                setReviewError(null);
-                setReviewItem(item);
-              }}
-              onReconcile={(orderId) => void handleReconcile(orderId)}
-              onViewEvidence={setEvidenceItem}
-            />
-          )}
+            <div
+              role="tablist"
+              aria-label="Trạng thái KPI hiệu lực"
+              className="flex flex-wrap gap-2 border-b border-app-line px-4 py-3.5 sm:px-5"
+            >
+              {tabs.map((tab) => {
+                const active = state.kpiStatus === tab.status;
+                return (
+                  <button
+                    key={tab.status}
+                    type="button"
+                    role="tab"
+                    aria-selected={active}
+                    onClick={() => updateState({ ...state, kpiStatus: tab.status, page: 1 })}
+                    className={`inline-flex h-9 items-center gap-1.5 rounded-full border px-3.5 text-sm font-medium transition-colors duration-150 motion-reduce:transition-none ${
+                      active
+                        ? "border-app-ink bg-app-ink text-app-bg"
+                        : "border-app-line bg-app-surface text-app-ink hover:bg-app-bg-subtle"
+                    }`}
+                  >
+                    {tab.label} ({report.tabCounts[tab.status]})
+                  </button>
+                );
+              })}
+            </div>
+
+            {noQualifyingSales ? (
+              <div className="p-4">
+                <AdminEmptyState
+                  title="Chưa có giao dịch phù hợp"
+                  description="Khoảng ngày và cổng thanh toán hiện tại chưa có giao dịch Plus thực đã hoàn tất."
+                />
+              </div>
+            ) : report.total === 0 ? (
+              <div className="p-4">
+                <AdminEmptyState
+                  title="Không có giao dịch trong trạng thái này"
+                  description="Đổi tab hoặc bộ lọc để xem các giao dịch khác."
+                />
+              </div>
+            ) : (
+              <AdminSalesReportList
+                items={report.items}
+                busyOrderId={busyOrderId}
+                onReview={(item) => {
+                  reviewRequestRef.current = null;
+                  setReviewError(null);
+                  setReviewItem(item);
+                }}
+                onReconcile={(orderId) => void handleReconcile(orderId)}
+                onViewEvidence={setEvidenceItem}
+              />
+            )}
           </AdminDataPanel>
+
           {report.totalPages > 1 ? (
             <AdminPagination
               page={report.page}
@@ -271,6 +335,7 @@ export function AdminSalesReportPage() {
           ) : null}
         </>
       ) : null}
+
       <AdminSalesReviewDialog
         item={reviewItem}
         busy={reviewBusy}
@@ -286,7 +351,9 @@ export function AdminSalesReportPage() {
       <AdminPaymentPayerEvidenceDialog
         open={evidenceItem !== null}
         payer={evidenceItem?.payer ?? null}
-        onOpenChange={(open) => { if (!open) setEvidenceItem(null); }}
+        onOpenChange={(open) => {
+          if (!open) setEvidenceItem(null);
+        }}
       />
     </div>
   );

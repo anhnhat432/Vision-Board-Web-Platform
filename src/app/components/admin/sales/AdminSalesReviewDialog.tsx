@@ -116,6 +116,7 @@ export function AdminSalesReviewDialog({
           <AlertDialogCancel disabled={busy}>Hủy</AlertDialogCancel>
           <AlertDialogAction
             disabled={busy || Boolean(validationError)}
+            className="bg-app-accent text-[var(--app-ink-on-accent)] hover:bg-app-accent-hover"
             onClick={async (event) => {
               event.preventDefault();
               if (validationError) return;

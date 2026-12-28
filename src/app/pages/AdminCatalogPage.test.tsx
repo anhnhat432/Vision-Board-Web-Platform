@@ -41,7 +41,7 @@ describe("AdminCatalogPage", () => {
     render(<AdminCatalogPage />);
 
     expect(await screen.findByRole("tab", { name: /Khung gỗ/ })).toBeInTheDocument();
-    expect(screen.getByRole("region", { name: "Catalog Khung gỗ" })).toBeInTheDocument();
+    expect(screen.getByRole("region", { name: "Danh sách Khung gỗ" })).toBeInTheDocument();
     expect(screen.getByRole("table", { name: "Danh sách Khung gỗ" })).toBeInTheDocument();
     expect(screen.getByRole("spinbutton", { name: "Giá Khung gỗ sồi" })).toHaveValue(99000);
     expect(api.authedFetch).toHaveBeenCalledWith(

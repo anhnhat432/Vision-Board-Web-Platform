@@ -1,8 +1,8 @@
 import type { AdminSalesKpiStatus } from "@/services/adminService";
 
-import { AdminToolbar } from "../AdminToolbar";
-import { Button } from "../../ui/button";
 import { Input } from "../../ui/input";
+import { AdminToolbar } from "../AdminToolbar";
+import { adminInput } from "../tokens";
 
 export type SalesRangePreset = "7d" | "30d" | "custom";
 
@@ -44,15 +44,19 @@ export function getDefaultSalesReportUrlState(now = new Date()): SalesReportUrlS
   return { range: "30d", ...dates, provider: "all", kpiStatus: "pending", page: 1 };
 }
 
-export function parseSalesReportUrlState(params: URLSearchParams, now = new Date()): SalesReportUrlState {
+export function parseSalesReportUrlState(
+  params: URLSearchParams,
+  now = new Date(),
+): SalesReportUrlState {
   const requestedRange = params.get("range") as SalesRangePreset | null;
   const range = requestedRange && RANGE_VALUES.includes(requestedRange) ? requestedRange : "30d";
-  const dates = range === "custom"
-    ? { from: params.get("from") ?? "", to: params.get("to") ?? "" }
-    : {
-        from: params.get("from") ?? presetDates(range, now).from,
-        to: params.get("to") ?? presetDates(range, now).to,
-      };
+  const dates =
+    range === "custom"
+      ? { from: params.get("from") ?? "", to: params.get("to") ?? "" }
+      : {
+          from: params.get("from") ?? presetDates(range, now).from,
+          to: params.get("to") ?? presetDates(range, now).to,
+        };
   const providerValue = params.get("provider");
   const provider = providerValue === "payos" || providerValue === "casso" ? providerValue : "all";
   const statusValue = params.get("status") as AdminSalesKpiStatus | null;
@@ -87,47 +91,98 @@ export function AdminSalesReportFilters({
   onChange(next: SalesReportUrlState): void;
 }) {
   const setRange = (range: SalesRangePreset) => {
-    const dates = range === "custom" ? { from: value.from, to: value.to } : presetDates(range, new Date());
+    const dates =
+      range === "custom" ? { from: value.from, to: value.to } : presetDates(range, new Date());
     onChange({ ...value, range, ...dates, page: 1 });
   };
 
   return (
-    <AdminToolbar label="Bộ lọc báo cáo kinh doanh" className="items-start lg:items-end">
-      <fieldset>
-        <legend className="mb-2 text-sm font-medium text-app-ink">Khoảng thời gian</legend>
-        <div className="flex flex-wrap gap-2">
-          {([['7d', '7 ngày'], ['30d', '30 ngày'], ['custom', 'Tùy chỉnh']] as const).map(([range, label]) => (
-            <Button
+    <AdminToolbar label="Bộ lọc báo cáo kinh doanh" className="items-stretch lg:items-end">
+      <fieldset className="flex flex-wrap gap-2">
+        <legend className="sr-only">Khoảng thời gian</legend>
+        {(
+          [
+            ["7d", "7 ngày"],
+            ["30d", "30 ngày"],
+            ["custom", "Tùy chỉnh"],
+          ] as const
+        ).map(([range, label]) => {
+          const active = value.range === range;
+          return (
+            <button
               key={range}
               type="button"
-              variant={value.range === range ? "default" : "outline"}
-              aria-pressed={value.range === range}
+              aria-pressed={active}
               onClick={() => setRange(range)}
+              className={`inline-flex h-10 items-center rounded-full border px-4 text-[15px] font-medium transition-colors duration-150 motion-reduce:transition-none ${
+                active
+                  ? "border-app-ink bg-app-ink text-app-bg"
+                  : "border-app-line bg-app-surface text-app-ink hover:bg-app-bg-subtle"
+              }`}
             >
               {label}
-            </Button>
-          ))}
-        </div>
+            </button>
+          );
+        })}
       </fieldset>
-      <label htmlFor="sales-report-from" className="grid min-w-40 gap-2 text-sm font-medium text-app-ink">
-        Từ ngày
-        <Input id="sales-report-from" type="date" value={value.from} disabled={value.range !== "custom"} onChange={(event) => onChange({ ...value, from: event.target.value, page: 1 })} />
-      </label>
-      <label htmlFor="sales-report-to" className="grid min-w-40 gap-2 text-sm font-medium text-app-ink">
-        Đến ngày
-        <Input id="sales-report-to" type="date" value={value.to} disabled={value.range !== "custom"} onChange={(event) => onChange({ ...value, to: event.target.value, page: 1 })} />
-      </label>
-      <label className="grid min-w-40 gap-2 text-sm font-medium text-app-ink">
-        Provider
-        <select
-          value={value.provider}
-          className="h-11 rounded-xl border border-app-line bg-app-surface px-3 text-sm text-app-ink"
-          onChange={(event) => onChange({ ...value, provider: event.target.value as SalesReportUrlState["provider"], page: 1 })}
+
+      <div className="flex flex-wrap items-end gap-2.5 sm:ml-auto">
+        <label
+          htmlFor="sales-report-from"
+          className="grid min-w-[140px] flex-1 gap-1 text-xs font-medium text-app-ink-muted sm:flex-none"
         >
-          <option value="all">Tất cả</option>
-          {availableProviders.map((provider) => <option key={provider} value={provider}>{provider}</option>)}
-        </select>
-      </label>
+          Từ ngày
+          <Input
+            id="sales-report-from"
+            type="date"
+            className={`${adminInput} h-10`}
+            value={value.from}
+            disabled={value.range !== "custom"}
+            onChange={(event) => onChange({ ...value, from: event.target.value, page: 1 })}
+          />
+        </label>
+        <label
+          htmlFor="sales-report-to"
+          className="grid min-w-[140px] flex-1 gap-1 text-xs font-medium text-app-ink-muted sm:flex-none"
+        >
+          Đến ngày
+          <Input
+            id="sales-report-to"
+            type="date"
+            className={`${adminInput} h-10`}
+            value={value.to}
+            disabled={value.range !== "custom"}
+            onChange={(event) => onChange({ ...value, to: event.target.value, page: 1 })}
+          />
+        </label>
+        <div className="grid min-w-[150px] flex-1 gap-1 sm:flex-none">
+          <span aria-hidden="true" className="text-xs font-medium text-app-ink-muted">
+            Cổng thanh toán
+          </span>
+          <label htmlFor="sales-report-provider" className="sr-only">
+            Provider
+          </label>
+          <select
+            id="sales-report-provider"
+            value={value.provider}
+            className="h-10 rounded-xl border border-app-line bg-app-surface px-3 text-sm text-app-ink"
+            onChange={(event) =>
+              onChange({
+                ...value,
+                provider: event.target.value as SalesReportUrlState["provider"],
+                page: 1,
+              })
+            }
+          >
+            <option value="all">Tất cả cổng</option>
+            {availableProviders.map((provider) => (
+              <option key={provider} value={provider}>
+                {provider === "payos" ? "PayOS" : provider === "casso" ? "Casso" : provider}
+              </option>
+            ))}
+          </select>
+        </div>
+      </div>
     </AdminToolbar>
   );
 }
