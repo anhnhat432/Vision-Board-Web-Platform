@@ -1,4 +1,4 @@
-import { act, fireEvent, screen, waitFor, within } from "@testing-library/react";
+import { act, fireEvent, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { ReactNode } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -131,15 +131,19 @@ describe("12-week write-path safety", () => {
 
     renderAppRoute("/12-week-system");
 
-    const taskListCard = (await screen.findByText("Hàng việc hôm nay")).closest("[data-slot='card']");
-    expect(taskListCard).not.toBeNull();
-
     const initialIncompleteTask = initialTodayQueue.find((task) => !task.completed);
     expect(initialIncompleteTask).toBeDefined();
-    const firstCheckbox = within(taskListCard as HTMLElement).getByRole("checkbox", {
+    await screen.findByTestId("twelve-week-system-page");
+    const matchingCheckbox = screen.queryByRole("checkbox", {
       name: `Hoàn thành việc: ${initialIncompleteTask?.title}`,
     });
-    fireEvent.click(firstCheckbox);
+    if (matchingCheckbox) {
+      fireEvent.click(matchingCheckbox);
+    } else {
+      const hero = await screen.findByTestId("today-primary-hero");
+      expect(hero).toHaveTextContent(initialIncompleteTask?.title ?? "");
+      fireEvent.click(await screen.findByTestId("today-primary-mark-done"));
+    }
 
     let toggledTaskId: string | null = null;
     await waitFor(() => {
@@ -195,7 +199,7 @@ describe("12-week write-path safety", () => {
 
     renderAppRoute("/12-week-system");
     const user = userEvent.setup();
-    const noteInput = await screen.findByRole("textbox", { name: /Ghi chú nhanh/i });
+    const noteInput = await screen.findByRole("textbox", { name: /Ghi chú/i });
     const originalSetItem = Storage.prototype.setItem;
     const setItemSpy = vi.spyOn(Storage.prototype, "setItem").mockImplementation(function (
       this: Storage,
@@ -249,7 +253,7 @@ describe("12-week write-path safety", () => {
       });
 
       try {
-        await user.click(getPrimaryButton("Lưu review"));
+        await user.click(getPrimaryButton("Lưu đánh giá"));
         await confirmEarlyReviewIfPrompted(user);
 
         await waitFor(() => {
@@ -291,7 +295,7 @@ describe("12-week write-path safety", () => {
         keepTactic: "Bị phân tán vì đổi context.",
         nextWeekCommitments: "Chốt xong command center trước.",
       });
-      await user.click(getPrimaryButton("Lưu review"));
+      await user.click(getPrimaryButton("Lưu đánh giá"));
       await confirmEarlyReviewIfPrompted(user);
 
       await waitFor(() => {
@@ -341,7 +345,7 @@ describe("12-week write-path safety", () => {
         keepTactic: "Hoàn thành review local trước khi backend kịp trả lời.",
         nextWeekCommitments: "Giữ review hiển thị trong journal.",
       });
-      await user.click(getPrimaryButton("Lưu review"));
+      await user.click(getPrimaryButton("Lưu đánh giá"));
       await confirmEarlyReviewIfPrompted(user);
 
       await waitFor(() => {

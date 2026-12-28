@@ -927,8 +927,8 @@ async function submitBillingConfirmCheckout(page) {
       await agreementCheckbox.check();
     }
 
-    await waitForEnabledButtonByNormalizedText(page, "xac nhan va tao thanh toan");
-    await clickButtonByNormalizedText(page, "xac nhan va tao thanh toan");
+    await waitForEnabledButtonByNormalizedText(page, "toi trang thanh toan");
+    await clickButtonByNormalizedText(page, "toi trang thanh toan");
     log("Submitted billing checkout confirmation form");
   } catch (error) {
     throw new Error(
@@ -1354,7 +1354,7 @@ async function prepareWeeklyReviewFormData(page) {
 async function ensureWeeklyReviewFormVisible(page) {
   if (await hasVisibleWeeklyReviewForm(page)) return;
 
-  if (await tryClickButtonByNormalizedText(page, "bat dau review som")) {
+  if (await tryClickButtonByNormalizedText(page, "danh gia som")) {
     await waitForWeeklyReviewFormVisible(page, "weekly review flow after start-early action");
     return;
   }
@@ -1372,7 +1372,7 @@ async function ensureWeeklyReviewFormVisible(page) {
 
   if (await hasVisibleWeeklyReviewForm(page)) return;
 
-  if (await tryClickButtonByNormalizedText(page, "bat dau review som")) {
+  if (await tryClickButtonByNormalizedText(page, "danh gia som")) {
     await waitForWeeklyReviewFormVisible(page, "weekly review flow after prepared start-early action");
     return;
   }
@@ -1823,7 +1823,7 @@ async function readLoginRecoverySurface(page) {
       passwordFieldVisible: Boolean(document.querySelector("#login-password")),
       forgotPasswordVisible: Boolean(findButton("quen mat khau")),
       resetEmailVisible: Boolean(document.querySelector("#reset-email")),
-      sendLinkVisible: Boolean(findButton("gui link")),
+      sendLinkVisible: Boolean(findButton("gui lien ket")),
       closeResetVisible: Boolean(findButton("dong")),
       confirmPasswordVisible: Boolean(document.querySelector("#login-confirm-password")),
       termsLinkVisible: Boolean(document.querySelector('a[href="/terms"]')),
@@ -1923,7 +1923,7 @@ async function exerciseTwelveWeekSaveReloadAndSync(page, apiEvents, getLatestApi
   await weeklyMainObstacleInput.fill(WEEKLY_REVIEW_OBSTACLE);
   await weeklyNextCommitmentsInput.fill(WEEKLY_REVIEW_PRIORITY);
   await weeklyNextCommitmentsInput.press("Enter");
-  await clickButtonByNormalizedText(page, "luu review");
+  await clickButtonByNormalizedText(page, "luu danh gia");
   await tryClickButtonByNormalizedText(page, "van luu som");
   await waitForGoalSnapshot(page, "weekly review in local storage", (snapshot) => {
     return (

@@ -476,19 +476,25 @@ async function stepToggleTask() {
   await clickTab("Hôm nay");
   await waitFor(
     "Today queue",
-    'document.body.innerText.includes("Hàng việc hôm nay") || document.body.innerText.includes("hang viec hom nay")',
+    'Boolean(document.querySelector(\'[data-tour-id="system-today-queue"], [data-testid="today-primary-hero"]\')) || document.body.innerText.includes("Việc hôm nay") || document.body.innerText.includes("Việc quan trọng nhất hôm nay")',
   );
   await pageAction(`
-    const queue = document.querySelector('[data-tour-id="system-today-queue"]') ||
-      Array.from(document.querySelectorAll('section, div')).find(e => e.textContent?.includes("Hàng việc hôm nay"));
-    if (!queue) throw new Error("Today queue not found");
-    const cb = Array.from(queue.querySelectorAll('[role="checkbox"], input[type="checkbox"]')).find(e => {
-      if (e.disabled) return false;
-      if (e.matches?.('input[type="checkbox"]')) return !e.checked;
-      return e.getAttribute("aria-checked") !== "true";
-    });
-    if (!cb) throw new Error("No open task checkbox");
-    cb.scrollIntoView({ block: "center" }); cb.click();
+    const markDoneButton = document.querySelector('[data-testid="today-primary-mark-done"]');
+    if (markDoneButton && !markDoneButton.disabled) {
+      markDoneButton.scrollIntoView({ block: "center" });
+      markDoneButton.click();
+    } else {
+      const queue = document.querySelector('[data-tour-id="system-today-queue"]') ||
+        Array.from(document.querySelectorAll('section, div')).find(e => e.textContent?.includes("Việc hôm nay"));
+      if (!queue) throw new Error("Today queue not found");
+      const cb = Array.from(queue.querySelectorAll('[role="checkbox"], input[type="checkbox"]')).find(e => {
+        if (e.disabled) return false;
+        if (e.matches?.('input[type="checkbox"]')) return !e.checked;
+        return e.getAttribute("aria-checked") !== "true";
+      });
+      if (!cb) throw new Error("No open task checkbox");
+      cb.scrollIntoView({ block: "center" }); cb.click();
+    }
   `);
   await waitForSnapshot("task toggled", (s) => s.completedTaskCount >= 1);
 }
@@ -497,7 +503,7 @@ async function stepDailyCheckIn() {
   await clickTab("Hôm nay");
   await waitFor(
     "Today tab ready",
-    'document.body.innerText.includes("Hàng việc hôm nay") || document.body.innerText.includes("hang viec hom nay")',
+    'Boolean(document.querySelector(\'[data-tour-id="system-today-queue"], [data-testid="today-primary-hero"]\')) || document.body.innerText.includes("Việc hôm nay") || document.body.innerText.includes("Việc quan trọng nhất hôm nay")',
   );
   const hasDailyNote = await browserEval(
     'Boolean(document.querySelector("#daily-note"))',
@@ -521,19 +527,34 @@ async function stepWeeklyReview() {
   await clickTab("Tuần");
   await waitFor(
     "Week tab",
-    'document.querySelector("#weekly-insights") && document.querySelector("#weekly-next-commitments")',
+    'Boolean(document.querySelector(\'[data-testid="weekly-review-shell"]\')) || Boolean(document.querySelector("#weekly-insights") && document.querySelector("#weekly-next-commitments"))',
     { timeoutMs: 10_000 },
   ).catch(async () => {
     log("Tab click did not switch to Week; opening the Week tab URL directly");
     await openPage("/12-week-system?tab=week");
     await waitFor(
       "Week tab URL",
-      'document.querySelector("#weekly-insights") && document.querySelector("#weekly-next-commitments")',
+      'Boolean(document.querySelector(\'[data-testid="weekly-review-shell"]\')) || Boolean(document.querySelector("#weekly-insights") && document.querySelector("#weekly-next-commitments"))',
     );
   });
-  const hasForm = await browserEval(
+  let hasForm = await browserEval(
     'Boolean(document.querySelector("#weekly-insights") && document.querySelector("#weekly-next-commitments"))',
   );
+  if (!hasForm) {
+    const hasEarlyButton = await browserEval(`(() => {
+      const normalize = (v) => String(v ?? "").normalize("NFD").replace(/[\\u0300-\\u036f]/g, "").replace(/[đĐ]/g, m => m === "đ" ? "d" : "D").toLowerCase();
+      return Array.from(document.querySelectorAll("button")).some(b => normalize(b.innerText).includes("danh gia som"));
+    })()`);
+    if (hasEarlyButton) {
+      await clickButton(["Đánh giá sớm", "danh gia som"]);
+      await waitFor(
+        "Week review form after early review click",
+        'document.querySelector("#weekly-insights") && document.querySelector("#weekly-next-commitments")',
+        { timeoutMs: 15_000 },
+      );
+      hasForm = true;
+    }
+  }
   if (!hasForm) {
     log("Weekly review form not visible; skipping");
     skipped.push("weekly-review");
@@ -542,7 +563,13 @@ async function stepWeeklyReview() {
   await fill("#weekly-insights", WEEKLY_REVIEW_OBSTACLE);
   await addNextWeekCommitment(WEEKLY_REVIEW_PRIORITY);
   await browserEval("window.__smokeOriginalWeeklyReviewConfirm = window.confirm; window.confirm = () => true;");
-  await clickButton(["Chốt review tuần này", "chot review tuan nay"]);
+  await clickButton(["Lưu đánh giá", "luu danh gia"]);
+  const hasEarlyDialog = await browserEval(
+    'Boolean(document.querySelector(\'[role="alertdialog"], [data-radix-alert-dialog-content]\'))',
+  );
+  if (hasEarlyDialog) {
+    await clickButton(["Vẫn lưu sớm", "van luu som"]);
+  }
   await waitForSnapshot(
     "weekly review saved",
     (s) => s.weeklyReviewCount >= 1,
@@ -558,7 +585,7 @@ async function stepManualSync() {
     'document.body.innerText.includes("Mutation queue") || document.body.innerText.includes("mutation queue")',
     { timeoutMs: 30_000 },
   );
-  await clickButton(["Đồng bộ cloud thủ công", "dong bo cloud thu cong"]);
+  await clickButton(["Đồng bộ tài khoản", "dong bo tai khoan", "Đồng bộ cloud thủ công", "dong bo cloud thu cong"]);
   await sleep(5000);
   log("Manual sync triggered, waiting for completion");
   await waitFor(
@@ -605,7 +632,7 @@ async function stepSecondSync() {
     'document.body.innerText.includes("Mutation queue") || document.body.innerText.includes("mutation queue")',
     { timeoutMs: 30_000 },
   );
-  await clickButton(["Đồng bộ cloud thủ công", "dong bo cloud thu cong"]);
+  await clickButton(["Đồng bộ tài khoản", "dong bo tai khoan", "Đồng bộ cloud thủ công", "dong bo cloud thu cong"]);
   await sleep(5000);
   await waitFor(
     "second sync finished",

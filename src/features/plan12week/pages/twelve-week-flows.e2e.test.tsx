@@ -67,19 +67,31 @@ function getEnabledButton(name: string | RegExp) {
 
 async function clickSetupNext(user: ReturnType<typeof userEvent.setup>) {
   await user.click(
-    getEnabledButton(/Sắp xếp hành động cam kết|Thiết lập lịch trình|Xem trước kế hoạch Hôm nay/i),
+    getEnabledButton(/Tiếp: chọn việc|Tiếp: xếp lịch|Xem lại kế hoạch/i),
   );
 }
 
 async function clickSetupSubmit(user: ReturnType<typeof userEvent.setup>) {
-  await user.click(getEnabledButton(/Lưu kế hoạch/i));
+  await user.click(getEnabledButton(/Bắt đầu kế hoạch/i));
 }
 
 function getDailyNoteInput() {
-  return screen.getByLabelText(/Ghi chú nhanh/i);
+  return screen.getByLabelText(/Ghi chú/i);
 }
 
-async function openWeeklyReviewDetails(_user: ReturnType<typeof userEvent.setup>) {
+async function openWeeklyReviewDetails(user: ReturnType<typeof userEvent.setup>) {
+  await waitFor(() => {
+    const hasForm = Boolean(screen.queryByTestId("weekly-review-three-questions"));
+    const hasEarlyButton = Boolean(screen.queryByRole("button", { name: /Đánh giá sớm/i }));
+    expect(hasForm || hasEarlyButton).toBe(true);
+  });
+
+  if (!screen.queryByTestId("weekly-review-three-questions")) {
+    const startEarlyBtn = screen.queryByRole("button", { name: /Đánh giá sớm/i });
+    if (startEarlyBtn) {
+      await user.click(startEarlyBtn);
+    }
+  }
   await screen.findByTestId("weekly-review-three-questions");
 }
 
@@ -132,8 +144,8 @@ describe("12-week core flows", () => {
       const { router } = renderAppRoute("/12-week-setup");
       const user = userEvent.setup();
 
-      await screen.findByRole("heading", { name: "Thiết kế Đích đến & Khung mẫu" });
-      expect(screen.getByText(/Kế hoạch 12 tuần này phục vụ tầm nhìn 3 năm:/)).toBeInTheDocument();
+      await screen.findByRole("heading", { name: "Bạn muốn thấy điều gì sau 12 tuần?", level: 2 });
+      expect(screen.getByText(/Chu kỳ này nối tiếp tầm nhìn 3 năm của bạn/i)).toBeInTheDocument();
       await clickSetupNext(user);
 
       const tacticInputs = await screen.findAllByLabelText("Tên việc");
@@ -150,7 +162,7 @@ describe("12-week core flows", () => {
         expect(router.state.location.pathname).toBe("/12-week-system");
       });
 
-      await screen.findByText("Hệ thống 12 tuần");
+      await screen.findByTestId("twelve-week-system-page");
 
       const data = getUserData();
       const createdSystem = data.goals[0]?.twelveWeekSystem;
@@ -198,9 +210,8 @@ describe("12-week core flows", () => {
 
     renderAppRoute("/12-week-setup");
 
-    await screen.findByRole("heading", { name: "Thiết kế Đích đến & Khung mẫu" });
-    expect(screen.getByText(/Dựa trên mục tiêu SMART của bạn/)).toBeInTheDocument();
-    expect(getEnabledButton(/Sắp xếp hành động cam kết/i)).toBeEnabled();
+    await screen.findByRole("heading", { name: "Bạn muốn thấy điều gì sau 12 tuần?", level: 2 });
+    expect(getEnabledButton(/Tiếp: chọn việc/i)).toBeEnabled();
   }, 10_000);
 
   it("sends corrupt saved feasibility results back to feasibility with a clear toast", async () => {
@@ -264,10 +275,9 @@ describe("12-week core flows", () => {
   it("shows a clear next action when no 12-week plan exists", async () => {
     renderAppRoute("/12-week-system");
 
-    await screen.findByRole("heading", { name: "Bạn chưa có hệ thống 12 tuần" });
-    expect(screen.getByText("Chưa có chu kỳ đang chạy")).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Tạo mục tiêu 12 tuần" })).toHaveClass("min-h-11");
-    expect(screen.getByRole("button", { name: "Mở mục tiêu đã có" })).toHaveClass("min-h-11");
+    await screen.findByRole("heading", { name: "Bạn chưa có kế hoạch nào đang chạy" });
+    expect(screen.getByRole("button", { name: "Tạo kế hoạch" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Dùng mục tiêu đã có" })).toBeInTheDocument();
   });
 
   it("explains what is missing when a 12-week plan has no tasks or metrics", async () => {
@@ -285,8 +295,8 @@ describe("12-week core flows", () => {
 
     await screen.findByText("Chưa có việc nào trong chu kỳ này");
     expect(screen.getByText("Chưa có việc nào trong chu kỳ này")).toBeInTheDocument();
-    expect(screen.getByText("Chu kỳ chưa có việc lặp lại. Vào Setup để thêm 2-4 việc lặp lại trước.")).toBeInTheDocument();
-    expect(screen.getAllByRole("button", { name: "Đi tới Setup" })[0]).toBeInTheDocument();
+    expect(screen.getByText("Chu kỳ chưa có việc lặp lại. Vào Cài đặt kế hoạch để thêm 2-4 việc lặp lại trước.")).toBeInTheDocument();
+    expect(screen.getAllByRole("button", { name: "Cài đặt kế hoạch" })[0]).toBeInTheDocument();
   });
 
   it("persists task completion from the today queue", async () => {
@@ -294,10 +304,8 @@ describe("12-week core flows", () => {
     renderAppRoute("/12-week-system");
     const user = userEvent.setup();
 
-    const taskListCard = (await screen.findByText("Hàng việc hôm nay")).closest("[data-slot='card']");
-    expect(taskListCard).not.toBeNull();
-
-    const checkbox = within(taskListCard as HTMLElement).getAllByRole("checkbox")[0];
+    await screen.findByTestId("twelve-week-system-page");
+    const checkbox = (await screen.findAllByRole("checkbox"))[0];
     await user.click(checkbox);
 
     let completedTaskId: string | null = null;
@@ -479,10 +487,9 @@ describe("12-week core flows", () => {
     renderAppRoute("/12-week-system");
     const user = userEvent.setup();
 
-    const taskListCard = (await screen.findByText("Hàng việc hôm nay")).closest("[data-slot='card']");
-    expect(taskListCard).not.toBeNull();
+    await screen.findByTestId("twelve-week-system-page");
 
-    await user.click(within(taskListCard as HTMLElement).getAllByRole("checkbox")[0]);
+    await user.click((await screen.findAllByRole("checkbox"))[0]);
     await user.type(getDailyNoteInput(), "Mai bắt đầu từ việc này trước.");
     await user.click(getPrimaryButton("Lưu check-in hôm nay"));
 
@@ -555,7 +562,7 @@ describe("12-week core flows", () => {
       renderAppRoute("/12-week-system");
       const user = userEvent.setup();
 
-      const noteInput = await screen.findByRole("textbox", { name: /Ghi chú nhanh/i });
+      const noteInput = await screen.findByRole("textbox", { name: /Ghi chú/i });
       await user.type(noteInput, "First local check-in.");
       await user.click(getPrimaryButton(/check-in/i));
 
@@ -615,7 +622,7 @@ describe("12-week core flows", () => {
       renderAppRoute("/12-week-system");
       const user = userEvent.setup();
 
-      const noteInput = await screen.findByRole("textbox", { name: /Ghi chú nhanh/i });
+      const noteInput = await screen.findByRole("textbox", { name: /Ghi chú/i });
       await user.clear(noteInput);
       await user.type(noteInput, "Local check-in 7");
       await user.click(getPrimaryButton(/check-in/i));
@@ -645,10 +652,9 @@ describe("12-week core flows", () => {
       renderAppRoute("/12-week-system");
       const user = userEvent.setup();
 
-      const taskListCard = (await screen.findByText("Hàng việc hôm nay")).closest("[data-slot='card']");
-      expect(taskListCard).not.toBeNull();
+      await screen.findByTestId("twelve-week-system-page");
 
-      await user.click(within(taskListCard as HTMLElement).getAllByRole("checkbox")[0]);
+      await user.click((await screen.findAllByRole("checkbox"))[0]);
       await user.type(getDailyNoteInput(), "Giữ task đã tick khi review tuần.");
       await user.click(getPrimaryButton("Lưu check-in hôm nay"));
       await user.click(screen.getByRole("tab", { name: "Mở tab Tuần" }));
@@ -656,7 +662,7 @@ describe("12-week core flows", () => {
         keepTactic: "Chốt được một việc thật.",
         nextWeekCommitments: "Giữ nhịp execution.",
       });
-      await user.click(getPrimaryButton("Lưu review"));
+      await user.click(getPrimaryButton("Lưu đánh giá"));
       await confirmEarlyReviewIfPrompted(user);
 
       await waitFor(() => {
@@ -682,7 +688,7 @@ describe("12-week core flows", () => {
         keepTactic: "Bị phân tán vì đổi context.",
         nextWeekCommitments: "Chốt xong command center trước.",
       });
-      await user.click(getPrimaryButton("Lưu review"));
+      await user.click(getPrimaryButton("Lưu đánh giá"));
       await confirmEarlyReviewIfPrompted(user);
 
       await waitFor(() => {
@@ -726,7 +732,7 @@ describe("12-week core flows", () => {
         keepTactic: "Giữ buổi review thứ Năm.",
         nextWeekCommitments: "Hoàn thành module sync trước thứ Tư.",
       });
-      await user.click(getPrimaryButton("Lưu review"));
+      await user.click(getPrimaryButton("Lưu đánh giá"));
       await confirmEarlyReviewIfPrompted(user);
 
       await waitFor(() => {
@@ -789,7 +795,7 @@ describe("12-week core flows", () => {
       expect(screen.getByLabelText("Cam kết: Legacy priority")).toBeInTheDocument();
       expect(screen.queryByDisplayValue("Legacy output")).toBeNull();
 
-      await user.click(getPrimaryButton("Lưu review"));
+      await user.click(getPrimaryButton("Lưu đánh giá"));
       await confirmEarlyReviewIfPrompted(user);
       await waitFor(() => {
         const review = readGoal(goalId).twelveWeekSystem?.weeklyReviews[0];
@@ -812,7 +818,7 @@ describe("12-week core flows", () => {
         keepTactic: "First weekly tactic.",
         nextWeekCommitments: "First priority.",
       });
-      await user.click(getPrimaryButton("Lưu review"));
+      await user.click(getPrimaryButton("Lưu đánh giá"));
       await confirmEarlyReviewIfPrompted(user);
 
       await waitFor(() => {
@@ -840,7 +846,7 @@ describe("12-week core flows", () => {
       await waitFor(() => {
         expect(screen.getByTestId("weekly-review-readiness")).toHaveTextContent("2/3 câu");
       });
-      await user.click(getPrimaryButton("Lưu review"));
+      await user.click(getPrimaryButton("Lưu đánh giá"));
       await confirmEarlyReviewIfPrompted(user);
 
       await waitFor(() => {
@@ -876,8 +882,8 @@ describe("12-week core flows", () => {
     const checkoutRender = renderAppRoute(`${checkoutUrl.pathname}${checkoutUrl.search}`);
     const user = userEvent.setup();
 
-    await screen.findByText("Thanh toán dùng thử");
-    await user.click(screen.getByRole("button", { name: /Xác nhận mở gói/i }));
+    await screen.findByText("Mở Plus bản dùng thử");
+    await user.click(screen.getByRole("button", { name: /^Mở Plus$/i }));
 
     await waitFor(() => {
       expect(getCurrentPlan()).toBe("PLUS");
@@ -894,7 +900,7 @@ describe("12-week core flows", () => {
     expect(getCurrentPlan()).toBe("FREE");
 
     renderAppRoute("/12-week-system?tab=settings");
-    await screen.findByText("Cài đặt mục tiêu", {}, { timeout: 10_000 });
+    await screen.findByRole("heading", { name: "Nhịp tuần" }, { timeout: 10_000 });
     expect(screen.queryByText("Thiết bị, dữ liệu và đồng bộ")).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Khôi phục quyền Plus" })).not.toBeInTheDocument();
     expect(getCurrentPlan()).toBe("FREE");
@@ -907,7 +913,7 @@ describe("12-week core flows", () => {
       const firstRender = renderAppRoute("/12-week-system?tab=settings");
       const user = userEvent.setup();
 
-      await screen.findByText("Lịch tuần tham chiếu");
+      await screen.findByText("Khung giờ trong tuần");
       await user.click(screen.getByRole("button", { name: "Dùng gợi ý mặc định" }));
 
       await waitFor(() => {
@@ -919,7 +925,7 @@ describe("12-week core flows", () => {
       firstRender.ui.unmount();
       renderAppRoute("/12-week-system?tab=settings");
 
-      await screen.findByText("Lịch tuần tham chiếu");
+      await screen.findByText("Khung giờ trong tuần");
       expect(screen.getAllByTestId("weekly-time-block-chip")).toHaveLength(4);
     },
     INTEGRATION_TEST_TIMEOUT_MS,
