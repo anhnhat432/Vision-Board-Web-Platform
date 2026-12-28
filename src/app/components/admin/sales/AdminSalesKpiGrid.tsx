@@ -50,18 +50,24 @@ export function AdminSalesKpiGrid({ summary }: { summary: AdminSalesReportResult
     },
   ];
 
+  const borderClasses = [
+    "",
+    "border-l border-app-line",
+    "border-t border-app-line lg:border-t-0 lg:border-l",
+    "border-l border-t border-app-line lg:border-l-0",
+    "border-t border-app-line lg:border-l",
+    "border-l border-t border-app-line",
+  ];
+
   return (
     <section
       aria-label="Chỉ số bán hàng hiệu lực"
       className={`${adminSurface.card} grid grid-cols-2 overflow-hidden lg:grid-cols-3`}
     >
       {stats.map((stat, index) => (
-        <div
-          key={stat.label}
-          className={`p-4 sm:p-5 ${index % 2 === 1 ? "border-l border-app-line lg:border-l-0" : ""} ${index >= 2 ? "border-t border-app-line" : ""} ${index % 3 !== 0 ? "lg:border-l lg:border-app-line" : ""} ${index >= 3 ? "lg:border-t lg:border-app-line" : "lg:border-t-0"}`}
-        >
+        <div key={stat.label} className={`p-4 sm:p-5 ${borderClasses[index] ?? ""}`}>
           <p
-            className="font-display text-[22px] font-bold leading-tight text-app-ink tabular-nums sm:text-[26px]"
+            className="font-serif text-[22px] font-bold leading-tight text-app-ink tabular-nums sm:text-[26px]"
             title={stat.fullValue}
           >
             {stat.value}

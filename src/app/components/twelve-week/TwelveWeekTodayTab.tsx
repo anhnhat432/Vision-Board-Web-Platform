@@ -303,9 +303,9 @@ export function TwelveWeekTodayTab({
         key: "setup-needed",
         title: "Chu kỳ chưa có việc",
         description: hasLeadMetrics
-          ? "Kế hoạch có chỉ số lặp lại nhưng chưa có hàng việc. Mở Setup để tạo lại hàng việc."
-          : "Chu kỳ chưa có việc lặp lại. Mở Setup để thêm 2–4 việc cốt lõi trước.",
-        actionLabel: hasLeadMetrics ? "Mở Setup để chỉnh" : "Đi tới Setup",
+          ? "Kế hoạch có chỉ số lặp lại nhưng chưa có hàng việc. Mở Cài đặt kế hoạch để tạo lại hàng việc."
+          : "Chu kỳ chưa có việc lặp lại. Mở Cài đặt kế hoạch để thêm 2–4 việc cốt lõi trước.",
+        actionLabel: hasLeadMetrics ? "Mở Cài đặt kế hoạch" : "Cài đặt kế hoạch",
         onAction: onNavigateToSetup,
       };
     }
@@ -381,7 +381,7 @@ export function TwelveWeekTodayTab({
     <div
       data-twelve-week-today-shell
       className={`flex min-w-0 flex-col gap-6 lg:gap-7 ${
-        showMobileStickyCheckIn ? "pb-[calc(7.5rem+env(safe-area-inset-bottom))] sm:pb-0" : ""
+        showMobileStickyCheckIn ? "pb-[calc(9rem+env(safe-area-inset-bottom))] sm:pb-0" : ""
       }`}
     >
       {reviewDueToday && !suppressReviewDueBanner ? (
@@ -611,13 +611,13 @@ export function TwelveWeekTodayTab({
                   title="Chưa có việc nào trong chu kỳ này"
                   description={
                     hasLeadMetrics
-                      ? "Chu kỳ đã có việc lặp lại, nhưng chưa có việc nào cho tuần này. Vào Setup để tạo lại chu kỳ."
-                      : "Chu kỳ chưa có việc lặp lại. Vào Setup để thêm 2-4 việc lặp lại trước."
+                      ? "Chu kỳ đã có việc lặp lại, nhưng chưa có việc nào cho tuần này. Vào Cài đặt kế hoạch để tạo lại chu kỳ."
+                      : "Chu kỳ chưa có việc lặp lại. Vào Cài đặt kế hoạch để thêm 2-4 việc lặp lại trước."
                   }
                   actions={
                     onNavigateToSetup ? (
                       <Button variant="secondary" onClick={onNavigateToSetup}>
-                        {hasLeadMetrics ? "Mở Setup để chỉnh" : "Đi tới Setup"}
+                        {hasLeadMetrics ? "Mở Cài đặt kế hoạch" : "Cài đặt kế hoạch"}
                         <ArrowRight className="size-4" aria-hidden="true" />
                       </Button>
                     ) : undefined
@@ -956,7 +956,7 @@ export function TwelveWeekTodayTab({
       {showMobileStickyCheckIn ? (
         <div
           data-twelve-week-today-mobile-checkin-bar
-          className="fixed bottom-[calc(4.5rem+env(safe-area-inset-bottom))] left-0 right-0 z-40 border-t border-app-line bg-app-surface px-5 py-3 sm:hidden"
+          className="fixed bottom-[calc(4rem+env(safe-area-inset-bottom))] left-0 right-0 z-40 border-t border-app-line bg-app-surface px-5 py-3 sm:hidden"
         >
           <div className="mb-1.5 flex items-center justify-between text-[13px] font-medium text-app-ink-muted">
             <span>Check-in hôm nay</span>

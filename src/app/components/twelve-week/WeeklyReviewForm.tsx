@@ -127,7 +127,7 @@ export function WeeklyReviewForm({
     : "Tuần sau bạn muốn thay đổi điều gì?";
 
   return (
-    <div className="space-y-5 sm:space-y-6">
+    <div className="space-y-5 pb-36 sm:space-y-6 md:pb-0">
       <section
         data-testid="weekly-review-context"
         className="rounded-[var(--app-radius-card-lg)] border border-app-line/70 bg-app-surface p-4 shadow-[var(--app-shadow-card)] sm:p-6"
@@ -383,7 +383,7 @@ export function WeeklyReviewForm({
 
       <div
         data-testid="weekly-review-mobile-sticky-cta"
-        className="fixed bottom-[calc(5rem+env(safe-area-inset-bottom))] left-0 right-0 z-40 border-t border-app-line/80 bg-app-surface/95 px-4 pb-4 pt-3 shadow-[0_-18px_40px_-30px_rgba(23,21,15,0.45)] backdrop-blur-md md:hidden"
+        className="fixed bottom-[calc(4rem+env(safe-area-inset-bottom))] left-0 right-0 z-40 border-t border-app-line/80 bg-app-surface/95 px-4 pb-4 pt-3 shadow-[0_-18px_40px_-30px_rgba(23,21,15,0.45)] backdrop-blur-md md:hidden"
       >
         <div className="mx-auto flex w-full max-w-[42rem] flex-col gap-2.5">
           <div className="flex items-start justify-between gap-3 text-[11px] font-semibold text-app-ink-muted">

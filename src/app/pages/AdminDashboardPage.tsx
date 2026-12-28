@@ -506,7 +506,7 @@ export function AdminDashboardPage() {
           >
             <div className="p-4 sm:p-5">
               <p
-                className="font-display text-[22px] font-bold leading-tight text-app-ink tabular-nums sm:text-[28px]"
+                className="font-serif text-[22px] font-bold leading-tight text-app-ink tabular-nums sm:text-[28px]"
                 title={formatVnd(summary.revenueTotalVnd)}
               >
                 {formatCompactVnd(summary.revenueTotalVnd)}
@@ -518,7 +518,7 @@ export function AdminDashboardPage() {
             </div>
 
             <div className="border-l border-app-line p-4 sm:p-5">
-              <p className="font-display text-[22px] font-bold leading-tight text-app-ink tabular-nums sm:text-[28px]">
+              <p className="font-serif text-[22px] font-bold leading-tight text-app-ink tabular-nums sm:text-[28px]">
                 {summary.activePlusSubscriptions.toLocaleString("vi-VN")}
               </p>
               <p className="mt-1 text-[15px] font-medium text-app-ink">Đang dùng Plus</p>
@@ -526,7 +526,7 @@ export function AdminDashboardPage() {
             </div>
 
             <div className="border-t border-app-line p-4 sm:p-5 lg:border-l lg:border-t-0">
-              <p className="font-display text-[22px] font-bold leading-tight text-app-ink tabular-nums sm:text-[28px]">
+              <p className="font-serif text-[22px] font-bold leading-tight text-app-ink tabular-nums sm:text-[28px]">
                 {summary.totalUsers.toLocaleString("vi-VN")}
               </p>
               <p className="mt-1 text-[15px] font-medium text-app-ink">Người dùng</p>
@@ -539,7 +539,7 @@ export function AdminDashboardPage() {
             </div>
 
             <div className="border-l border-t border-app-line p-4 sm:p-5 lg:border-t-0">
-              <p className="font-display text-[22px] font-bold leading-tight text-app-ink tabular-nums sm:text-[28px]">
+              <p className="font-serif text-[22px] font-bold leading-tight text-app-ink tabular-nums sm:text-[28px]">
                 {summary.physicalOrders.toLocaleString("vi-VN")}
               </p>
               <p className="mt-1 text-[15px] font-medium text-app-ink">Đơn kit</p>
@@ -557,7 +557,7 @@ export function AdminDashboardPage() {
                   to="/admin/users?operationalCategory=test"
                   className="font-semibold text-app-accent hover:underline"
                 >
-                  {summary.excludedUsers.test} tài khoản test
+                  {summary.excludedUsers.test} tài khoản thử
                 </Link>
               ) : null}
               {summary.excludedUsers.internal > 0 ? (
@@ -590,7 +590,7 @@ export function AdminDashboardPage() {
             <div>
               <div className="mb-2 flex items-baseline justify-between gap-2 text-sm">
                 <span className="font-medium text-app-ink-soft">Tổng doanh thu</span>
-                <span className="font-display text-base font-bold tabular-nums text-app-ink">
+                <span className="font-serif text-base font-bold tabular-nums text-app-ink">
                   {formatVnd(summary.revenueTotalVnd)}
                 </span>
               </div>
@@ -611,7 +611,7 @@ export function AdminDashboardPage() {
                 <span className="font-medium text-app-ink-soft">
                   30 ngày gần nhất ({last30SharePercent}%)
                 </span>
-                <span className="font-display text-base font-bold tabular-nums text-app-ink">
+                <span className="font-serif text-base font-bold tabular-nums text-app-ink">
                   {formatVnd(summary.revenueLast30DaysVnd)}
                 </span>
               </div>

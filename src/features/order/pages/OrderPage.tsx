@@ -604,7 +604,7 @@ export function OrderPage() {
       </section>
 
       {/* Mobile sticky bar above the 64px bottom tab bar */}
-      <div className="fixed inset-x-0 bottom-[64px] z-30 border-t border-app-line bg-app-surface/95 px-5 py-3 backdrop-blur lg:hidden">
+      <div className="fixed inset-x-0 bottom-[calc(4rem+env(safe-area-inset-bottom))] z-30 border-t border-app-line bg-app-surface/95 px-5 py-3 backdrop-blur lg:hidden">
         <div className="mx-auto flex max-w-[1192px] items-center justify-between gap-3">
           <div className="min-w-0 flex-1">
             <div className="truncate font-serif text-[20px] font-bold leading-tight tabular-nums text-app-ink">

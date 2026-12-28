@@ -19,10 +19,21 @@ import { AdminStatusBadge } from "../components/admin/AdminStatusBadge";
 import {
   ADMIN_LOAD_TIMEOUT_MS,
   formatDate,
+  formatProviderName,
   getErrorMessage,
   withTimeout,
 } from "../components/admin/utils";
 import { Button } from "../components/ui/button";
+
+const DEFAULT_SUPPORT_EMAIL = "support@dearourfuture.com";
+
+function formatBillingModeLabel(mode: string): string {
+  const normalized = mode.trim().toLowerCase();
+  if (normalized === "api_contract") return "Cổng thanh toán trực tuyến";
+  if (normalized === "mock_provider") return "Thanh toán thử";
+  if (normalized === "local_test") return "Kiểm thử nội bộ";
+  return mode.trim() || "Chưa đặt chế độ thanh toán";
+}
 
 function StatusRow({
   icon,
@@ -139,14 +150,15 @@ export function AdminSettingsPage() {
             aria-hidden="true"
           />
           <p>
-            <strong>Chưa có email hỗ trợ thanh toán.</strong> Khách sẽ không thấy nơi liên hệ trong
-            trang gói.
+            <strong>Chưa đặt email hỗ trợ riêng.</strong> Khách hiện đang thấy địa chỉ mặc định{" "}
+            <span className="font-medium">{DEFAULT_SUPPORT_EMAIL}</span> trên các trang gói và thanh
+            toán.
           </p>
         </div>
       ) : null}
 
       <div className="space-y-4">
-        <AdminDataPanel title="Email Provider" visuallyHiddenTitle busy={loading}>
+        <AdminDataPanel title="Dịch vụ gửi email" visuallyHiddenTitle busy={loading}>
           {loading && !emailStatus ? (
             <div className="space-y-2 p-5">
               <div className="h-4 w-32 animate-pulse rounded bg-app-accent-soft motion-reduce:animate-none" />
@@ -158,8 +170,8 @@ export function AdminSettingsPage() {
               title="Gửi email"
               subtitle={
                 emailStatus.reason
-                  ? `${emailStatus.provider} · ${emailStatus.reason}`
-                  : emailStatus.provider
+                  ? `${formatProviderName(emailStatus.provider)} · ${emailStatus.reason}`
+                  : formatProviderName(emailStatus.provider)
               }
               badge={
                 <AdminStatusBadge tone={emailStatus.configured ? "completed" : "failed"}>
@@ -177,12 +189,12 @@ export function AdminSettingsPage() {
           )}
         </AdminDataPanel>
 
-        <AdminDataPanel title="Payment Provider" visuallyHiddenTitle>
+        <AdminDataPanel title="Cổng thanh toán" visuallyHiddenTitle>
           <div className="divide-y divide-app-line">
             <StatusRow
               icon={<CreditCard className="h-5 w-5" />}
               title="Thanh toán"
-              subtitle={`${billingMode || "Chưa đặt chế độ thanh toán"} · ${appMode === "real" ? "Chế độ thật" : "Chế độ thử"}`}
+              subtitle={`${formatBillingModeLabel(billingMode)} · ${appMode === "real" ? "Chế độ thật" : "Chế độ thử"}`}
               badge={
                 <AdminStatusBadge tone={billingMode ? "completed" : "pending"}>
                   {billingMode ? "Đã cấu hình" : "Chưa có"}
@@ -192,10 +204,13 @@ export function AdminSettingsPage() {
             <StatusRow
               icon={<LifeBuoy className="h-5 w-5" />}
               title="Email hỗ trợ"
-              subtitle={supportEmail || "Đặt trong biến môi trường máy chủ"}
+              subtitle={
+                supportEmail ||
+                `Đặt biến môi trường VITE_BILLING_SUPPORT_EMAIL lúc build web (đang dùng mặc định ${DEFAULT_SUPPORT_EMAIL})`
+              }
               badge={
                 <AdminStatusBadge tone={supportEmail ? "completed" : "pending"}>
-                  {supportEmail ? "Đã cấu hình" : "Chưa có"}
+                  {supportEmail ? "Đã cấu hình" : "Mặc định"}
                 </AdminStatusBadge>
               }
             />

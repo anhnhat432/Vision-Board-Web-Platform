@@ -133,6 +133,7 @@ export function AdminPaymentsPage() {
   const [total, setTotal] = useState(0);
   const [totalPages, setTotalPages] = useState(1);
   const [loading, setLoading] = useState(true);
+  const [hasLoaded, setHasLoaded] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [busyOrderId, setBusyOrderId] = useState<string | null>(null);
 
@@ -191,6 +192,7 @@ export function AdminPaymentsPage() {
         setItems(result.items.map(normalizePaymentOperationalClassification));
         setTotal(result.total);
         setTotalPages(boundedPages);
+        setHasLoaded(true);
       } catch (err) {
         if (generation !== loadGenerationRef.current) return;
         setError(getErrorMessage(err, "Không thể tải danh sách thanh toán tự động."));
@@ -406,6 +408,8 @@ export function AdminPaymentsPage() {
     toast.success(`Đã xuất ${items.length} đơn thanh toán.`);
   };
 
+  const initialLoadFailed = Boolean(error) && !hasLoaded;
+
   return (
     <div className="space-y-6">
       <AdminPageHeader
@@ -468,7 +472,11 @@ export function AdminPaymentsPage() {
 
       <AdminToolbar
         label="Bộ lọc thanh toán"
-        meta={`Hiển thị ${items.length.toLocaleString("vi-VN")} / ${total.toLocaleString("vi-VN")} đơn`}
+        meta={
+          hasLoaded
+            ? `Hiển thị ${items.length.toLocaleString("vi-VN")} / ${total.toLocaleString("vi-VN")} đơn`
+            : undefined
+        }
       >
         <div className="flex flex-wrap gap-2" role="tablist" aria-label="Lọc nhanh theo trạng thái">
           {PAYMENT_STATUS_FILTERS.map((status) => {
@@ -532,8 +540,9 @@ export function AdminPaymentsPage() {
         </p>
       </div>
 
-      <AdminDataPanel title="Danh sách thanh toán tự động" visuallyHiddenTitle busy={loading}>
-        {loading && items.length === 0 ? (
+      {initialLoadFailed ? null : (
+        <AdminDataPanel title="Danh sách thanh toán tự động" visuallyHiddenTitle busy={loading}>
+          {loading && items.length === 0 ? (
           <div className="flex min-h-[36vh] items-center justify-center" role="status">
             <Loader2
               className="h-6 w-6 animate-spin text-app-ink-muted motion-reduce:animate-none"
@@ -620,11 +629,13 @@ export function AdminPaymentsPage() {
                         <AdminOperationalClassificationBadge
                           classification={payment.operationalClassification}
                         />
-                        <span>
-                          {getAdminOperationalClassificationSourceLabel(
-                            payment.operationalClassification.source,
-                          )}
-                        </span>
+                        {payment.operationalClassification.source !== "default" ? (
+                          <span>
+                            {getAdminOperationalClassificationSourceLabel(
+                              payment.operationalClassification.source,
+                            )}
+                          </span>
+                        ) : null}
                       </dd>
                     </div>
                   </dl>
@@ -791,11 +802,13 @@ export function AdminPaymentsPage() {
                         <AdminOperationalClassificationBadge
                           classification={payment.operationalClassification}
                         />
-                        <p className="text-xs text-app-ink-muted">
-                          {getAdminOperationalClassificationSourceLabel(
-                            payment.operationalClassification.source,
-                          )}
-                        </p>
+                        {payment.operationalClassification.source !== "default" ? (
+                          <p className="text-xs text-app-ink-muted">
+                            {getAdminOperationalClassificationSourceLabel(
+                              payment.operationalClassification.source,
+                            )}
+                          </p>
+                        ) : null}
                         {payment.manualCompletedBy ? (
                           <p className="text-xs text-app-ink-muted">
                             Mở thủ công: {payment.manualCompletedBy}
@@ -863,7 +876,8 @@ export function AdminPaymentsPage() {
             </TableBody>
           </Table>
         )}
-      </AdminDataPanel>
+        </AdminDataPanel>
+      )}
 
       {totalPages > 1 ? (
         <AdminPagination

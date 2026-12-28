@@ -101,6 +101,7 @@ export function AdminAuditLogsPage() {
   const [total, setTotal] = useState(0);
   const [page, setPage] = useState(1);
   const [loading, setLoading] = useState(true);
+  const [hasLoaded, setHasLoaded] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [searchAction, setSearchAction] = useState("");
   const [searchActor, setSearchActor] = useState("");
@@ -118,6 +119,7 @@ export function AdminAuditLogsPage() {
       setItems(res.items);
       setTotal(res.total);
       setPage(res.page);
+      setHasLoaded(true);
     } catch (err) {
       setError(getErrorMessage(err, "Không thể tải nhật ký hệ thống."));
     } finally {
@@ -135,6 +137,7 @@ export function AdminAuditLogsPage() {
   }, [load, searchAction, searchActor]);
 
   const totalPages = Math.max(1, Math.ceil(total / limit));
+  const initialLoadFailed = Boolean(error) && !hasLoaded;
 
   const handlePageChange = (newPage: number) => {
     void load({
@@ -149,12 +152,12 @@ export function AdminAuditLogsPage() {
     <div className="space-y-6">
       <AdminPageHeader
         title="Nhật ký hệ thống"
-        description={`${total.toLocaleString("vi-VN")} hành động`}
+        description={hasLoaded ? `${total.toLocaleString("vi-VN")} hành động` : undefined}
       />
 
       <AdminToolbar
         label="Bộ lọc nhật ký hệ thống"
-        meta={`Hiển thị ${items.length} / ${total} hành động`}
+        meta={hasLoaded ? `Hiển thị ${items.length} / ${total} hành động` : undefined}
       >
         <div className="relative w-full sm:max-w-xs">
           <Search
@@ -218,8 +221,9 @@ export function AdminAuditLogsPage() {
         />
       ) : null}
 
-      <AdminDataPanel title="Nhật ký hệ thống đã ghi nhận" visuallyHiddenTitle busy={loading}>
-        {isCompact ? (
+      {initialLoadFailed ? null : (
+        <AdminDataPanel title="Nhật ký hệ thống đã ghi nhận" visuallyHiddenTitle busy={loading}>
+          {isCompact ? (
           loading && items.length === 0 ? (
             <div className="p-6 text-center text-sm text-app-ink-muted" role="status">
               Đang tải nhật ký hệ thống...
@@ -351,7 +355,8 @@ export function AdminAuditLogsPage() {
             </TableBody>
           </Table>
         )}
-      </AdminDataPanel>
+        </AdminDataPanel>
+      )}
 
       {totalPages > 1 ? (
         <AdminPagination

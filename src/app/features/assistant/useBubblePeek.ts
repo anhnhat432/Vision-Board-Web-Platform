@@ -84,7 +84,7 @@ function getPersonalizedPeekPhrases(userId: string | null, route: string): strin
     } else if (context.todayTasks.length > 0) {
       phrases.push(
         "Hôm nay bạn làm tuyệt lắm! Toàn bộ task đã hoàn thành.",
-        "Tiến độ hôm nay xuất sắc rồi. Nghỉ ngơi hoặc đánh giá tuần lại nhé!",
+        "Tiến độ hôm nay xuất sắc rồi. Nghỉ ngơi, hoặc đánh giá tuần này nhé!",
       );
     }
   }

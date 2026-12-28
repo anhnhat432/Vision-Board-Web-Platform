@@ -45,7 +45,7 @@ export function AdminDataPanel({
             {title ? (
               <h2
                 id={headingId}
-                className="font-display text-[20px] font-bold leading-snug tracking-[-0.01em] text-app-ink sm:text-[22px]"
+                className="font-serif text-[20px] font-bold leading-snug tracking-[-0.01em] text-app-ink sm:text-[22px]"
               >
                 {title}
               </h2>

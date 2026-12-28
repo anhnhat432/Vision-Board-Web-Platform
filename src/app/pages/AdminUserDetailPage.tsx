@@ -27,6 +27,8 @@ import { useIsAdminCompact } from "../components/admin/useIsAdminCompact";
 import {
   ADMIN_LOAD_TIMEOUT_MS,
   formatDate,
+  formatPlanLabel,
+  formatProviderName,
   formatVnd,
   getErrorMessage,
   withTimeout,
@@ -406,7 +408,9 @@ export function AdminUserDetailPage() {
                       <TableCell className="font-mono text-xs font-semibold text-app-ink">
                         {po.orderId}
                       </TableCell>
-                      <TableCell className="text-sm text-app-ink">{po.planCode}</TableCell>
+                      <TableCell className="text-sm text-app-ink">
+                        {formatPlanLabel(po.planCode)}
+                      </TableCell>
                       <TableCell className="text-right font-semibold tabular-nums text-app-ink">
                         {formatVnd(po.amount)}
                       </TableCell>
@@ -566,7 +570,7 @@ export function AdminUserDetailPage() {
         {/* Right column: Subscription card + Account card */}
         <div className="space-y-6">
           <AdminDataPanel title="Gói dịch vụ" visuallyHiddenTitle contentClassName="space-y-4 p-5 sm:p-6">
-            <h3 className="font-display text-xl font-bold text-app-ink">
+            <h3 className="font-serif text-xl font-bold text-app-ink">
               {subscription?.planCode === "PLUS" ? "Gói Plus" : "Gói dịch vụ"}
             </h3>
             {subscription ? (
@@ -587,7 +591,7 @@ export function AdminUserDetailPage() {
                   label="Hết hạn"
                   value={subscription.currentPeriodEnd ? formatDate(subscription.currentPeriodEnd) : "—"}
                 />
-                <KvRow label="Cổng" value={subscription.provider} />
+                <KvRow label="Cổng" value={formatProviderName(subscription.provider)} />
               </div>
             ) : (
               <p className="text-sm text-app-ink-muted">Đang dùng gói Miễn phí.</p>
@@ -628,7 +632,7 @@ export function AdminUserDetailPage() {
           </AdminDataPanel>
 
           <AdminDataPanel title="Thông tin cá nhân" visuallyHiddenTitle contentClassName="space-y-4 p-5 sm:p-6">
-            <h3 className="font-display text-xl font-bold text-app-ink">Tài khoản</h3>
+            <h3 className="font-serif text-xl font-bold text-app-ink">Tài khoản</h3>
             <div>
               <KvRow label="Vai trò" value={user.role === "admin" ? "Quản trị" : "Người dùng"} />
               <div className="flex flex-wrap items-center justify-between gap-2 border-t border-app-line py-2.5 text-[15px]">
@@ -666,7 +670,7 @@ export function AdminUserDetailPage() {
               ) : (
                 <Shield className="h-4 w-4" aria-hidden="true" />
               )}
-              {user.role === "admin" ? "Gỡ quyền Admin" : "Cấp quyền Admin"}
+              {user.role === "admin" ? "Gỡ quyền quản trị" : "Cấp quyền quản trị"}
             </Button>
           </AdminDataPanel>
         </div>
@@ -677,7 +681,7 @@ export function AdminUserDetailPage() {
         <AlertDialogContent>
           <AlertDialogHeader>
             <AlertDialogTitle>
-              {pendingRole === "admin" ? "Cấp quyền Admin?" : "Gỡ quyền Admin?"}
+              {pendingRole === "admin" ? "Cấp quyền quản trị?" : "Gỡ quyền quản trị?"}
             </AlertDialogTitle>
             <AlertDialogDescription>
               {pendingRole === "admin"
@@ -706,7 +710,7 @@ export function AdminUserDetailPage() {
                   aria-hidden="true"
                 />
               ) : null}
-              {pendingRole === "admin" ? "Cấp quyền Admin" : "Gỡ quyền Admin"}
+              {pendingRole === "admin" ? "Cấp quyền quản trị" : "Gỡ quyền quản trị"}
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>

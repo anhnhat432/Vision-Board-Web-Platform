@@ -242,16 +242,13 @@ export function AdminOrderDetailPage() {
         <AdminPageHeader
           title={`Đơn ${displayOrderCode}`}
           description={
-            <div className="flex flex-wrap items-center gap-2">
+            <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1.5">
               <AdminStatusBadge tone={ORDER_STATUS_TONES[order.status]}>
                 {ORDER_STATUS_LABELS[order.status]}
               </AdminStatusBadge>
               <AdminOperationalClassificationBadge classification={order.operationalClassification} />
               <span className="text-sm text-app-ink-muted">
-                · {getAdminOperationalClassificationSourceLabel(order.operationalClassification.source)}
-              </span>
-              <span className="text-sm text-app-ink-muted">
-                · đặt ngày {formatDate(order.createdAt)}
+                Đặt ngày {formatDate(order.createdAt)}
               </span>
             </div>
           }
@@ -379,7 +376,7 @@ export function AdminOrderDetailPage() {
               ) : null}
               <div className="flex items-center justify-between py-3.5 tabular-nums">
                 <span className="font-semibold text-app-ink">Tổng</span>
-                <span className="font-display text-lg font-bold text-app-ink">
+                <span className="font-serif text-lg font-bold text-app-ink">
                   {formatVnd(order.totalVnd ?? 0)}
                 </span>
               </div>
@@ -413,7 +410,9 @@ export function AdminOrderDetailPage() {
                           {formatDate(entry.changedAt)} ·{" "}
                           {entry.changedBy === "system"
                             ? "hệ thống"
-                            : `quản trị (${entry.changedBy.slice(0, 8)})`}
+                            : entry.changedBy.toLowerCase() === "admin"
+                              ? "quản trị viên"
+                              : `quản trị viên (${entry.changedBy.slice(0, 8)})`}
                         </p>
                       </div>
                     </li>
@@ -427,7 +426,7 @@ export function AdminOrderDetailPage() {
         {/* Right column: Shipping/Customer, Notes, Other info */}
         <div className="space-y-6">
           <AdminDataPanel title="Khách hàng" visuallyHiddenTitle contentClassName="space-y-3 p-5 sm:p-6">
-            <h3 className="font-display text-xl font-bold text-app-ink">Giao tới</h3>
+            <h3 className="font-serif text-xl font-bold text-app-ink">Giao tới</h3>
             <div className="space-y-1 text-[15px] leading-relaxed">
               <p className="font-semibold text-app-ink">{order.fullName}</p>
               <p className="text-app-ink-muted">
@@ -459,7 +458,7 @@ export function AdminOrderDetailPage() {
 
           {order.note || order.adminNote ? (
             <AdminDataPanel title="Ghi chú" visuallyHiddenTitle contentClassName="space-y-3.5 p-5 sm:p-6">
-              <h3 className="font-display text-xl font-bold text-app-ink">Ghi chú</h3>
+              <h3 className="font-serif text-xl font-bold text-app-ink">Ghi chú</h3>
               {order.note ? (
                 <div>
                   <p className="font-semibold text-app-ink">Khách</p>
@@ -480,7 +479,7 @@ export function AdminOrderDetailPage() {
           ) : null}
 
           <AdminDataPanel title="Thông tin khác" visuallyHiddenTitle contentClassName="space-y-2 p-5 sm:p-6">
-            <h3 className="font-display text-xl font-bold text-app-ink">Thông tin khác</h3>
+            <h3 className="font-serif text-xl font-bold text-app-ink">Thông tin khác</h3>
             <div>
               {order.goalSnapshot?.title ? (
                 <KvRow label="Mục tiêu" value={order.goalSnapshot.title} />

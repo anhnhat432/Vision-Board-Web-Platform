@@ -950,7 +950,7 @@
   }
 
   .page-enter {
-    animation: page-enter var(--duration-medium) var(--ease-emphasized) both;
+    animation: page-enter var(--duration-medium) var(--ease-emphasized) backwards;
   }
   @keyframes page-enter {
     0% {

@@ -380,7 +380,7 @@ export function BillingConfirm() {
   }, [canSubmit, checkoutInfo, navigate, paidCheckoutDisabled, receiptEmail, user]);
 
   return (
-    <div className="mx-auto w-full max-w-[1192px] px-5 pb-32 pt-5 lg:px-12 lg:pb-16 lg:pt-8">
+    <div className="mx-auto w-full max-w-[1192px] px-5 pb-44 pt-5 lg:px-12 lg:pb-16 lg:pt-8">
       <div className="space-y-2">
         <Link
           to="/billing/plan"
@@ -585,7 +585,7 @@ export function BillingConfirm() {
       </div>
 
       {/* Mobile sticky CTA above the 64px bottom nav bar */}
-      <div className="fixed inset-x-0 bottom-[64px] z-30 border-t border-app-line bg-app-surface/95 px-5 py-3 backdrop-blur lg:hidden">
+      <div className="fixed inset-x-0 bottom-[calc(4rem+env(safe-area-inset-bottom))] z-30 border-t border-app-line bg-app-surface/95 px-5 py-3 backdrop-blur lg:hidden">
         {!canSubmit && !submitting && !paidCheckoutDisabled && disabledReason ? (
           <p className="mb-2 text-center text-[12px] text-app-ink-muted">{disabledReason}</p>
         ) : null}

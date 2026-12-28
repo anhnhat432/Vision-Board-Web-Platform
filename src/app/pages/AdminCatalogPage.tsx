@@ -25,6 +25,7 @@ import { AdminFeedbackBanner } from "../components/admin/AdminFeedbackBanner";
 import { AdminPageHeader } from "../components/admin/AdminPageHeader";
 import { adminInput } from "../components/admin/tokens";
 import { useIsAdminCompact } from "../components/admin/useIsAdminCompact";
+import { getErrorMessage } from "../components/admin/utils";
 
 function buildAdminApiUrl(path: string): string {
   if (/^https?:\/\//i.test(path)) return path;
@@ -64,6 +65,7 @@ export function AdminCatalogPage() {
   const isCompact = useIsAdminCompact();
   const [items, setItems] = useState<CatalogItem[]>([]);
   const [loading, setLoading] = useState(true);
+  const [hasLoaded, setHasLoaded] = useState(false);
   const [saving, setSaving] = useState<string | null>(null);
   const [uploading, setUploading] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -75,8 +77,9 @@ export function AdminCatalogPage() {
     try {
       const json = await adminFetch<CatalogResponse>("/api/admin/order-catalog");
       setItems(json.data);
+      setHasLoaded(true);
     } catch (err) {
-      setError(`Không tải được danh sách sản phẩm kit: ${err}`);
+      setError(getErrorMessage(err, "Không tải được danh sách sản phẩm kit."));
     } finally {
       setLoading(false);
     }
@@ -430,7 +433,7 @@ export function AdminCatalogPage() {
           />
           <span className="sr-only">Đang tải danh sách sản phẩm kit</span>
         </div>
-      ) : (
+      ) : error && !hasLoaded ? null : (
         <Tabs defaultValue="frame" className="space-y-5">
           <TabsList
             aria-label="Loại sản phẩm kit"

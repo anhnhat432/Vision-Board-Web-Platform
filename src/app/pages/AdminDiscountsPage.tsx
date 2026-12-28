@@ -101,6 +101,7 @@ export function AdminDiscountsPage() {
   const [page, setPage] = useState(1);
   const [totalPages, setTotalPages] = useState(1);
   const [loading, setLoading] = useState(true);
+  const [hasLoaded, setHasLoaded] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [mutationError, setMutationError] = useState<string | null>(null);
   const [actionBusy, setActionBusy] = useState(false);
@@ -153,6 +154,7 @@ export function AdminDiscountsPage() {
       setTotal(result.total);
       setPage(result.page);
       setTotalPages(boundedPages);
+      setHasLoaded(true);
     } catch (err) {
       setError(getErrorMessage(err, "Không thể tải danh sách mã giảm giá."));
     } finally {
@@ -302,6 +304,8 @@ export function AdminDiscountsPage() {
       ? Math.max(previewOriginal - Math.round((previewOriginal * form.discountValue) / 100), 1000)
       : Math.max(previewOriginal - form.discountValue, 1000);
 
+  const initialLoadFailed = Boolean(error) && !hasLoaded;
+
   return (
     <div className="space-y-6">
       <AdminPageHeader
@@ -370,7 +374,7 @@ export function AdminDiscountsPage() {
 
       <AdminToolbar
         label="Bộ lọc giảm giá"
-        meta={`${total.toLocaleString("vi-VN")} mã giảm giá`}
+        meta={hasLoaded ? `${total.toLocaleString("vi-VN")} mã giảm giá` : undefined}
       >
         <div className="relative w-full sm:max-w-md md:hidden">
           <Search
@@ -394,12 +398,12 @@ export function AdminDiscountsPage() {
             setTypeFilter(value === "all" ? "" : value);
           }}
         >
-          <SelectTrigger className={`${adminInput} w-full sm:w-44`} aria-label="Loại discount">
+          <SelectTrigger className={`${adminInput} w-full sm:w-44`} aria-label="Loại ưu đãi">
             <SelectValue placeholder="Tất cả loại" />
           </SelectTrigger>
           <SelectContent>
             <SelectItem value="all">Tất cả loại</SelectItem>
-            <SelectItem value="coupon">Coupon</SelectItem>
+            <SelectItem value="coupon">Mã nhập tay</SelectItem>
             <SelectItem value="sale_event">Đợt ưu đãi</SelectItem>
           </SelectContent>
         </Select>
@@ -426,8 +430,9 @@ export function AdminDiscountsPage() {
         />
       ) : null}
 
-      <AdminDataPanel title="Danh sách mã giảm giá" visuallyHiddenTitle busy={loading}>
-        {loading && items.length === 0 ? (
+      {initialLoadFailed ? null : (
+        <AdminDataPanel title="Danh sách mã giảm giá" visuallyHiddenTitle busy={loading}>
+          {loading && items.length === 0 ? (
           <div className="flex items-center justify-center gap-3 p-10 text-app-ink-muted" role="status">
             <Loader2
               className="h-5 w-5 animate-spin motion-reduce:animate-none"
@@ -556,7 +561,7 @@ export function AdminDiscountsPage() {
         ) : (
           /* Desktop table matching design-mockup/web/51-admin-giam-gia.png */
           <Table containerClassName="rounded-none border-0 shadow-none" className="text-[15px]">
-            <TableCaption className="sr-only">Danh sách discount</TableCaption>
+            <TableCaption className="sr-only">Danh sách mã giảm giá</TableCaption>
             <TableHeader className="bg-app-bg-subtle/80 [&_tr]:border-b [&_tr]:border-app-line">
               <TableRow className="border-app-line hover:bg-transparent">
                 <TableHead scope="col" className="text-sm font-semibold text-app-ink-muted">
@@ -689,14 +694,15 @@ export function AdminDiscountsPage() {
             </TableBody>
           </Table>
         )}
-      </AdminDataPanel>
+        </AdminDataPanel>
+      )}
 
       {totalPages > 1 ? (
         <AdminPagination
           page={page}
           totalPages={totalPages}
           disabled={loading}
-          itemLabel="discount"
+          itemLabel="mã giảm giá"
           onPageChange={setPage}
         />
       ) : null}
@@ -715,7 +721,7 @@ export function AdminDiscountsPage() {
       >
         <DialogContent className="max-w-xl">
           <DialogHeader>
-            <DialogTitle>{editing ? "Sửa mã giảm giá" : "Tạo discount mới"}</DialogTitle>
+            <DialogTitle>{editing ? "Sửa mã giảm giá" : "Tạo mã giảm giá mới"}</DialogTitle>
             <DialogDescription className="flex items-center gap-2">
               <span>
                 {editing
@@ -1027,7 +1033,7 @@ export function AdminDiscountsPage() {
                 onClick={handleSubmit}
                 disabled={submitting}
               >
-                {submitting ? "Đang lưu…" : editing ? "Cập nhật" : "Tạo discount"}
+                {submitting ? "Đang lưu…" : editing ? "Cập nhật" : "Tạo mã giảm giá"}
               </Button>
             )}
           </DialogFooter>

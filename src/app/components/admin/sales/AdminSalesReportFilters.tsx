@@ -156,11 +156,11 @@ export function AdminSalesReportFilters({
           />
         </label>
         <div className="grid min-w-[150px] flex-1 gap-1 sm:flex-none">
-          <span aria-hidden="true" className="text-xs font-medium text-app-ink-muted">
+          <label
+            htmlFor="sales-report-provider"
+            className="text-xs font-medium text-app-ink-muted"
+          >
             Cổng thanh toán
-          </span>
-          <label htmlFor="sales-report-provider" className="sr-only">
-            Provider
           </label>
           <select
             id="sales-report-provider"

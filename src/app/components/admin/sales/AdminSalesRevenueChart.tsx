@@ -3,18 +3,26 @@ import type { AdminSalesReportResult } from "@/services/adminService";
 import { adminSurface } from "../tokens";
 import { formatVnd } from "../utils";
 
-function formatShortBarValue(vnd: number): string {
+function formatShortBarValue(vnd: number, useMillionsUnit: boolean): string {
   if (vnd === 0) return "0";
-  if (vnd >= 1_000_000) {
-    return (vnd / 1_000_000).toLocaleString("vi-VN", {
+  const sign = vnd < 0 ? "-" : "";
+  const abs = Math.abs(vnd);
+  if (useMillionsUnit && abs >= 1_000_000) {
+    return `${sign}${(abs / 1_000_000).toLocaleString("vi-VN", {
       minimumFractionDigits: 1,
       maximumFractionDigits: 1,
-    });
+    })}`;
   }
-  if (vnd >= 1_000) {
-    return `${Math.round(vnd / 1_000)}k`;
+  if (abs >= 1_000_000) {
+    return `${sign}${(abs / 1_000_000).toLocaleString("vi-VN", {
+      minimumFractionDigits: 1,
+      maximumFractionDigits: 1,
+    })} tr`;
   }
-  return String(vnd);
+  if (abs >= 1_000) {
+    return `${sign}${Math.round(abs / 1_000)}k`;
+  }
+  return `${sign}${abs}`;
 }
 
 function formatDayMonth(dateIso: string): string {
@@ -35,7 +43,7 @@ export function AdminSalesRevenueChart({
       <section aria-labelledby="sales-revenue-chart-title" className="space-y-3.5">
         <h2
           id="sales-revenue-chart-title"
-          className="font-display text-[20px] font-bold leading-snug text-app-ink sm:text-[22px]"
+          className="font-serif text-[20px] font-bold leading-snug text-app-ink sm:text-[22px]"
         >
           Doanh thu theo ngày
         </h2>
@@ -46,8 +54,9 @@ export function AdminSalesRevenueChart({
     );
   }
 
-  const maxNet = Math.max(0, ...dailyBuckets.map((bucket) => Math.max(0, bucket.netRevenueVnd)));
-  const useMillionsUnit = maxNet >= 1_000_000;
+  const maxAbs = Math.max(0, ...dailyBuckets.map((bucket) => Math.abs(bucket.netRevenueVnd)));
+  const maxPos = Math.max(0, ...dailyBuckets.map((bucket) => Math.max(0, bucket.netRevenueVnd)));
+  const useMillionsUnit = maxAbs >= 1_000_000;
   const maxBarPx = 152;
   const isDense = dailyBuckets.length > 10;
 
@@ -56,7 +65,7 @@ export function AdminSalesRevenueChart({
       <div className="flex flex-wrap items-baseline justify-between gap-2">
         <h2
           id="sales-revenue-chart-title"
-          className="font-display text-[20px] font-bold leading-snug text-app-ink sm:text-[22px]"
+          className="font-serif text-[20px] font-bold leading-snug text-app-ink sm:text-[22px]"
         >
           Doanh thu theo ngày{useMillionsUnit ? ", triệu đồng" : ""}
         </h2>
@@ -74,11 +83,13 @@ export function AdminSalesRevenueChart({
             style={{ minHeight: `${maxBarPx + 58}px` }}
           >
             {dailyBuckets.map((bucket) => {
-              const value = Math.max(0, bucket.netRevenueVnd);
-              const isPeak = maxNet > 0 && value === maxNet;
+              const rawValue = bucket.netRevenueVnd;
+              const isNegative = rawValue < 0;
+              const absValue = Math.abs(rawValue);
+              const isPeak = maxPos > 0 && rawValue === maxPos;
               const heightPx =
-                maxNet > 0 && value > 0
-                  ? Math.max(10, Math.round((value / maxNet) * maxBarPx))
+                maxAbs > 0 && absValue > 0
+                  ? Math.max(10, Math.round((absValue / maxAbs) * maxBarPx))
                   : 4;
 
               return (
@@ -87,16 +98,22 @@ export function AdminSalesRevenueChart({
                   className="flex min-w-[36px] flex-1 flex-col items-center justify-end gap-2"
                   title={`${bucket.date}: thuần ${formatVnd(bucket.netRevenueVnd)}, gộp ${formatVnd(bucket.grossRevenueVnd)}`}
                 >
-                  <span className="text-xs font-semibold tabular-nums text-app-ink sm:text-sm">
-                    {formatShortBarValue(value)}
+                  <span
+                    className={`text-xs font-semibold tabular-nums sm:text-sm ${
+                      isNegative ? "text-app-status-error" : "text-app-ink"
+                    }`}
+                  >
+                    {formatShortBarValue(rawValue, useMillionsUnit)}
                   </span>
                   <div
                     className={`w-full max-w-[72px] rounded-t-[6px] transition-colors duration-150 motion-reduce:transition-none ${
-                      value === 0
+                      rawValue === 0
                         ? "bg-app-line"
-                        : isPeak
-                          ? "bg-app-accent"
-                          : "bg-app-accent/55"
+                        : isNegative
+                          ? "bg-app-status-error/55"
+                          : isPeak
+                            ? "bg-app-accent"
+                            : "bg-app-accent/55"
                     }`}
                     style={{ height: `${heightPx}px` }}
                   />

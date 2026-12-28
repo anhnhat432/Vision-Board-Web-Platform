@@ -73,7 +73,7 @@ describe("AdminSubscriptionsPage operational classification", () => {
     render(<AdminSubscriptionsPage />);
 
     expect(await screen.findByRole("region", { name: "Bộ lọc gói đăng ký" })).toBeInTheDocument();
-    expect(screen.getByRole("combobox", { name: "Trạng thái gói đăng ký" })).toBeInTheDocument();
+    expect(screen.getByRole("tablist", { name: "Trạng thái gói đăng ký" })).toBeInTheDocument();
     expect(screen.getByRole("combobox", { name: "Loại gói đăng ký" })).toBeInTheDocument();
     expect(screen.getByRole("table", { name: "Danh sách gói đăng ký" })).toBeInTheDocument();
     expect(screen.getByRole("columnheader", { name: "Phân loại" })).toHaveAttribute("scope", "col");

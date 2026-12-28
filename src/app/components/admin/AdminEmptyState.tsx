@@ -29,7 +29,7 @@ export function AdminEmptyState({
         <Icon className="h-6 w-6" aria-hidden="true" />
       </span>
       <div className="space-y-1">
-        <p className="font-display text-lg font-bold text-app-ink">{title}</p>
+        <p className="font-serif text-lg font-bold text-app-ink">{title}</p>
         {description ? (
           <p className="max-w-sm text-sm leading-relaxed text-app-ink-muted">
             {description}

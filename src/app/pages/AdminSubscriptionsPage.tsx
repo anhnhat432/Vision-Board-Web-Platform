@@ -83,6 +83,7 @@ export function AdminSubscriptionsPage() {
   const [page, setPage] = useState(1);
   const [totalPages, setTotalPages] = useState(1);
   const [loading, setLoading] = useState(true);
+  const [hasLoaded, setHasLoaded] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [statusFilter, setStatusFilter] = useState("all");
   const [planFilter, setPlanFilter] = useState("all");
@@ -105,6 +106,7 @@ export function AdminSubscriptionsPage() {
         setTotal(res.total);
         setPage(res.page);
         setTotalPages(res.totalPages);
+        setHasLoaded(true);
       } catch (err) {
         setError(getErrorMessage(err, "Không thể tải danh sách gói đăng ký."));
       } finally {
@@ -123,11 +125,13 @@ export function AdminSubscriptionsPage() {
     void load(1, statusFilter, planFilter, operationalScope);
   }, [authLoading, isAdmin, load, operationalScope, statusFilter, planFilter, user, userProfileLoading]);
 
+  const initialLoadFailed = Boolean(error) && !hasLoaded;
+
   return (
     <div className="space-y-6">
       <AdminPageHeader
         title="Gói đăng ký"
-        description={`${total.toLocaleString("vi-VN")} gói đăng ký`}
+        description={hasLoaded ? `${total.toLocaleString("vi-VN")} gói đăng ký` : undefined}
         actions={
           <Button
             type="button"
@@ -149,12 +153,13 @@ export function AdminSubscriptionsPage() {
         }
       />
 
-      {/* Quick status chips matching mockup */}
-      <div className="flex flex-wrap gap-2">
+      {/* Quick status chips matching mockup (single status filter — no duplicate dropdown) */}
+      <div className="flex flex-wrap gap-2" role="tablist" aria-label="Trạng thái gói đăng ký">
         {(
           [
             ["all", "Tất cả"],
             ["active", "Đang hoạt động"],
+            ["trialing", "Dùng thử"],
             ["past_due", "Quá hạn"],
             ["canceled", "Đã hủy"],
           ] as const
@@ -164,7 +169,8 @@ export function AdminSubscriptionsPage() {
             <button
               key={statusKey}
               type="button"
-              aria-pressed={active}
+              role="tab"
+              aria-selected={active}
               onClick={() => {
                 setStatusFilter(statusKey);
                 setPage(1);
@@ -183,29 +189,8 @@ export function AdminSubscriptionsPage() {
 
       <AdminToolbar
         label="Bộ lọc gói đăng ký"
-        meta={`${total.toLocaleString("vi-VN")} gói đăng ký`}
+        meta={hasLoaded ? `${total.toLocaleString("vi-VN")} gói đăng ký` : undefined}
       >
-        <Select
-          value={statusFilter}
-          onValueChange={(v) => {
-            setStatusFilter(v);
-            setPage(1);
-          }}
-        >
-          <SelectTrigger
-            className={`${adminInput} w-full sm:w-48`}
-            aria-label="Trạng thái gói đăng ký"
-          >
-            <SelectValue placeholder="Trạng thái" />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectItem value="all">Tất cả trạng thái</SelectItem>
-            <SelectItem value="active">Đang hoạt động</SelectItem>
-            <SelectItem value="trialing">Dùng thử</SelectItem>
-            <SelectItem value="past_due">Quá hạn</SelectItem>
-            <SelectItem value="canceled">Đã hủy</SelectItem>
-          </SelectContent>
-        </Select>
         <Select
           value={planFilter}
           onValueChange={(v) => {
@@ -255,8 +240,9 @@ export function AdminSubscriptionsPage() {
         />
       ) : null}
 
-      <AdminDataPanel title="Danh sách gói đăng ký" visuallyHiddenTitle busy={loading}>
-        {isCompact ? (
+      {initialLoadFailed ? null : (
+        <AdminDataPanel title="Danh sách gói đăng ký" visuallyHiddenTitle busy={loading}>
+          {isCompact ? (
           loading && items.length === 0 ? (
             <div className="p-6 text-center text-sm text-app-ink-muted" role="status">
               Đang tải gói đăng ký...
@@ -314,7 +300,11 @@ export function AdminSubscriptionsPage() {
                         <dt className="shrink-0 text-app-ink-muted">Phân loại</dt>
                         <dd className="flex flex-wrap items-center justify-end gap-1.5 text-xs text-app-ink-muted">
                           <AdminOperationalClassificationBadge classification={classification} />
-                          <span>{getAdminOperationalClassificationSourceLabel(classification.source)}</span>
+                          {classification.source !== "default" ? (
+                            <span>
+                              {getAdminOperationalClassificationSourceLabel(classification.source)}
+                            </span>
+                          ) : null}
                         </dd>
                       </div>
                     </dl>
@@ -428,9 +418,11 @@ export function AdminSubscriptionsPage() {
                         </td>
                         <td className="px-4 py-3.5">
                           <AdminOperationalClassificationBadge classification={classification} />
-                          <p className="mt-1 text-xs text-app-ink-muted">
-                            {getAdminOperationalClassificationSourceLabel(classification.source)}
-                          </p>
+                          {classification.source !== "default" ? (
+                            <p className="mt-1 text-xs text-app-ink-muted">
+                              {getAdminOperationalClassificationSourceLabel(classification.source)}
+                            </p>
+                          ) : null}
                         </td>
                       </tr>
                     );
@@ -440,7 +432,8 @@ export function AdminSubscriptionsPage() {
             </table>
           </div>
         )}
-      </AdminDataPanel>
+        </AdminDataPanel>
+      )}
 
       {totalPages > 1 ? (
         <AdminPagination

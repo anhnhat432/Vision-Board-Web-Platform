@@ -1,4 +1,4 @@
-import { CheckCircle2, Info, Loader2, RefreshCw, WalletCards } from "lucide-react";
+import { Circle, Info, Loader2, RefreshCw, WalletCards } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 import { toast } from "sonner";
 import { useAuthContext } from "@/lib/auth/AuthContext";
@@ -40,6 +40,7 @@ export function AdminRefundsPage() {
 
   const [items, setItems] = useState<AdminRefundRequestSummary[]>([]);
   const [loading, setLoading] = useState(true);
+  const [hasLoaded, setHasLoaded] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
   const [busyId, setBusyId] = useState<string | null>(null);
@@ -56,6 +57,7 @@ export function AdminRefundsPage() {
     try {
       const result = await adminListRefundRequests("pending");
       setItems(result.items);
+      setHasLoaded(true);
     } catch (err) {
       setError(getErrorMessage(err, "Không thể tải danh sách yêu cầu hoàn tiền."));
     } finally {
@@ -116,14 +118,20 @@ export function AdminRefundsPage() {
     }
   };
 
+  const initialLoadFailed = Boolean(error) && !hasLoaded;
+
   return (
     <div className="space-y-6">
       <AdminPageHeader
         title="Hoàn tiền"
         description={
-          items.length > 0
-            ? `${items.length} yêu cầu đang chờ`
-            : "Không có yêu cầu hoàn tiền đang chờ"
+          initialLoadFailed
+            ? undefined
+            : items.length > 0
+              ? `${items.length} yêu cầu đang chờ`
+              : hasLoaded
+                ? "Không có yêu cầu hoàn tiền đang chờ"
+                : undefined
         }
         actions={
           <Button
@@ -172,43 +180,53 @@ export function AdminRefundsPage() {
         />
       ) : null}
 
-      <div className="grid items-start gap-7 lg:grid-cols-[1.7fr_1fr]">
-        <AdminDataPanel
-          title="Yêu cầu hoàn tiền đang chờ"
-          visuallyHiddenTitle
-          busy={loading}
-          contentClassName="border-0 bg-transparent overflow-visible"
-        >
-          {loading && items.length === 0 ? (
-            <div
-              className={`${adminSurface.card} flex min-h-[36vh] items-center justify-center`}
-              role="status"
-            >
-              <Loader2
-                className="h-6 w-6 animate-spin text-app-ink-muted motion-reduce:animate-none"
-                aria-hidden="true"
+      {initialLoadFailed ? null : (
+        <div className="grid items-start gap-7 lg:grid-cols-[1.7fr_1fr]">
+          <AdminDataPanel
+            title="Yêu cầu hoàn tiền đang chờ"
+            visuallyHiddenTitle
+            busy={loading}
+            contentClassName="border-0 bg-transparent overflow-visible"
+          >
+            {loading && items.length === 0 ? (
+              <div
+                className={`${adminSurface.card} flex min-h-[36vh] items-center justify-center`}
+                role="status"
+              >
+                <Loader2
+                  className="h-6 w-6 animate-spin text-app-ink-muted motion-reduce:animate-none"
+                  aria-hidden="true"
+                />
+                <span className="sr-only">Đang tải yêu cầu hoàn tiền</span>
+              </div>
+            ) : items.length === 0 ? (
+              <AdminEmptyState
+                icon={WalletCards}
+                title="Không có yêu cầu hoàn tiền"
+                description="Khi người dùng gửi yêu cầu hoàn tiền, đơn sẽ xuất hiện ở đây để bạn đối chiếu và xử lý."
               />
-              <span className="sr-only">Đang tải yêu cầu hoàn tiền</span>
-            </div>
-          ) : items.length === 0 ? (
-            <AdminEmptyState
-              icon={WalletCards}
-              title="Không có yêu cầu hoàn tiền"
-              description="Khi người dùng gửi yêu cầu hoàn tiền, đơn sẽ xuất hiện ở đây để bạn đối chiếu và xử lý."
-            />
-          ) : (
-            <ul className="space-y-5">
-              {items.map((request) => (
-                <li key={request.id} className={`${adminSurface.card} space-y-4 p-5 sm:p-6`}>
-                  <div className="flex flex-wrap items-start justify-between gap-3">
-                    <div className="min-w-0">
-                      <h2 className="font-display text-xl font-bold text-app-ink sm:text-[22px]">
-                        {request.userEmail || request.contactEmail}
-                      </h2>
-                      <p className="mt-0.5 text-sm text-app-ink-muted">
-                        Liên hệ: {request.contactEmail}
-                      </p>
-                    </div>
+            ) : (
+              <ul className="space-y-5">
+                {items.map((request) => {
+                  const primaryEmail = request.userEmail || request.contactEmail;
+                  const showSeparateContact =
+                    Boolean(request.contactEmail) &&
+                    Boolean(request.userEmail) &&
+                    request.contactEmail.trim().toLowerCase() !==
+                      request.userEmail.trim().toLowerCase();
+                  return (
+                    <li key={request.id} className={`${adminSurface.card} space-y-4 p-5 sm:p-6`}>
+                      <div className="flex flex-wrap items-start justify-between gap-3">
+                        <div className="min-w-0">
+                          <h2 className="font-serif text-xl font-bold text-app-ink sm:text-[22px]">
+                            {primaryEmail}
+                          </h2>
+                          {showSeparateContact ? (
+                            <p className="mt-0.5 text-sm text-app-ink-muted">
+                              Liên hệ: {request.contactEmail}
+                            </p>
+                          ) : null}
+                        </div>
                     <AdminStatusBadge tone={REFUND_STATUS_TONES[request.status]}>
                       {REFUND_STATUS_LABELS[request.status]}
                     </AdminStatusBadge>
@@ -270,22 +288,23 @@ export function AdminRefundsPage() {
                     </Button>
                   </div>
                 </li>
-              ))}
+                  );
+                })}
             </ul>
           )}
         </AdminDataPanel>
 
-        {/* Policy checklist from real REFUND_POLICY_CONFIG — does not claim eligibility without API proof */}
+        {/* Policy checklist from real REFUND_POLICY_CONFIG — neutral icons so checklist is never mistaken for "passed" */}
         <aside className={`${adminSurface.card} space-y-4 p-5 sm:p-6`}>
           <div>
-            <h2 className="font-display text-xl font-bold text-app-ink">Tiêu chí đối chiếu</h2>
+            <h2 className="font-serif text-xl font-bold text-app-ink">Tiêu chí đối chiếu</h2>
             <p className="mt-1 text-sm text-app-ink-muted">
               Kiểm tra trực tiếp theo đơn thanh toán trước khi duyệt hoàn tiền.
             </p>
           </div>
           <ul className="divide-y divide-app-line border-t border-app-line">
             <li className="flex items-start gap-3 py-3.5">
-              <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0 text-app-accent" aria-hidden="true" />
+              <Circle className="mt-1 h-4 w-4 shrink-0 text-app-ink-muted" aria-hidden="true" />
               <div>
                 <p className="font-semibold text-app-ink">
                   Trong {REFUND_POLICY_CONFIG.refundWindowDays} ngày
@@ -296,7 +315,7 @@ export function AdminRefundsPage() {
               </div>
             </li>
             <li className="flex items-start gap-3 py-3.5">
-              <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0 text-app-accent" aria-hidden="true" />
+              <Circle className="mt-1 h-4 w-4 shrink-0 text-app-ink-muted" aria-hidden="true" />
               <div>
                 <p className="font-semibold text-app-ink">
                   Dùng dưới {REFUND_POLICY_CONFIG.refundMaxUsedPercent}% chu kỳ
@@ -307,7 +326,7 @@ export function AdminRefundsPage() {
               </div>
             </li>
             <li className="flex items-start gap-3 py-3.5">
-              <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0 text-app-accent" aria-hidden="true" />
+              <Circle className="mt-1 h-4 w-4 shrink-0 text-app-ink-muted" aria-hidden="true" />
               <div>
                 <p className="font-semibold text-app-ink">Đơn đã thanh toán thật</p>
                 <p className="text-sm text-app-ink-muted">
@@ -317,7 +336,8 @@ export function AdminRefundsPage() {
             </li>
           </ul>
         </aside>
-      </div>
+        </div>
+      )}
 
       <AlertDialog
         open={pending !== null}
@@ -366,7 +386,7 @@ export function AdminRefundsPage() {
             </div>
             <div className="grid gap-2">
               <label htmlFor="refund-admin-note" className="text-sm font-medium text-app-ink">
-                Ghi chú admin
+                Ghi chú quản trị
               </label>
               <Textarea
                 id="refund-admin-note"

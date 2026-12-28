@@ -109,11 +109,11 @@ export function AdminSidebar({ email, onLogout, pendingCounts, onNavigate }: Adm
         <div className="flex items-center gap-2.5 px-2">
           <span
             aria-hidden="true"
-            className="flex h-8 w-8 shrink-0 items-center justify-center rounded-[9px] bg-app-accent font-display text-[18px] font-bold text-[var(--app-highlight)] dark:text-[var(--app-ink-on-accent)]"
+            className="flex h-8 w-8 shrink-0 items-center justify-center rounded-[9px] bg-app-accent font-serif text-[18px] font-bold text-[var(--app-highlight)] dark:text-[var(--app-ink-on-accent)]"
           >
             D
           </span>
-          <span className="truncate font-display text-[18px] font-bold tracking-tight text-app-ink">
+          <span className="truncate font-serif text-[18px] font-bold tracking-tight text-app-ink">
             Quản trị
           </span>
         </div>

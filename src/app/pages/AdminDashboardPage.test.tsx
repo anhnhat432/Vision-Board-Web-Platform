@@ -76,7 +76,7 @@ describe("AdminDashboardPage operational summary", () => {
     render(<MemoryRouter><AdminDashboardPage /></MemoryRouter>);
 
     expect(await screen.findByText("20")).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: /15 tài khoản test/i })).toHaveAttribute("href", "/admin/users?operationalCategory=test");
+    expect(screen.getByRole("link", { name: /15 tài khoản thử/i })).toHaveAttribute("href", "/admin/users?operationalCategory=test");
     expect(screen.getByRole("link", { name: /2 tài khoản nội bộ/i })).toHaveAttribute("href", "/admin/users?operationalCategory=internal");
     expect(orderServiceMock.adminGetOrders).toHaveBeenCalledWith({ operationalScope: "real", page: 1, limit: 12 });
   });

@@ -97,6 +97,7 @@ export function AdminUsersPage() {
   const [totalPages, setTotalPages] = useState(1);
   const [page, setPage] = useState(1);
   const [loading, setLoading] = useState(true);
+  const [hasLoaded, setHasLoaded] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [search, setSearch] = useState("");
   const [roleFilter, setRoleFilter] = useState<string>("all");
@@ -140,6 +141,7 @@ export function AdminUsersPage() {
       setTotal(res.total);
       setTotalPages(res.totalPages);
       setPage(res.page);
+      setHasLoaded(true);
     } catch (err) {
       if (generation !== requestGeneration.current) return;
       setError(getErrorMessage(err, "Không thể tải danh sách người dùng."));
@@ -331,12 +333,13 @@ export function AdminUsersPage() {
     pendingBulk &&
     bulkResult?.failed.some((item) => item.errorCode === "admin_audit_commit_unknown");
   const showBulkActions = selectedUids.size > 0 || pendingBulk?.viewKey === activeViewKey;
+  const initialLoadFailed = Boolean(error) && !hasLoaded;
 
   return (
     <div className="space-y-6">
       <AdminPageHeader
         title="Người dùng"
-        description={`${total.toLocaleString("vi-VN")} người dùng`}
+        description={hasLoaded ? `${total.toLocaleString("vi-VN")} người dùng` : undefined}
         actions={
           <Button
             type="button"
@@ -351,7 +354,10 @@ export function AdminUsersPage() {
         }
       />
 
-      <AdminToolbar label="Bộ lọc người dùng" meta={`${total.toLocaleString("vi-VN")} kết quả`}>
+      <AdminToolbar
+        label="Bộ lọc người dùng"
+        meta={hasLoaded ? `${total.toLocaleString("vi-VN")} kết quả` : undefined}
+      >
         <div className="relative w-full sm:min-w-[260px] sm:flex-1 md:hidden">
           <Search
             className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-app-ink-muted"
@@ -462,8 +468,9 @@ export function AdminUsersPage() {
         />
       ) : null}
 
-      <AdminDataPanel busy={loading}>
-        {isCompact ? (
+      {initialLoadFailed ? null : (
+        <AdminDataPanel busy={loading}>
+          {isCompact ? (
           loading && items.length === 0 ? (
             <div className="p-6 text-center text-sm text-app-ink-muted" role="status">
               Đang tải danh sách người dùng...
@@ -665,7 +672,8 @@ export function AdminUsersPage() {
             </table>
           </div>
         )}
-      </AdminDataPanel>
+        </AdminDataPanel>
+      )}
 
       {totalPages > 1 ? (
         <AdminPagination

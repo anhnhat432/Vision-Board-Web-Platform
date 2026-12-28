@@ -24,7 +24,7 @@ export function AdminPageHeader({
     <header className={cn("space-y-2", className)}>
       <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
         <div className="min-w-0">
-          <h1 className="font-display text-[29px] font-bold leading-[var(--text-4xl--line-height)] tracking-[-0.02em] text-app-ink sm:text-[38px]">
+          <h1 className="font-serif text-[29px] font-bold leading-[var(--text-4xl--line-height)] tracking-[-0.02em] text-app-ink sm:text-[38px]">
             {title}
           </h1>
           {description ? (

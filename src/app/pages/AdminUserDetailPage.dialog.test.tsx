@@ -111,7 +111,7 @@ describe("AdminUserDetailPage role confirmation", () => {
 
     await renderPage();
 
-    const roleButton = await screen.findByRole("button", { name: /Admin/ });
+    const roleButton = await screen.findByRole("button", { name: /quản trị/i });
     await user.click(roleButton);
 
     const dialog = await screen.findByRole("alertdialog");
@@ -128,11 +128,11 @@ describe("AdminUserDetailPage role confirmation", () => {
 
     await renderPage();
 
-    const roleButton = await screen.findByRole("button", { name: /Admin/ });
+    const roleButton = await screen.findByRole("button", { name: /quản trị/i });
     await user.click(roleButton);
 
     const dialog = await screen.findByRole("alertdialog");
-    await user.click(within(dialog).getByRole("button", { name: "Cấp quyền Admin" }));
+    await user.click(within(dialog).getByRole("button", { name: "Cấp quyền quản trị" }));
 
     await waitFor(() => {
       expect(adminServiceMock.adminUpdateUserRole).toHaveBeenCalledWith("user_1", "admin");
@@ -247,10 +247,10 @@ describe("AdminUserDetailPage role confirmation", () => {
     const user = userEvent.setup();
     adminServiceMock.adminUpdateUserRole.mockRejectedValueOnce(new Error("role update failed"));
     await renderPage();
-    await user.click(await screen.findByRole("button", { name: /Cấp quyền Admin/ }));
-    const dialog = await screen.findByRole("alertdialog", { name: "Cấp quyền Admin?" });
+    await user.click(await screen.findByRole("button", { name: /Cấp quyền quản trị/ }));
+    const dialog = await screen.findByRole("alertdialog", { name: "Cấp quyền quản trị?" });
 
-    await user.click(within(dialog).getByRole("button", { name: "Cấp quyền Admin" }));
+    await user.click(within(dialog).getByRole("button", { name: "Cấp quyền quản trị" }));
 
     expect(await within(dialog).findByRole("alert")).toHaveTextContent("role update failed");
     expect(dialog).toBeInTheDocument();

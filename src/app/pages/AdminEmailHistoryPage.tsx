@@ -50,6 +50,7 @@ export function AdminEmailHistoryPage() {
   const [page, setPage] = useState(1);
   const [totalPages, setTotalPages] = useState(1);
   const [loading, setLoading] = useState(true);
+  const [hasLoaded, setHasLoaded] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const limit = 30;
 
@@ -62,6 +63,7 @@ export function AdminEmailHistoryPage() {
       setTotal(res.total);
       setPage(res.page);
       setTotalPages(res.totalPages);
+      setHasLoaded(true);
     } catch (err) {
       setError(getErrorMessage(err, "Không thể tải lịch sử email."));
     } finally {
@@ -79,15 +81,18 @@ export function AdminEmailHistoryPage() {
   }, [authLoading, isAdmin, load, user, userProfileLoading]);
 
   const failedCount = items.filter((item) => item.status === "failed").length;
+  const initialLoadFailed = Boolean(error) && !hasLoaded;
 
   return (
     <div className="space-y-6">
       <AdminPageHeader
         title="Email nhắc hạn"
         description={
-          failedCount > 0
-            ? `${total.toLocaleString("vi-VN")} email đã xử lý · ${failedCount} lỗi trên trang này`
-            : `${total.toLocaleString("vi-VN")} email đã xử lý`
+          hasLoaded
+            ? failedCount > 0
+              ? `${total.toLocaleString("vi-VN")} email đã xử lý · ${failedCount} lỗi trên trang này`
+              : `${total.toLocaleString("vi-VN")} email đã xử lý`
+            : undefined
         }
         actions={
           <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto">
@@ -133,8 +138,9 @@ export function AdminEmailHistoryPage() {
         />
       ) : null}
 
-      <AdminDataPanel title="Email đã xử lý" visuallyHiddenTitle busy={loading}>
-        {isCompact ? (
+      {initialLoadFailed ? null : (
+        <AdminDataPanel title="Email đã xử lý" visuallyHiddenTitle busy={loading}>
+          {isCompact ? (
           loading && items.length === 0 ? (
             <div className="p-6 text-center text-sm text-app-ink-muted" role="status">
               Đang tải lịch sử email...
@@ -268,7 +274,8 @@ export function AdminEmailHistoryPage() {
             </TableBody>
           </Table>
         )}
-      </AdminDataPanel>
+        </AdminDataPanel>
+      )}
 
       <div className="flex items-start gap-3 rounded-xl bg-app-accent-soft px-4 py-3.5 text-[15px] text-app-ink">
         <Info className="mt-0.5 h-5 w-5 shrink-0 text-app-accent" aria-hidden="true" />

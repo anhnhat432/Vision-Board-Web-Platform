@@ -45,6 +45,7 @@ import { AdminStatusBadge } from "../components/admin/AdminStatusBadge";
 import { AdminToolbar } from "../components/admin/AdminToolbar";
 import {
   ADMIN_STATUS_TRANSITIONS,
+  ORDER_STATUS_ACTION_LABELS,
   ORDER_STATUS_LABELS,
   ORDER_STATUS_TONES,
 } from "../components/admin/statusMappings";
@@ -161,13 +162,13 @@ function OrderActions({
               variant={isPrimaryAction ? "default" : "outline"}
               className={
                 isPrimaryAction
-                  ? "h-9 rounded-[10px] bg-app-accent px-3.5 text-[var(--app-ink-on-accent)] hover:bg-app-accent-hover"
-                  : "h-9 rounded-[10px] border-app-line bg-app-surface px-3.5 text-app-ink hover:bg-app-bg-subtle"
+                  ? "h-8 rounded-[9px] bg-app-accent px-3 text-xs text-[var(--app-ink-on-accent)] hover:bg-app-accent-hover"
+                  : "h-8 rounded-[9px] border-app-line bg-app-surface px-3 text-xs text-app-ink hover:bg-app-bg-subtle"
               }
               disabled={busy}
               onClick={() => onTransition(order.id, nextStatus)}
             >
-              {ORDER_STATUS_LABELS[nextStatus]}
+              {ORDER_STATUS_ACTION_LABELS[nextStatus]}
             </Button>
           );
         })}
@@ -206,6 +207,7 @@ export function AdminOrdersPage() {
   });
   const [frameOptions, setFrameOptions] = useState<string[]>([]);
   const [loading, setLoading] = useState(true);
+  const [hasLoaded, setHasLoaded] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [busyOrderId, setBusyOrderId] = useState<string | null>(null);
   const [query, setQuery] = useState("");
@@ -239,6 +241,7 @@ export function AdminOrdersPage() {
 
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
   const [bulkBusy, setBulkBusy] = useState(false);
+  const [bulkCancelConfirmOpen, setBulkCancelConfirmOpen] = useState(false);
 
   const [editOrder, setEditOrder] = useState<ApiOrder | null>(null);
   const [editSaving, setEditSaving] = useState(false);
@@ -318,6 +321,7 @@ export function AdminOrdersPage() {
         setTotalPages(boundedPages);
         setStatusCounts(data.statusCounts);
         setFrameOptions(data.frameOptions);
+        setHasLoaded(true);
       } catch (err) {
         if (generation === loadGeneration.current && requestViewKey === currentViewKeyRef.current)
           setError(getErrorMessage(err, "Không thể tải danh sách đơn hàng."));
@@ -576,15 +580,20 @@ export function AdminOrdersPage() {
     dateTo.length > 0 ||
     operationalScope !== "real";
   const showSelectionBar = selectedIds.size > 0 || bulkBusy;
+  const initialLoadFailed = Boolean(error) && !hasLoaded;
 
   return (
     <div className="space-y-6">
       <AdminPageHeader
         title="Đơn hàng"
         description={
-          counts.pending > 0
-            ? `${counts.pending} đơn đang chờ bạn xác nhận`
-            : `${counts.all.toLocaleString("vi-VN")} đơn trong phạm vi hiện tại`
+          initialLoadFailed
+            ? undefined
+            : counts.pending > 0
+              ? `${counts.pending} đơn đang chờ bạn xác nhận`
+              : hasLoaded
+                ? `${counts.all.toLocaleString("vi-VN")} đơn trong phạm vi hiện tại`
+                : undefined
         }
         actions={
           <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto">
@@ -641,7 +650,7 @@ export function AdminOrdersPage() {
               }`}
             >
               <span>{label}</span>
-              <span className="tabular-nums opacity-80">{counts[status]}</span>
+              {hasLoaded ? <span className="tabular-nums opacity-80">{counts[status]}</span> : null}
             </button>
           );
         })}
@@ -650,7 +659,7 @@ export function AdminOrdersPage() {
       {/* Filter toolbar */}
       <AdminToolbar
         label="Bộ lọc đơn in"
-        meta={`${counts.all.toLocaleString("vi-VN")} đơn trong phạm vi hiện tại`}
+        meta={hasLoaded ? `${counts.all.toLocaleString("vi-VN")} đơn trong phạm vi hiện tại` : undefined}
       >
         <div className="relative w-full sm:min-w-[260px] sm:flex-1 md:hidden">
           <Search
@@ -801,7 +810,7 @@ export function AdminOrdersPage() {
                     disabled={bulkBusy}
                     onClick={() => void handleBulkStatus(status)}
                   >
-                    {ORDER_STATUS_LABELS[status]}
+                    {ORDER_STATUS_ACTION_LABELS[status]}
                   </Button>
                 ),
               )}
@@ -811,7 +820,7 @@ export function AdminOrdersPage() {
                 variant="outline"
                 className="h-8 rounded-lg border-app-line bg-app-surface text-xs text-app-status-error hover:bg-[var(--app-status-error-soft)] hover:text-app-status-error"
                 disabled={bulkBusy}
-                onClick={() => void handleBulkStatus("cancelled")}
+                onClick={() => setBulkCancelConfirmOpen(true)}
               >
                 Hủy đơn
               </Button>
@@ -835,8 +844,9 @@ export function AdminOrdersPage() {
         </div>
       ) : null}
 
-      <AdminDataPanel title="Danh sách đơn in" visuallyHiddenTitle busy={loading}>
-        {loading && orders.length === 0 ? (
+      {initialLoadFailed ? null : (
+        <AdminDataPanel title="Danh sách đơn in" visuallyHiddenTitle busy={loading}>
+          {loading && orders.length === 0 ? (
           <div className="flex min-h-[32vh] items-center justify-center p-6" role="status">
             <Loader2
               className="h-6 w-6 animate-spin text-app-ink-muted motion-reduce:animate-none"
@@ -932,11 +942,13 @@ export function AdminOrdersPage() {
                         <AdminOperationalClassificationBadge
                           classification={order.operationalClassification}
                         />
-                        <span>
-                          {getAdminOperationalClassificationSourceLabel(
-                            order.operationalClassification.source,
-                          )}
-                        </span>
+                        {order.operationalClassification.source !== "default" ? (
+                          <span>
+                            {getAdminOperationalClassificationSourceLabel(
+                              order.operationalClassification.source,
+                            )}
+                          </span>
+                        ) : null}
                       </dd>
                     </div>
                   </dl>
@@ -980,30 +992,30 @@ export function AdminOrdersPage() {
             })}
           </ul>
         ) : (
-          /* Desktop table matching design-mockup/web/45-admin-don-hang.png */
-          <Table containerClassName="rounded-none border-0 shadow-none" className="text-[15px]">
+          /* Desktop table matching design-mockup/web/45-admin-don-hang.png — fits 1280px cleanly */
+          <Table containerClassName="rounded-none border-0 shadow-none" className="min-w-0 text-[14px]">
             <TableCaption className="sr-only">Danh sách đơn hàng</TableCaption>
             <TableHeader className="bg-app-bg-subtle/80 [&_tr]:border-b [&_tr]:border-app-line">
               <TableRow className="border-app-line hover:bg-transparent">
-                <TableHead scope="col" className="w-10 pl-4">
+                <TableHead scope="col" className="w-9 px-3">
                   <span className="sr-only">Chọn</span>
                 </TableHead>
-                <TableHead scope="col" className="text-sm font-semibold text-app-ink-muted">
+                <TableHead scope="col" className="px-3 text-sm font-semibold text-app-ink-muted">
                   Khách
                 </TableHead>
-                <TableHead scope="col" className="text-sm font-semibold text-app-ink-muted">
+                <TableHead scope="col" className="px-3 text-sm font-semibold text-app-ink-muted">
                   Đơn
                 </TableHead>
-                <TableHead scope="col" className="text-sm font-semibold text-app-ink-muted">
+                <TableHead scope="col" className="px-3 text-sm font-semibold text-app-ink-muted">
                   Sản phẩm
                 </TableHead>
-                <TableHead scope="col" className="text-right text-sm font-semibold text-app-ink-muted">
+                <TableHead scope="col" className="px-3 text-right text-sm font-semibold text-app-ink-muted">
                   Tổng
                 </TableHead>
-                <TableHead scope="col" className="text-sm font-semibold text-app-ink-muted">
+                <TableHead scope="col" className="px-3 text-sm font-semibold text-app-ink-muted">
                   Trạng thái
                 </TableHead>
-                <TableHead scope="col" className="text-right text-sm font-semibold text-app-ink-muted">
+                <TableHead scope="col" className="px-3 text-right text-sm font-semibold text-app-ink-muted">
                   Hành động
                 </TableHead>
               </TableRow>
@@ -1019,7 +1031,7 @@ export function AdminOrdersPage() {
 
                 return (
                   <TableRow key={order.id} className="border-app-line hover:bg-app-bg-subtle/40">
-                    <TableCell className="pl-4 align-top">
+                    <TableCell className="w-9 px-3 align-top">
                       <input
                         type="checkbox"
                         aria-label={`Chọn đơn ${order.id}`}
@@ -1028,66 +1040,69 @@ export function AdminOrdersPage() {
                         onChange={() => toggleSelect(order.id)}
                       />
                     </TableCell>
-                    <TableCell className="align-top">
+                    <TableCell className="max-w-[185px] whitespace-normal px-3 align-top">
                       <Link
                         to={`/admin/orders/${order.id}`}
                         className="block font-semibold text-app-ink transition-colors hover:text-app-accent motion-reduce:transition-none"
                       >
                         {order.fullName}
                       </Link>
-                      <p className="text-sm text-app-ink-muted">
-                        {order.phone || "—"} · {order.email}
+                      <p className="text-xs text-app-ink-muted">{order.phone || "—"}</p>
+                      <p className="truncate text-xs text-app-ink-muted" title={order.email}>
+                        {order.email}
                       </p>
                     </TableCell>
-                    <TableCell className="align-top">
+                    <TableCell className="max-w-[175px] whitespace-normal px-3 align-top">
                       <Link
                         to={`/admin/orders/${order.id}`}
-                        className="block font-mono text-sm font-semibold text-app-ink transition-colors hover:text-app-accent motion-reduce:transition-none"
+                        className="block font-mono text-xs font-semibold text-app-ink transition-colors hover:text-app-accent motion-reduce:transition-none"
                       >
                         {order.id}
                       </Link>
                       <p className="text-xs text-app-ink-muted">{formatDate(order.createdAt)}</p>
-                      <div className="mt-1 flex flex-wrap items-center gap-1.5">
+                      <div className="mt-1 flex flex-wrap items-center gap-1">
                         <AdminOperationalClassificationBadge
                           classification={order.operationalClassification}
                         />
-                        <span className="text-xs text-app-ink-muted">
-                          {getAdminOperationalClassificationSourceLabel(
-                            order.operationalClassification.source,
-                          )}
-                        </span>
+                        {order.operationalClassification.source !== "default" ? (
+                          <span className="text-xs text-app-ink-muted">
+                            {getAdminOperationalClassificationSourceLabel(
+                              order.operationalClassification.source,
+                            )}
+                          </span>
+                        ) : null}
                       </div>
                     </TableCell>
-                    <TableCell className="max-w-[240px] align-top">
-                      <p className="text-sm text-app-ink">{productSummary}</p>
+                    <TableCell className="max-w-[185px] whitespace-normal px-3 align-top">
+                      <p className="text-sm leading-snug text-app-ink">{productSummary}</p>
                       {order.note ? (
                         <p className="mt-0.5 line-clamp-2 text-xs text-app-ink-muted">
                           Ghi chú: {order.note}
                         </p>
                       ) : null}
                     </TableCell>
-                    <TableCell className="whitespace-nowrap text-right align-top font-semibold tabular-nums text-app-ink">
+                    <TableCell className="whitespace-nowrap px-3 text-right align-top font-semibold tabular-nums text-app-ink">
                       {order.totalVnd ? formatVnd(order.totalVnd) : "—"}
                     </TableCell>
-                    <TableCell className="align-top">
+                    <TableCell className="px-3 align-top">
                       <AdminStatusBadge tone={ORDER_STATUS_TONES[order.status]}>
                         {ORDER_STATUS_LABELS[order.status]}
                       </AdminStatusBadge>
                     </TableCell>
-                    <TableCell className="text-right align-top">
-                      <div className="flex flex-col items-end gap-1.5">
+                    <TableCell className="whitespace-normal px-3 text-right align-top">
+                      <div className="flex flex-col items-end gap-1">
                         <OrderActions
                           order={order}
                           busy={busyOrderId === order.id}
                           onTransition={(id, status) => void handleTransition(id, status)}
                           onRequestCancel={setCancelOrderTarget}
                         />
-                        <div className="flex flex-wrap justify-end gap-1.5">
+                        <div className="flex flex-wrap justify-end gap-1">
                           <Button
                             type="button"
                             variant="ghost"
                             size="sm"
-                            className="h-8 gap-1 px-2 text-xs text-app-ink-muted hover:bg-app-bg-subtle hover:text-app-ink"
+                            className="h-7 gap-1 px-2 text-xs text-app-ink-muted hover:bg-app-bg-subtle hover:text-app-ink"
                             onClick={() => handleEditOpen(order)}
                           >
                             <Pencil className="h-3 w-3" aria-hidden="true" />
@@ -1097,7 +1112,7 @@ export function AdminOrdersPage() {
                             type="button"
                             variant="ghost"
                             size="sm"
-                            className="h-8 px-2 text-xs text-app-ink-muted hover:bg-app-bg-subtle hover:text-app-ink"
+                            className="h-7 px-2 text-xs text-app-ink-muted hover:bg-app-bg-subtle hover:text-app-ink"
                             disabled={classificationBusy}
                             onClick={() => openClassification(order)}
                           >
@@ -1112,7 +1127,8 @@ export function AdminOrdersPage() {
             </TableBody>
           </Table>
         )}
-      </AdminDataPanel>
+        </AdminDataPanel>
+      )}
 
       {totalPages > 1 ? (
         <AdminPagination
@@ -1154,6 +1170,39 @@ export function AdminOrdersPage() {
               }}
             >
               {busyOrderId !== null ? "Đang hủy..." : "Xác nhận hủy đơn"}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+
+      {/* Confirm bulk cancel orders (irreversible) */}
+      <AlertDialog
+        open={bulkCancelConfirmOpen}
+        onOpenChange={(open) => {
+          if (!open && !bulkBusy) setBulkCancelConfirmOpen(false);
+        }}
+      >
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Hủy {selectedIds.size} đơn hàng đã chọn?</AlertDialogTitle>
+            <AlertDialogDescription>
+              {selectedIds.size} đơn hàng đã chọn sẽ chuyển sang trạng thái Đã hủy và không thể tiếp
+              tục xử lý.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel disabled={bulkBusy}>Giữ lại</AlertDialogCancel>
+            <AlertDialogAction
+              disabled={bulkBusy || selectedIds.size === 0}
+              className="bg-app-status-error text-white hover:bg-app-status-error/90 dark:text-[var(--app-ink-on-accent)]"
+              onClick={(event) => {
+                event.preventDefault();
+                void handleBulkStatus("cancelled").finally(() => {
+                  setBulkCancelConfirmOpen(false);
+                });
+              }}
+            >
+              {bulkBusy ? "Đang hủy..." : `Xác nhận hủy ${selectedIds.size} đơn`}
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>

@@ -56,8 +56,8 @@ describe("AdminSettingsPage", () => {
   it("renders named read-only system panels with explicit status text", async () => {
     await renderPage();
 
-    const emailPanel = await screen.findByRole("region", { name: "Email Provider" });
-    expect(screen.getByRole("region", { name: "Payment Provider" })).toBeInTheDocument();
+    const emailPanel = await screen.findByRole("region", { name: "Dịch vụ gửi email" });
+    expect(screen.getByRole("region", { name: "Cổng thanh toán" })).toBeInTheDocument();
     expect(screen.getByRole("region", { name: "Thông tin ứng dụng" })).toBeInTheDocument();
     expect(screen.getByRole("region", { name: "Nhắc hạn tự động" })).toBeInTheDocument();
     expect(within(emailPanel).getByText("Đã cấu hình")).toBeInTheDocument();
@@ -70,11 +70,11 @@ describe("AdminSettingsPage", () => {
       .mockResolvedValueOnce(overview)
       .mockRejectedValueOnce(new Error("overview offline"));
     await renderPage();
-    expect(await screen.findByText("resend")).toBeInTheDocument();
+    expect(await screen.findByText("Resend")).toBeInTheDocument();
 
     await user.click(screen.getByRole("button", { name: "Tải lại" }));
 
     expect(await screen.findByRole("alert")).toHaveTextContent("overview offline");
-    expect(screen.getByText("resend")).toBeInTheDocument();
+    expect(screen.getByText("Resend")).toBeInTheDocument();
   });
 });
