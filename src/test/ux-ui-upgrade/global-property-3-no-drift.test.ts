@@ -250,8 +250,6 @@ const KNOWN_INTENTIONAL_DRIFT: readonly string[] = [
   // --- (a) Life-area palette (Onboarding / LifeInsight / LifeAtlasWheel) ---
   "src/app/pages/Onboarding/components/LifeAtlasWheel.tsx :: #2563eb", // DESIGN_WEDGE_COLORS (career)
   "src/app/pages/Onboarding/components/LifeAtlasWheel.tsx :: #7c5cfc", // DESIGN_WEDGE_COLORS (education)
-  // --- (a) Màu trạng thái admin (side surface) ---
-  "src/app/components/admin/AdminStatusBadge.tsx :: bg-violet", // status "printing"
   // --- (b) Gradient trang trí theme.css (product-visual / marketing / hero) ---
   "src/styles/theme.css :: #2563eb", // gradient xanh dương trang trí
   "src/styles/theme.css :: #0891b2", // gradient cyan trang trí

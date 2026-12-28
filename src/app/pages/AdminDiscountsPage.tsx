@@ -584,8 +584,8 @@ export function AdminDiscountsPage() {
                 const usagePercent = getUsagePercent(d);
                 return (
                   <TableRow key={d._id} className="border-app-line hover:bg-app-bg-subtle/40">
-                    <TableCell className="align-top">
-                      <div className="flex items-center gap-2">
+                    <TableCell className="max-w-[260px] whitespace-normal align-top">
+                      <div className="flex flex-wrap items-center gap-2">
                         <span className="font-mono font-semibold uppercase text-app-ink">
                           {d.code}
                         </span>
@@ -629,9 +629,11 @@ export function AdminDiscountsPage() {
                         ) : null}
                       </div>
                     </TableCell>
-                    <TableCell className="align-top text-sm text-app-ink-soft">
-                      {formatDate(d.startsAt)}
-                      {d.endsAt ? ` đến ${formatDate(d.endsAt)}` : " · Không giới hạn"}
+                    <TableCell className="whitespace-normal align-top text-sm text-app-ink-soft">
+                      <span className="block">{formatDate(d.startsAt)}</span>
+                      <span className="block text-xs text-app-ink-muted">
+                        {d.endsAt ? `đến ${formatDate(d.endsAt)}` : "Không giới hạn"}
+                      </span>
                     </TableCell>
                     <TableCell className="align-top">
                       <div className="flex flex-col items-start gap-1">
@@ -1059,7 +1061,7 @@ export function AdminDiscountsPage() {
             <AlertDialogCancel disabled={actionBusy}>Hủy</AlertDialogCancel>
             <AlertDialogAction
               disabled={actionBusy}
-              className="bg-app-status-error text-white hover:bg-app-status-error/90 dark:text-[#0B1F15]"
+              className="bg-app-status-error text-white hover:bg-app-status-error/90 dark:text-[var(--app-ink-on-accent)]"
               onClick={(event) => {
                 event.preventDefault();
                 if (deactivateTarget) void performToggleActive(deactivateTarget);
@@ -1098,7 +1100,7 @@ export function AdminDiscountsPage() {
             <AlertDialogCancel disabled={actionBusy}>Hủy</AlertDialogCancel>
             <AlertDialogAction
               disabled={actionBusy}
-              className="bg-app-status-error text-white hover:bg-app-status-error/90 dark:text-[#0B1F15]"
+              className="bg-app-status-error text-white hover:bg-app-status-error/90 dark:text-[var(--app-ink-on-accent)]"
               onClick={(event) => {
                 event.preventDefault();
                 void confirmDelete();

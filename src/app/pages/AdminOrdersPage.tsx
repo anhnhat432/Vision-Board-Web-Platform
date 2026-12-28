@@ -652,7 +652,7 @@ export function AdminOrdersPage() {
         label="Bộ lọc đơn in"
         meta={`${counts.all.toLocaleString("vi-VN")} đơn trong phạm vi hiện tại`}
       >
-        <div className="relative w-full sm:min-w-[260px] sm:flex-1">
+        <div className="relative w-full sm:min-w-[260px] sm:flex-1 md:hidden">
           <Search
             className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-app-ink-muted"
             aria-hidden="true"
@@ -1147,7 +1147,7 @@ export function AdminOrdersPage() {
             <AlertDialogCancel disabled={busyOrderId !== null}>Giữ lại</AlertDialogCancel>
             <AlertDialogAction
               disabled={busyOrderId !== null}
-              className="bg-app-status-error text-white hover:bg-app-status-error/90 dark:text-[#0B1F15]"
+              className="bg-app-status-error text-white hover:bg-app-status-error/90 dark:text-[var(--app-ink-on-accent)]"
               onClick={(event) => {
                 event.preventDefault();
                 void confirmCancelOrder();

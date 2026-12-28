@@ -165,7 +165,7 @@ export function AdminSalesReportFilters({
           <select
             id="sales-report-provider"
             value={value.provider}
-            className="h-10 rounded-xl border border-app-line bg-app-surface px-3 text-sm text-app-ink"
+            className="h-10 min-w-[164px] rounded-xl border border-app-line bg-app-surface pl-3 pr-8 text-sm text-app-ink"
             onChange={(event) =>
               onChange({
                 ...value,

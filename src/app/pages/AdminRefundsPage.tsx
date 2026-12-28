@@ -382,7 +382,7 @@ export function AdminRefundsPage() {
               disabled={busyId !== null}
               className={
                 pending?.status === "rejected"
-                  ? "bg-app-status-error text-white hover:bg-app-status-error/90 dark:text-[#0B1F15]"
+                  ? "bg-app-status-error text-white hover:bg-app-status-error/90 dark:text-[var(--app-ink-on-accent)]"
                   : "bg-app-accent text-[var(--app-ink-on-accent)] hover:bg-app-accent-hover"
               }
               onClick={(event) => {

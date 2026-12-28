@@ -18,11 +18,11 @@ const TONE_CLASS: Record<AdminBadgeTone, string> = {
   pending:
     "border-transparent bg-[var(--app-status-warning-soft)] text-app-status-warning",
   confirmed:
-    "border-transparent bg-[#E1EBF8] text-[#1F4F8F] dark:bg-[#182A42] dark:text-[#9CC3F5]",
+    "border-transparent bg-[var(--app-status-info-soft)] text-[var(--app-status-info)]",
   printing:
-    "border-transparent bg-[#E1EBF8] text-[#1F4F8F] dark:bg-[#182A42] dark:text-[#9CC3F5]",
+    "border-transparent bg-[var(--app-status-info-soft)] text-[var(--app-status-info)]",
   shipping:
-    "border-transparent bg-[#E1EBF8] text-[#1F4F8F] dark:bg-[#182A42] dark:text-[#9CC3F5]",
+    "border-transparent bg-[var(--app-status-info-soft)] text-[var(--app-status-info)]",
   delivered: "border-transparent bg-app-accent-soft text-app-accent",
   cancelled:
     "border-transparent bg-[var(--app-status-error-soft)] text-app-status-error",

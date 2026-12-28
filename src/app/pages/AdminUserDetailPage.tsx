@@ -524,7 +524,20 @@ export function AdminUserDetailPage() {
                     <div className="min-w-0">
                       <p className="truncate font-semibold text-app-ink">{goal.title}</p>
                       <p className="text-sm text-app-ink-muted">
-                        {goal.category}
+                        {
+                          (
+                            {
+                              Career: "Sự nghiệp",
+                              Finance: "Tài chính",
+                              Health: "Sức khỏe",
+                              Education: "Học tập",
+                              Relationships: "Mối quan hệ",
+                              Family: "Gia đình",
+                              "Personal Growth": "Phát triển bản thân",
+                              Recreation: "Giải trí",
+                            } as Record<string, string>
+                          )[goal.category] ?? goal.category
+                        }
                         {goal.readinessScore != null ? ` · Điểm sẵn sàng: ${goal.readinessScore}` : ""}
                       </p>
                     </div>
@@ -618,7 +631,7 @@ export function AdminUserDetailPage() {
             <h3 className="font-display text-xl font-bold text-app-ink">Tài khoản</h3>
             <div>
               <KvRow label="Vai trò" value={user.role === "admin" ? "Quản trị" : "Người dùng"} />
-              <div className="flex items-center justify-between gap-4 border-t border-app-line py-2.5 text-[15px]">
+              <div className="flex flex-wrap items-center justify-between gap-2 border-t border-app-line py-2.5 text-[15px]">
                 <span className="shrink-0 text-app-ink-muted">Phân loại vận hành</span>
                 <AdminOperationalClassificationBadge classification={operationalClassification} />
               </div>
@@ -679,7 +692,7 @@ export function AdminUserDetailPage() {
               disabled={roleUpdating}
               className={
                 pendingRole === "user"
-                  ? "bg-app-status-error text-white hover:bg-app-status-error/90 dark:text-[#0B1F15]"
+                  ? "bg-app-status-error text-white hover:bg-app-status-error/90 dark:text-[var(--app-ink-on-accent)]"
                   : "bg-app-accent text-[var(--app-ink-on-accent)] hover:bg-app-accent-hover"
               }
               onClick={(event) => {
@@ -723,7 +736,7 @@ export function AdminUserDetailPage() {
               disabled={subUpdating}
               className={
                 pendingPlanCode === "FREE"
-                  ? "bg-app-status-error text-white hover:bg-app-status-error/90 dark:text-[#0B1F15]"
+                  ? "bg-app-status-error text-white hover:bg-app-status-error/90 dark:text-[var(--app-ink-on-accent)]"
                   : "bg-app-accent text-[var(--app-ink-on-accent)] hover:bg-app-accent-hover"
               }
               onClick={() => void handleSubscriptionChange()}

@@ -217,7 +217,7 @@ export function AdminCatalogPage() {
                   <Input
                     type="number"
                     aria-label={`Giá ${item.label}`}
-                    className={`${adminInput} h-9 w-36 text-right tabular-nums`}
+                    className={`${adminInput} h-9 w-32 text-left tabular-nums`}
                     defaultValue={item.priceVnd}
                     disabled={saving === item.itemId}
                     onBlur={(event) => {
@@ -434,7 +434,7 @@ export function AdminCatalogPage() {
         <Tabs defaultValue="frame" className="space-y-5">
           <TabsList
             aria-label="Loại sản phẩm kit"
-            className="h-auto flex-wrap justify-start gap-2 bg-transparent p-0"
+            className="h-auto flex-wrap justify-start gap-2 rounded-none border-0 bg-transparent p-0 shadow-none"
           >
             {(["frame", "theme", "sticker"] as const).map((type) => (
               <TabsTrigger

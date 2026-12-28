@@ -311,7 +311,7 @@ export function AdminSubscriptionsPage() {
                         <dd className="text-app-ink-soft">{formatDate(sub.createdAt)}</dd>
                       </div>
                       <div className="flex items-center justify-between gap-3">
-                        <dt className="text-app-ink-muted">Phân loại</dt>
+                        <dt className="shrink-0 text-app-ink-muted">Phân loại</dt>
                         <dd className="flex flex-wrap items-center justify-end gap-1.5 text-xs text-app-ink-muted">
                           <AdminOperationalClassificationBadge classification={classification} />
                           <span>{getAdminOperationalClassificationSourceLabel(classification.source)}</span>

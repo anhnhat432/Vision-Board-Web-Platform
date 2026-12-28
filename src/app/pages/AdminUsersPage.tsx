@@ -352,7 +352,7 @@ export function AdminUsersPage() {
       />
 
       <AdminToolbar label="Bộ lọc người dùng" meta={`${total.toLocaleString("vi-VN")} kết quả`}>
-        <div className="relative w-full sm:min-w-[260px] sm:flex-1">
+        <div className="relative w-full sm:min-w-[260px] sm:flex-1 md:hidden">
           <Search
             className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-app-ink-muted"
             aria-hidden="true"
@@ -395,7 +395,7 @@ export function AdminUsersPage() {
           aria-label="Phân loại vận hành"
           value={operationalCategory}
           onChange={(event) => handleCategoryChange(event.target.value)}
-          className="h-10 rounded-xl border border-app-line bg-app-surface px-3 text-sm text-app-ink"
+          className="h-10 min-w-[148px] rounded-xl border border-app-line bg-app-surface pl-3 pr-8 text-sm text-app-ink"
         >
           <option value="real">Dữ liệu thật</option>
           <option value="test">Test</option>

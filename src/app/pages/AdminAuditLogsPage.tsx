@@ -245,22 +245,22 @@ export function AdminAuditLogsPage() {
                       {log.success ? "Thành công" : "Thất bại"}
                     </AdminStatusBadge>
                   </div>
-                  <dl className="space-y-1 text-sm">
+                  <dl className="space-y-1.5 text-sm">
                     <div className="flex items-baseline justify-between gap-3">
-                      <dt className="text-app-ink-muted">Đối tượng</dt>
+                      <dt className="shrink-0 text-app-ink-muted">Đối tượng</dt>
                       <dd className="min-w-0 break-all text-right font-mono text-xs text-app-ink">
                         {log.target}
                         {log.targetId ? ` (${log.targetId})` : ""}
                       </dd>
                     </div>
                     <div className="flex items-baseline justify-between gap-3">
-                      <dt className="text-app-ink-muted">Người thực hiện</dt>
-                      <dd className="min-w-0 break-all text-right text-app-ink-soft">
+                      <dt className="shrink-0 text-app-ink-muted">Người thực hiện</dt>
+                      <dd className="min-w-0 truncate text-right text-app-ink-soft" title={log.actorEmail || log.actorUid}>
                         {log.actorEmail || log.actorUid}
                       </dd>
                     </div>
                     <div className="flex items-baseline justify-between gap-3">
-                      <dt className="text-app-ink-muted">Lúc</dt>
+                      <dt className="shrink-0 text-app-ink-muted">Lúc</dt>
                       <dd className="text-app-ink-muted">{formatDate(log.timestamp)}</dd>
                     </div>
                   </dl>
