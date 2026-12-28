@@ -11,9 +11,7 @@ interface AdminPageHeaderProps {
 }
 
 /**
- * Standard "page chrome" header used at the top of each admin page.
- *
- * Features: gradient accent bar at top, refined typography, responsive layout.
+ * Standard page header used at the top of each admin screen, matching mockup .phr.
  */
 export function AdminPageHeader({
   title,
@@ -23,21 +21,21 @@ export function AdminPageHeader({
   className,
 }: AdminPageHeaderProps) {
   return (
-    <header className={cn("border-b border-app-line pb-5", className)}>
+    <header className={cn("space-y-2", className)}>
       <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
-        <div className="min-w-0 space-y-1">
-          <h1 className="text-[1.6rem] font-bold leading-tight tracking-tight text-app-ink">
+        <div className="min-w-0">
+          <h1 className="font-display text-[29px] font-bold leading-[1.15] tracking-[-0.02em] text-app-ink sm:text-[38px]">
             {title}
           </h1>
           {description ? (
-            <p className="max-w-2xl text-sm leading-6 text-app-ink-muted">
+            <div className="mt-2 max-w-[620px] text-[15px] leading-relaxed text-app-ink-muted sm:text-base">
               {description}
-            </p>
+            </div>
           ) : null}
-          {meta ? <div className="pt-1 text-xs font-medium text-app-ink-soft">{meta}</div> : null}
+          {meta ? <div className="mt-1.5 text-sm font-medium text-app-ink-soft">{meta}</div> : null}
         </div>
         {actions ? (
-          <div className="flex flex-wrap items-center gap-2">{actions}</div>
+          <div className="flex shrink-0 flex-wrap items-center gap-2.5">{actions}</div>
         ) : null}
       </div>
     </header>

@@ -7,15 +7,14 @@
  */
 
 export const adminSurface = {
-  card: "rounded-[var(--r-card)] border border-app-line bg-app-surface shadow-sm",
+  card: "rounded-2xl border border-app-line bg-app-surface",
   cardHover:
-    "transition-colors duration-150 motion-reduce:transition-none hover:border-app-line-strong hover:bg-app-bg-subtle/30",
+    "transition-colors duration-150 motion-reduce:transition-none hover:bg-app-bg-subtle/40",
   cardAccent:
-    "relative overflow-hidden rounded-[var(--r-card)] border border-app-line bg-app-surface shadow-sm",
-  muted: "rounded-[var(--r-control)] border border-app-line bg-app-bg-subtle",
+    "relative overflow-hidden rounded-2xl border border-app-line bg-app-surface",
+  muted: "rounded-xl border border-app-line bg-app-bg-subtle",
   divider: "border-app-line",
-  glass:
-    "rounded-[var(--r-card)] border border-app-line bg-app-surface/90 shadow-sm backdrop-blur-sm",
+  glass: "rounded-2xl border border-app-line bg-app-surface",
 } as const;
 
 export const adminText = {
@@ -26,21 +25,21 @@ export const adminText = {
 } as const;
 
 export const adminInput =
-  "bg-app-bg-subtle border-app-line text-app-ink placeholder:text-app-ink-muted focus-visible:ring-app-accent/40 transition-colors duration-150";
+  "h-11 rounded-xl bg-app-surface border-app-line text-app-ink placeholder:text-app-ink-muted focus-visible:ring-app-accent/30 transition-colors duration-150 motion-reduce:transition-none";
 
 export const adminFocusRing =
   "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-app-accent/40 focus-visible:ring-offset-0";
 
 export const statAccentBars = {
-  users: "bg-emerald-500/70",
-  plus: "bg-sky-500/70",
-  revenue: "bg-amber-500/70",
-  orders: "bg-app-accent/70",
+  users: "bg-app-accent",
+  plus: "bg-app-accent",
+  revenue: "bg-app-accent",
+  orders: "bg-app-accent",
 } as const;
 
 export const statIconBg = {
-  users: "bg-emerald-50 text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-300",
-  plus: "bg-sky-50 text-sky-700 dark:bg-sky-500/15 dark:text-sky-300",
-  revenue: "bg-amber-50 text-amber-700 dark:bg-amber-500/15 dark:text-amber-300",
+  users: "bg-app-accent-soft text-app-accent",
+  plus: "bg-app-accent-soft text-app-accent",
+  revenue: "bg-app-accent-soft text-app-accent",
   orders: "bg-app-accent-soft text-app-accent",
 } as const;

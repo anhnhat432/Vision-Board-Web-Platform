@@ -11,11 +11,6 @@ interface AdminEmptyStateProps {
   className?: string;
 }
 
-/**
- * Friendly empty placeholder for admin lists.
- *
- * Features: gradient icon container, refined typography, warm feel.
- */
 export function AdminEmptyState({
   title,
   description,
@@ -26,17 +21,17 @@ export function AdminEmptyState({
   return (
     <div
       className={cn(
-        "flex flex-col items-center gap-4 rounded-[var(--r-card)] border border-dashed border-app-line bg-app-bg-subtle/40 px-6 py-12 text-center",
+        "flex flex-col items-center gap-3 rounded-2xl border border-app-line bg-app-surface px-6 py-12 text-center",
         className,
       )}
     >
-      <span className="flex h-12 w-12 items-center justify-center rounded-[var(--r-tile)] border border-app-line bg-app-surface text-app-accent">
-        <Icon className="h-6 w-6" />
+      <span className="flex h-12 w-12 items-center justify-center rounded-xl bg-app-accent-soft text-app-accent">
+        <Icon className="h-6 w-6" aria-hidden="true" />
       </span>
-      <div className="space-y-1.5">
-        <p className="text-base font-semibold text-app-ink">{title}</p>
+      <div className="space-y-1">
+        <p className="font-display text-lg font-bold text-app-ink">{title}</p>
         {description ? (
-          <p className="max-w-sm text-sm leading-6 text-app-ink-muted">
+          <p className="max-w-sm text-sm leading-relaxed text-app-ink-muted">
             {description}
           </p>
         ) : null}

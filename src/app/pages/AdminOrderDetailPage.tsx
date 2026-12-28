@@ -1,16 +1,33 @@
-import { ArrowLeft, Calendar, Loader2 } from "lucide-react";
+import { ArrowLeft, CheckCircle2, CircleDot, Loader2 } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { useParams, Link } from "react-router";
-import type { AdminClassificationMutationPayload, AdminOperationalClassificationSummary } from "@/services/adminService";
-import { type AdminApiOrder, adminClassifyPhysicalOrder, adminGetOrder } from "@/services/orderService";
+import { Link, useParams } from "react-router";
+import type {
+  AdminClassificationMutationPayload,
+  AdminOperationalClassificationSummary,
+} from "@/services/adminService";
+import {
+  type AdminApiOrder,
+  adminClassifyPhysicalOrder,
+  adminGetOrder,
+} from "@/services/orderService";
 import { AdminDataPanel } from "../components/admin/AdminDataPanel";
 import { AdminFeedbackBanner } from "../components/admin/AdminFeedbackBanner";
-import { AdminOperationalClassificationBadge, getAdminOperationalClassificationSourceLabel } from "../components/admin/AdminOperationalClassificationBadge";
+import {
+  AdminOperationalClassificationBadge,
+  getAdminOperationalClassificationSourceLabel,
+} from "../components/admin/AdminOperationalClassificationBadge";
 import { AdminOperationalClassificationDialog } from "../components/admin/AdminOperationalClassificationDialog";
 import { AdminPageHeader } from "../components/admin/AdminPageHeader";
 import { AdminStatusBadge } from "../components/admin/AdminStatusBadge";
 import { ORDER_STATUS_LABELS, ORDER_STATUS_TONES } from "../components/admin/statusMappings";
-import { ADMIN_LOAD_TIMEOUT_MS, formatDate, formatVnd, getErrorMessage, withTimeout } from "../components/admin/utils";
+import { useIsAdminCompact } from "../components/admin/useIsAdminCompact";
+import {
+  ADMIN_LOAD_TIMEOUT_MS,
+  formatDate,
+  formatVnd,
+  getErrorMessage,
+  withTimeout,
+} from "../components/admin/utils";
 import { Button } from "../components/ui/button";
 import {
   Table,
@@ -22,11 +39,13 @@ import {
   TableRow,
 } from "../components/ui/table";
 
-function InfoRow({ label, value }: { label: string; value: React.ReactNode }) {
+function KvRow({ label, value }: { label: string; value: React.ReactNode }) {
   return (
-    <div className="flex items-start justify-between gap-3 py-2">
-      <span className="text-xs text-app-ink-muted shrink-0">{label}</span>
-      <span className="text-sm text-app-ink text-right">{value || "—"}</span>
+    <div className="flex items-start justify-between gap-4 border-t border-app-line py-2.5 text-[15px] first:border-t-0">
+      <span className="shrink-0 text-app-ink-muted">{label}</span>
+      <span className="min-w-0 break-words text-right font-medium text-app-ink">
+        {value || "—"}
+      </span>
     </div>
   );
 }
@@ -54,44 +73,9 @@ function getEditableOperationalReason(
   return reason === "legacy_sales_test" || reason === "legacy_sales_internal" ? undefined : reason;
 }
 
-function TimelineEntry({
-  status,
-  changedAt,
-  changedBy,
-  isLast,
-}: {
-  status: string;
-  changedAt: string;
-  changedBy: string;
-  isLast: boolean;
-}) {
-  return (
-    <div className="flex gap-3">
-      {/* Timeline dot + line */}
-      <div className="flex flex-col items-center">
-        <span
-          className={`mt-1.5 h-2.5 w-2.5 rounded-full border-2 ${
-            isLast
-              ? "border-app-accent bg-app-accent"
-              : "border-app-line-strong bg-app-bg"
-          }`}
-        />
-        {!isLast ? <span className="w-px flex-1 bg-app-line/60" /> : null}
-      </div>
-      <div className={`pb-4 ${isLast ? "" : ""}`}>
-        <p className="text-sm font-medium text-app-ink">
-          {ORDER_STATUS_LABELS[status as keyof typeof ORDER_STATUS_LABELS] ?? status}
-        </p>
-        <p className="text-xs text-app-ink-muted">
-          {formatDate(changedAt)} · bởi {changedBy === "system" ? "Hệ thống" : changedBy.slice(0, 8)}
-        </p>
-      </div>
-    </div>
-  );
-}
-
 export function AdminOrderDetailPage() {
   const { id } = useParams<{ id: string }>();
+  const isCompact = useIsAdminCompact();
   const [order, setOrder] = useState<AdminApiOrder | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -122,7 +106,8 @@ export function AdminOrderDetailPage() {
       if (generation !== loadGeneration.current || requestedId !== currentIdRef.current) return;
       setError(getErrorMessage(err, "Không thể tải chi tiết đơn hàng."));
     } finally {
-      if (generation === loadGeneration.current && requestedId === currentIdRef.current) setLoading(false);
+      if (generation === loadGeneration.current && requestedId === currentIdRef.current)
+        setLoading(false);
     }
   }, []);
 
@@ -140,27 +125,38 @@ export function AdminOrderDetailPage() {
     setClassificationError(undefined);
   }, [id]);
 
-  const handleClassification = async (payload: Omit<AdminClassificationMutationPayload, "requestId">) => {
+  const handleClassification = async (
+    payload: Omit<AdminClassificationMutationPayload, "requestId">,
+  ) => {
     const targetOrder = order;
     const targetId = id;
     if (!targetOrder || !targetId) return;
     if (targetOrder.operationalClassification.source === "user" && payload.category === "real") {
-      setClassificationError("Phân loại tài khoản đang kiểm soát đơn này. Hãy khôi phục tài khoản từ trang Người dùng.");
+      setClassificationError(
+        "Phân loại tài khoản đang kiểm soát đơn này. Hãy khôi phục tài khoản từ trang Người dùng.",
+      );
       return;
     }
-    const commandKey = JSON.stringify({ id: targetId, ...payload, note: payload.note?.trim() || null });
+    const commandKey = JSON.stringify({
+      id: targetId,
+      ...payload,
+      note: payload.note?.trim() || null,
+    });
     const current = classificationRequestRef.current;
-    const requestId = current?.commandKey === commandKey ? current.requestId : crypto.randomUUID();
+    const requestId =
+      current?.commandKey === commandKey ? current.requestId : crypto.randomUUID();
     classificationRequestRef.current = { commandKey, requestId };
     const mutation = ++classificationMutationRef.current;
     setClassificationBusy(true);
     setClassificationError(undefined);
     try {
       const result = await adminClassifyPhysicalOrder(targetId, { ...payload, requestId });
-      if (mutation !== classificationMutationRef.current || targetId !== currentIdRef.current) return;
+      if (mutation !== classificationMutationRef.current || targetId !== currentIdRef.current)
+        return;
       if (result.status === "updated" || result.status === "unchanged") {
         await load();
-        if (mutation !== classificationMutationRef.current || targetId !== currentIdRef.current) return;
+        if (mutation !== classificationMutationRef.current || targetId !== currentIdRef.current)
+          return;
         classificationRequestRef.current = null;
         setClassificationOpen(false);
       } else {
@@ -168,11 +164,13 @@ export function AdminOrderDetailPage() {
         setClassificationError("Không thể phân loại đơn in. Hãy thử lại.");
       }
     } catch (err) {
-      if (mutation !== classificationMutationRef.current || targetId !== currentIdRef.current) return;
+      if (mutation !== classificationMutationRef.current || targetId !== currentIdRef.current)
+        return;
       const errorCode = getErrorCode(err);
       if (errorCode === "admin_classification_request_conflict") {
         await load();
-        if (mutation !== classificationMutationRef.current || targetId !== currentIdRef.current) return;
+        if (mutation !== classificationMutationRef.current || targetId !== currentIdRef.current)
+          return;
         setClassificationError("Dữ liệu đã thay đổi. Chi tiết đơn đã được tải lại.");
       } else if (errorCode === "admin_audit_commit_unknown" || !errorCode) {
         setClassificationError("Kết quả phân loại chưa rõ. Hãy thử lại cùng yêu cầu này.");
@@ -188,7 +186,10 @@ export function AdminOrderDetailPage() {
   if (loading) {
     return (
       <div className="flex items-center justify-center gap-2 py-20" role="status">
-        <Loader2 className="h-6 w-6 animate-spin text-app-ink-soft motion-reduce:animate-none" aria-hidden="true" />
+        <Loader2
+          className="h-6 w-6 animate-spin text-app-ink-soft motion-reduce:animate-none"
+          aria-hidden="true"
+        />
         <span className="sr-only">Đang tải chi tiết đơn hàng</span>
       </div>
     );
@@ -199,7 +200,7 @@ export function AdminOrderDetailPage() {
       <div className="space-y-4">
         <Link
           to="/admin/orders"
-          className="inline-flex items-center gap-1 text-sm text-app-ink-muted hover:text-app-ink"
+          className="inline-flex items-center gap-1.5 text-[15px] font-medium text-app-ink-muted transition-colors hover:text-app-ink motion-reduce:transition-none"
         >
           <ArrowLeft className="h-4 w-4" aria-hidden="true" />
           Quay lại danh sách
@@ -223,221 +224,296 @@ export function AdminOrderDetailPage() {
   const visibleLines = [...(frameLine ? [frameLine] : []), ...themeLines, ...stickerLines];
   const shippingAddr = order.shippingAddress;
   const statusHistory = order.statusHistory ?? [];
+  const displayOrderCode =
+    order.id.length <= 18 ? order.id : order.id.slice(-8).toUpperCase();
 
   return (
-    <div className="space-y-6">
-      <Link
-        to="/admin/orders"
-        className="inline-flex items-center gap-1 text-sm text-app-ink-muted transition-colors hover:text-app-ink motion-reduce:transition-none"
-      >
-        <ArrowLeft className="h-4 w-4" aria-hidden="true" />
-        Quay lại danh sách
-      </Link>
+    <div className="space-y-7">
+      <div className="space-y-3">
+        <Link
+          to="/admin/orders"
+          aria-label="Quay lại danh sách"
+          className="inline-flex items-center gap-1.5 text-[15px] font-medium text-app-ink-muted transition-colors hover:text-app-ink motion-reduce:transition-none"
+        >
+          <ArrowLeft className="h-4 w-4" aria-hidden="true" />
+          Đơn hàng
+        </Link>
 
-      <AdminPageHeader
-        title={`Đơn ${order.id.slice(-8).toUpperCase()}`}
-        actions={
-          <Button
-            type="button"
-            variant="outline"
-            disabled={classificationBusy}
-            onClick={() => {
-              classificationMutationRef.current += 1;
-              classificationRequestRef.current = null;
-              setClassificationError(undefined);
-              setClassificationOpen(true);
-            }}
-          >
-            Phân loại dữ liệu
-          </Button>
-        }
-        description={
-          <span className="flex items-center gap-2 mt-1">
-            <AdminOperationalClassificationBadge classification={order.operationalClassification} />
-            <AdminStatusBadge tone={ORDER_STATUS_TONES[order.status]}>
-              {ORDER_STATUS_LABELS[order.status]}
-            </AdminStatusBadge>
-            <span className="text-app-ink-muted">·</span>
-            <span className="text-xs text-app-ink-muted">
-              {getAdminOperationalClassificationSourceLabel(order.operationalClassification.source)}
-            </span>
-            <span className="text-app-ink-muted">·</span>
-            <span className="inline-flex items-center gap-1 text-xs text-app-ink-muted">
-              <Calendar className="h-3 w-3" aria-hidden="true" />
-              {formatDate(order.createdAt)}
-            </span>
-          </span>
-        }
-      />
+        <AdminPageHeader
+          title={`Đơn ${displayOrderCode}`}
+          description={
+            <div className="flex flex-wrap items-center gap-2">
+              <AdminStatusBadge tone={ORDER_STATUS_TONES[order.status]}>
+                {ORDER_STATUS_LABELS[order.status]}
+              </AdminStatusBadge>
+              <AdminOperationalClassificationBadge classification={order.operationalClassification} />
+              <span className="text-sm text-app-ink-muted">
+                · {getAdminOperationalClassificationSourceLabel(order.operationalClassification.source)}
+              </span>
+              <span className="text-sm text-app-ink-muted">
+                · đặt ngày {formatDate(order.createdAt)}
+              </span>
+            </div>
+          }
+          actions={
+            <Button
+              type="button"
+              variant="outline"
+              className="h-11 rounded-xl border-app-line bg-app-surface px-4 text-app-ink hover:bg-app-bg-subtle"
+              disabled={classificationBusy}
+              onClick={() => {
+                classificationMutationRef.current += 1;
+                classificationRequestRef.current = null;
+                setClassificationError(undefined);
+                setClassificationOpen(true);
+              }}
+            >
+              Phân loại dữ liệu
+            </Button>
+          }
+        />
+      </div>
 
-      <div className="grid gap-6 lg:grid-cols-3">
-        <div className="lg:col-span-1 space-y-4">
-          <AdminDataPanel title="Khách hàng" contentClassName="space-y-1 p-5">
-            <InfoRow label="Họ tên" value={order.fullName} />
-            <InfoRow
-              label="Email"
-              value={
-                <a href={`mailto:${order.email}`} className="text-app-accent hover:underline">
-                  {order.email}
-                </a>
-              }
-            />
-            <InfoRow
-              label="SĐT"
-              value={
-                <a href={`tel:${order.phone}`} className="text-app-accent hover:underline">
-                  {order.phone}
-                </a>
-              }
-            />
-          </AdminDataPanel>
-
-          <AdminDataPanel title="Địa chỉ giao hàng" contentClassName="p-5">
-            <p className="text-sm text-app-ink leading-relaxed">
-              {shippingAddr?.line1 || "—"}
-              {shippingAddr?.line2 ? <><br />{shippingAddr.line2}</> : null}
-              {shippingAddr?.city ? <><br />{shippingAddr.city}</> : null}
-            </p>
-          </AdminDataPanel>
-
-          {(order.note || order.adminNote) ? (
-            <AdminDataPanel title="Ghi chú" contentClassName="space-y-3 p-5">
-              {order.note ? (
-                <div>
-                  <h3 className="text-xs font-semibold uppercase tracking-wider text-app-ink-muted/70 mb-1">
-                    Ghi chú khách hàng
-                  </h3>
-                  <p className="text-sm text-app-ink-soft leading-relaxed">{order.note}</p>
-                </div>
-              ) : null}
-              {order.adminNote ? (
-                <div>
-                  <h3 className="text-xs font-semibold uppercase tracking-wider text-app-ink-muted/70 mb-1">
-                    Ghi chú nội bộ
-                  </h3>
-                  <p className="text-sm text-app-ink-soft leading-relaxed">{order.adminNote}</p>
-                </div>
-              ) : null}
-            </AdminDataPanel>
-          ) : null}
-
-          {order.goalSnapshot?.title ? (
-            <AdminDataPanel title="Mục tiêu gắn kèm" contentClassName="p-5">
-              <p className="text-sm text-app-ink-soft">{order.goalSnapshot.title}</p>
-            </AdminDataPanel>
-          ) : null}
-        </div>
-
-        <div className="lg:col-span-2 space-y-4">
+      {/* 2-column layout matching design-mockup/web/46-admin-chi-tiet-don.png */}
+      <div className="grid items-start gap-7 lg:grid-cols-[1.7fr_1fr]">
+        {/* Left column: Products + Totals + History */}
+        <div className="space-y-7">
           <AdminDataPanel title="Sản phẩm trong đơn">
-            <Table containerClassName="rounded-none border-0 shadow-none" className="text-app-ink-soft">
-              <TableCaption className="sr-only">Sản phẩm trong đơn</TableCaption>
-              <TableHeader>
-                <TableRow className="hover:bg-transparent">
-                  <TableHead scope="col">Loại</TableHead>
-                  <TableHead scope="col">Tên</TableHead>
-                  <TableHead scope="col" className="text-right">SL</TableHead>
-                  <TableHead scope="col" className="text-right">Đơn giá</TableHead>
-                  <TableHead scope="col" className="text-right">Thành tiền</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
+            {isCompact ? (
+              <ul className="divide-y divide-app-line">
                 {visibleLines.map((line) => (
-                  <TableRow key={`${line.type}-${line.itemId}`}>
-                    <TableCell>
-                      <AdminStatusBadge tone="neutral">
-                        {line.type === "frame" ? "Khung" : line.type === "theme" ? "Ảnh" : "Sticker"}
-                      </AdminStatusBadge>
-                    </TableCell>
-                    <TableCell className="text-app-ink">{line.label}</TableCell>
-                    <TableCell className="text-right tabular-nums text-app-ink">{line.qty}</TableCell>
-                    <TableCell className="text-right tabular-nums text-app-ink-soft">
-                      {formatVnd(line.unitPriceVnd)}
-                    </TableCell>
-                    <TableCell className="text-right font-medium tabular-nums text-app-ink">
+                  <li
+                    key={`${line.type}-${line.itemId}`}
+                    className="flex items-center justify-between gap-3 px-4 py-3.5"
+                  >
+                    <div className="min-w-0">
+                      <p className="font-semibold text-app-ink">{line.label}</p>
+                      <p className="text-sm text-app-ink-muted">
+                        {line.type === "frame"
+                          ? "Khung"
+                          : line.type === "theme"
+                            ? "Set ảnh"
+                            : "Sticker"}
+                        , {line.qty}
+                      </p>
+                    </div>
+                    <span className="shrink-0 font-medium tabular-nums text-app-ink-muted">
                       {formatVnd(line.lineTotalVnd)}
-                    </TableCell>
-                  </TableRow>
+                    </span>
+                  </li>
                 ))}
-              </TableBody>
-            </Table>
-          </AdminDataPanel>
+              </ul>
+            ) : (
+              <Table containerClassName="rounded-none border-0 shadow-none">
+                <TableCaption className="sr-only">Sản phẩm trong đơn</TableCaption>
+                <TableHeader className="bg-app-bg-subtle/80 [&_tr]:border-b [&_tr]:border-app-line">
+                  <TableRow className="border-app-line hover:bg-transparent">
+                    <TableHead scope="col" className="text-sm font-semibold text-app-ink-muted">
+                      Loại
+                    </TableHead>
+                    <TableHead scope="col" className="text-sm font-semibold text-app-ink-muted">
+                      Tên
+                    </TableHead>
+                    <TableHead scope="col" className="text-right text-sm font-semibold text-app-ink-muted">
+                      SL
+                    </TableHead>
+                    <TableHead scope="col" className="text-right text-sm font-semibold text-app-ink-muted">
+                      Đơn giá
+                    </TableHead>
+                    <TableHead scope="col" className="text-right text-sm font-semibold text-app-ink-muted">
+                      Thành tiền
+                    </TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody className="divide-y divide-app-line">
+                  {visibleLines.map((line) => (
+                    <TableRow key={`${line.type}-${line.itemId}`} className="border-app-line">
+                      <TableCell>
+                        <AdminStatusBadge tone="neutral">
+                          {line.type === "frame"
+                            ? "Khung"
+                            : line.type === "theme"
+                              ? "Set ảnh"
+                              : "Sticker"}
+                        </AdminStatusBadge>
+                      </TableCell>
+                      <TableCell className="font-medium text-app-ink">{line.label}</TableCell>
+                      <TableCell className="text-right tabular-nums text-app-ink">
+                        {line.qty}
+                      </TableCell>
+                      <TableCell className="text-right tabular-nums text-app-ink-muted">
+                        {formatVnd(line.unitPriceVnd)}
+                      </TableCell>
+                      <TableCell className="text-right font-semibold tabular-nums text-app-ink">
+                        {formatVnd(line.lineTotalVnd)}
+                      </TableCell>
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
+            )}
 
-          <AdminDataPanel title="Tổng tiền" contentClassName="p-5">
-            <div className="space-y-2 tabular-nums">
-              <div className="flex justify-between text-sm">
+            <div className="divide-y divide-app-line border-t border-app-line px-4 sm:px-5">
+              <div className="flex items-center justify-between py-3 text-[15px] tabular-nums">
                 <span className="text-app-ink-muted">Tạm tính</span>
                 <span className="text-app-ink">{formatVnd(order.subtotalVnd ?? 0)}</span>
               </div>
-              <div className="flex justify-between text-sm">
-                <span className="text-app-ink-muted">Phí vận chuyển</span>
+              <div className="flex items-center justify-between py-3 text-[15px] tabular-nums">
+                <span className="text-app-ink-muted">Phí giao hàng</span>
                 <span className="text-app-ink">{formatVnd(order.shippingVnd ?? 0)}</span>
               </div>
               {order.discount ? (
-                <div className="flex justify-between text-sm">
+                <div className="flex items-center justify-between py-3 text-[15px] tabular-nums">
                   <span className="text-app-ink-muted">
                     Giảm giá
                     {order.discount.discountCode ? (
-                      <span className="ml-1 font-mono text-xs">({order.discount.discountCode})</span>
+                      <span className="ml-1 font-mono text-xs">
+                        ({order.discount.discountCode})
+                      </span>
                     ) : null}
                   </span>
-                  <span className="text-emerald-600 dark:text-emerald-400 font-medium">
+                  <span className="font-semibold text-app-accent">
                     -{formatVnd(order.discount.discountAmount)}
                   </span>
                 </div>
               ) : null}
-              <div className="flex justify-between border-t border-app-line pt-2 text-base">
-                <span className="font-semibold text-app-ink">Tổng cộng</span>
-                <span className="font-bold text-app-ink">{formatVnd(order.totalVnd ?? 0)}</span>
+              <div className="flex items-center justify-between py-3.5 tabular-nums">
+                <span className="font-semibold text-app-ink">Tổng</span>
+                <span className="font-display text-lg font-bold text-app-ink">
+                  {formatVnd(order.totalVnd ?? 0)}
+                </span>
               </div>
             </div>
           </AdminDataPanel>
 
           {statusHistory.length > 0 ? (
-            <AdminDataPanel title="Lịch sử trạng thái" contentClassName="p-5">
-              <div className="ml-1">
-                {statusHistory.map((entry, index) => (
-                  <TimelineEntry
-                    key={`${entry.status}-${entry.changedAt}`}
-                    status={entry.status}
-                    changedAt={entry.changedAt}
-                    changedBy={entry.changedBy}
-                    isLast={index === statusHistory.length - 1}
-                  />
-                ))}
-              </div>
+            <AdminDataPanel title="Lịch sử">
+              <ul className="divide-y divide-app-line">
+                {statusHistory.map((entry, index) => {
+                  const isCurrent = index === statusHistory.length - 1;
+                  return (
+                    <li
+                      key={`${entry.status}-${entry.changedAt}`}
+                      className="flex items-center gap-3.5 px-4 py-3.5 sm:px-5"
+                    >
+                      {isCurrent ? (
+                        <CircleDot className="h-5 w-5 shrink-0 text-app-accent" aria-hidden="true" />
+                      ) : (
+                        <CheckCircle2
+                          className="h-5 w-5 shrink-0 text-app-accent"
+                          aria-hidden="true"
+                        />
+                      )}
+                      <div className="min-w-0">
+                        <p className="font-semibold text-app-ink">
+                          {ORDER_STATUS_LABELS[entry.status as keyof typeof ORDER_STATUS_LABELS] ??
+                            entry.status}
+                        </p>
+                        <p className="text-sm text-app-ink-muted">
+                          {formatDate(entry.changedAt)} ·{" "}
+                          {entry.changedBy === "system"
+                            ? "hệ thống"
+                            : `quản trị (${entry.changedBy.slice(0, 8)})`}
+                        </p>
+                      </div>
+                    </li>
+                  );
+                })}
+              </ul>
+            </AdminDataPanel>
+          ) : null}
+        </div>
+
+        {/* Right column: Shipping/Customer, Notes, Other info */}
+        <div className="space-y-6">
+          <AdminDataPanel title="Khách hàng" visuallyHiddenTitle contentClassName="space-y-3 p-5 sm:p-6">
+            <h3 className="font-display text-xl font-bold text-app-ink">Giao tới</h3>
+            <div className="space-y-1 text-[15px] leading-relaxed">
+              <p className="font-semibold text-app-ink">{order.fullName}</p>
+              <p className="text-app-ink-muted">
+                <a href={`tel:${order.phone}`} className="hover:text-app-accent hover:underline">
+                  {order.phone || "—"}
+                </a>
+                {" · "}
+                <a href={`mailto:${order.email}`} className="hover:text-app-accent hover:underline">
+                  {order.email}
+                </a>
+              </p>
+              <p className="text-app-ink-muted">
+                {shippingAddr?.line1 || "—"}
+                {shippingAddr?.line2 ? (
+                  <>
+                    <br />
+                    {shippingAddr.line2}
+                  </>
+                ) : null}
+                {shippingAddr?.city ? (
+                  <>
+                    <br />
+                    {shippingAddr.city}
+                  </>
+                ) : null}
+              </p>
+            </div>
+          </AdminDataPanel>
+
+          {order.note || order.adminNote ? (
+            <AdminDataPanel title="Ghi chú" visuallyHiddenTitle contentClassName="space-y-3.5 p-5 sm:p-6">
+              <h3 className="font-display text-xl font-bold text-app-ink">Ghi chú</h3>
+              {order.note ? (
+                <div>
+                  <p className="font-semibold text-app-ink">Khách</p>
+                  <p className="mt-0.5 text-[15px] leading-relaxed text-app-ink-muted">
+                    {order.note}
+                  </p>
+                </div>
+              ) : null}
+              {order.adminNote ? (
+                <div>
+                  <p className="font-semibold text-app-ink">Nội bộ</p>
+                  <p className="mt-0.5 text-[15px] leading-relaxed text-app-ink-muted">
+                    {order.adminNote}
+                  </p>
+                </div>
+              ) : null}
             </AdminDataPanel>
           ) : null}
 
-          <AdminDataPanel title="Thông tin hệ thống" contentClassName="p-5">
-            <div className="grid gap-x-6 gap-y-2 text-sm sm:grid-cols-2">
-              <div>
-                <span className="text-app-ink-muted">Mã đơn:</span>{" "}
-                <span className="font-mono text-xs text-app-ink">{order.id}</span>
-              </div>
-              <div>
-                <span className="text-app-ink-muted">User ID:</span>{" "}
-                <span className="font-mono text-xs text-app-ink">{order.userId}</span>
-              </div>
-              <div>
-                <span className="text-app-ink-muted">Ngày tạo:</span>{" "}
-                <span className="text-app-ink-soft">{formatDate(order.createdAt)}</span>
-              </div>
-              <div>
-                <span className="text-app-ink-muted">Cập nhật:</span>{" "}
-                <span className="text-app-ink-soft">{formatDate(order.updatedAt)}</span>
-              </div>
+          <AdminDataPanel title="Thông tin khác" visuallyHiddenTitle contentClassName="space-y-2 p-5 sm:p-6">
+            <h3 className="font-display text-xl font-bold text-app-ink">Thông tin khác</h3>
+            <div>
+              {order.goalSnapshot?.title ? (
+                <KvRow label="Mục tiêu" value={order.goalSnapshot.title} />
+              ) : null}
+              <KvRow
+                label="Loại dữ liệu"
+                value={getAdminOperationalClassificationSourceLabel(
+                  order.operationalClassification.source,
+                )}
+              />
+              <KvRow
+                label="Mã đơn"
+                value={<span className="font-mono text-xs">{order.id}</span>}
+              />
+              <KvRow
+                label="Mã tài khoản"
+                value={<span className="font-mono text-xs">{order.userId}</span>}
+              />
+              <KvRow label="Ngày tạo" value={formatDate(order.createdAt)} />
+              <KvRow label="Cập nhật" value={formatDate(order.updatedAt)} />
               {order.cancelledAt ? (
-                <div>
-                  <span className="text-app-ink-muted">Hủy lúc:</span>{" "}
-                  <span className="text-app-status-error">{formatDate(order.cancelledAt)}</span>
-                </div>
+                <KvRow
+                  label="Hủy lúc"
+                  value={
+                    <span className="text-app-status-error">{formatDate(order.cancelledAt)}</span>
+                  }
+                />
               ) : null}
               {order.deliveredAt ? (
-                <div>
-                  <span className="text-app-ink-muted">Giao lúc:</span>{" "}
-                  <span className="text-app-status-success">{formatDate(order.deliveredAt)}</span>
-                </div>
+                <KvRow
+                  label="Giao lúc"
+                  value={<span className="text-app-accent">{formatDate(order.deliveredAt)}</span>}
+                />
               ) : null}
             </div>
           </AdminDataPanel>
@@ -454,8 +530,8 @@ export function AdminOrderDetailPage() {
         pending={classificationBusy}
         error={classificationError}
         disableRealCategory={
-          order.operationalClassification.source === "user"
-          && order.operationalClassification.effectiveCategory !== "real"
+          order.operationalClassification.source === "user" &&
+          order.operationalClassification.effectiveCategory !== "real"
         }
         disabledRealCategoryReason="Phân loại tài khoản đang kiểm soát đơn này. Hãy khôi phục tài khoản từ trang Người dùng."
         onOpenChange={(open) => {
