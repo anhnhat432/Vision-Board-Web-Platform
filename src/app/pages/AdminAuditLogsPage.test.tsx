@@ -66,11 +66,11 @@ describe("AdminAuditLogsPage", () => {
       actorUid: undefined,
       limit: 30,
     });
-    expect(screen.getByRole("region", { name: "Bộ lọc audit logs" })).toBeInTheDocument();
-    expect(screen.getByRole("searchbox", { name: "Lọc theo action" })).toBeInTheDocument();
-    expect(screen.getByRole("searchbox", { name: "Lọc theo actor UID" })).toBeInTheDocument();
-    expect(screen.getByRole("table", { name: "Danh sách audit logs" })).toBeInTheDocument();
-    expect(screen.getByRole("navigation", { name: "Phân trang audit logs" })).toBeInTheDocument();
+    expect(screen.getByRole("region", { name: "Bộ lọc nhật ký hệ thống" })).toBeInTheDocument();
+    expect(screen.getByRole("searchbox", { name: "Lọc theo hành động" })).toBeInTheDocument();
+    expect(screen.getByRole("searchbox", { name: "Lọc theo người thực hiện" })).toBeInTheDocument();
+    expect(screen.getByRole("table", { name: "Danh sách nhật ký hệ thống" })).toBeInTheDocument();
+    expect(screen.getByRole("navigation", { name: "Phân trang nhật ký hệ thống" })).toBeInTheDocument();
   });
 
   it("resets page on filters and exposes payload disclosure state", async () => {
@@ -84,7 +84,7 @@ describe("AdminAuditLogsPage", () => {
         expect.objectContaining({ page: 2 }),
       ),
     );
-    fireEvent.change(screen.getByRole("searchbox", { name: "Lọc theo action" }), {
+    fireEvent.change(screen.getByRole("searchbox", { name: "Lọc theo hành động" }), {
       target: { value: "admin.user.role" },
     });
     await waitFor(() =>
@@ -93,7 +93,7 @@ describe("AdminAuditLogsPage", () => {
       ),
     );
 
-    const toggle = screen.getByRole("button", { name: "Xem payload admin.user.role" });
+    const toggle = screen.getByRole("button", { name: "Xem chi tiết admin.user.role" });
     expect(toggle).toHaveAttribute("aria-expanded", "false");
     await user.click(toggle);
     expect(toggle).toHaveAttribute("aria-expanded", "true");
@@ -109,7 +109,7 @@ describe("AdminAuditLogsPage", () => {
     await renderPage();
     expect(await screen.findByText("admin.user.role")).toBeInTheDocument();
 
-    fireEvent.change(screen.getByRole("searchbox", { name: "Lọc theo actor UID" }), {
+    fireEvent.change(screen.getByRole("searchbox", { name: "Lọc theo người thực hiện" }), {
       target: { value: "admin-2" },
     });
 

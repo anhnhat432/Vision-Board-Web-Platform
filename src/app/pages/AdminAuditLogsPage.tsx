@@ -12,7 +12,14 @@ import { AdminPageHeader } from "../components/admin/AdminPageHeader";
 import { AdminPagination } from "../components/admin/AdminPagination";
 import { AdminStatusBadge } from "../components/admin/AdminStatusBadge";
 import { AdminToolbar } from "../components/admin/AdminToolbar";
-import { ADMIN_LOAD_TIMEOUT_MS, formatDate, getErrorMessage, withTimeout } from "../components/admin/utils";
+import { adminInput } from "../components/admin/tokens";
+import { useIsAdminCompact } from "../components/admin/useIsAdminCompact";
+import {
+  ADMIN_LOAD_TIMEOUT_MS,
+  formatDate,
+  getErrorMessage,
+  withTimeout,
+} from "../components/admin/utils";
 import { Button } from "../components/ui/button";
 import { Input } from "../components/ui/input";
 import {
@@ -29,7 +36,10 @@ function AuditRowSkeleton() {
   return (
     <TableRow>
       <TableCell>
-        <div className="h-4 w-32 animate-pulse rounded bg-app-accent-soft motion-reduce:animate-none" />
+        <div className="h-4 w-36 animate-pulse rounded bg-app-accent-soft motion-reduce:animate-none" />
+      </TableCell>
+      <TableCell>
+        <div className="h-4 w-24 animate-pulse rounded bg-app-accent-soft motion-reduce:animate-none" />
       </TableCell>
       <TableCell>
         <div className="h-4 w-40 animate-pulse rounded bg-app-accent-soft motion-reduce:animate-none" />
@@ -38,10 +48,7 @@ function AuditRowSkeleton() {
         <div className="h-4 w-24 animate-pulse rounded bg-app-accent-soft motion-reduce:animate-none" />
       </TableCell>
       <TableCell>
-        <div className="h-4 w-20 animate-pulse rounded bg-app-accent-soft motion-reduce:animate-none" />
-      </TableCell>
-      <TableCell>
-        <div className="h-4 w-16 animate-pulse rounded bg-app-accent-soft motion-reduce:animate-none" />
+        <div className="h-5 w-20 animate-pulse rounded bg-app-accent-soft motion-reduce:animate-none" />
       </TableCell>
     </TableRow>
   );
@@ -59,7 +66,10 @@ function PayloadPreview({
   if (!payload || Object.keys(payload).length === 0) return null;
 
   const entries = Object.entries(payload);
-  const preview = entries.slice(0, 3).map(([k, v]) => `${k}: ${String(v).slice(0, 40)}`).join(", ");
+  const preview = entries
+    .slice(0, 3)
+    .map(([k, v]) => `${k}: ${String(v).slice(0, 40)}`)
+    .join(", ");
 
   return (
     <div className="mt-1">
@@ -67,7 +77,7 @@ function PayloadPreview({
         type="button"
         aria-expanded={expanded}
         aria-controls={contentId}
-        aria-label={`${expanded ? "Ẩn" : "Xem"} payload ${action}`}
+        aria-label={`${expanded ? "Ẩn" : "Xem"} chi tiết ${action}`}
         className="text-xs text-app-ink-muted transition-colors hover:text-app-ink motion-reduce:transition-none"
         onClick={() => setExpanded((current) => !current)}
       >
@@ -76,7 +86,7 @@ function PayloadPreview({
       {expanded ? (
         <pre
           id={contentId}
-          className="mt-1 max-h-32 overflow-auto rounded bg-app-bg-subtle p-2 text-xs text-app-ink-soft"
+          className="mt-1 max-h-32 overflow-auto rounded-lg bg-app-bg-subtle p-2 text-xs text-app-ink-soft"
         >
           {JSON.stringify(payload, null, 2)}
         </pre>
@@ -86,6 +96,7 @@ function PayloadPreview({
 }
 
 export function AdminAuditLogsPage() {
+  const isCompact = useIsAdminCompact();
   const [items, setItems] = useState<AdminAuditLogEntry[]>([]);
   const [total, setTotal] = useState(0);
   const [page, setPage] = useState(1);
@@ -95,80 +106,90 @@ export function AdminAuditLogsPage() {
   const [searchActor, setSearchActor] = useState("");
   const limit = 30;
 
-  const load = useCallback(
-    async (params: AdminAuditLogListParams) => {
-      setLoading(true);
-      setError(null);
-      try {
-        const res = await withTimeout(
-          adminListAuditLogs(params),
-          ADMIN_LOAD_TIMEOUT_MS,
-          "Hết thời gian tải audit logs.",
-        );
-        setItems(res.items);
-        setTotal(res.total);
-        setPage(res.page);
-      } catch (err) {
-        setError(getErrorMessage(err, "Không thể tải audit logs."));
-      } finally {
-        setLoading(false);
-      }
-    },
-    [],
-  );
+  const load = useCallback(async (params: AdminAuditLogListParams) => {
+    setLoading(true);
+    setError(null);
+    try {
+      const res = await withTimeout(
+        adminListAuditLogs(params),
+        ADMIN_LOAD_TIMEOUT_MS,
+        "Hết thời gian tải nhật ký hệ thống.",
+      );
+      setItems(res.items);
+      setTotal(res.total);
+      setPage(res.page);
+    } catch (err) {
+      setError(getErrorMessage(err, "Không thể tải nhật ký hệ thống."));
+    } finally {
+      setLoading(false);
+    }
+  }, []);
 
   useEffect(() => {
-    void load({ page: 1, action: searchAction || undefined, actorUid: searchActor || undefined, limit });
+    void load({
+      page: 1,
+      action: searchAction || undefined,
+      actorUid: searchActor || undefined,
+      limit,
+    });
   }, [load, searchAction, searchActor]);
 
   const totalPages = Math.max(1, Math.ceil(total / limit));
 
   const handlePageChange = (newPage: number) => {
-    void load({ page: newPage, action: searchAction || undefined, actorUid: searchActor || undefined, limit });
+    void load({
+      page: newPage,
+      action: searchAction || undefined,
+      actorUid: searchActor || undefined,
+      limit,
+    });
   };
 
   return (
     <div className="space-y-6">
       <AdminPageHeader
-        title="Audit Logs"
-        description={`Tổng cộng ${total.toLocaleString("vi-VN")} hành động`}
+        title="Nhật ký hệ thống"
+        description={`${total.toLocaleString("vi-VN")} hành động`}
       />
 
-      <AdminToolbar label="Bộ lọc audit logs" meta={`Hiển thị ${items.length} / ${total} hành động`}>
+      <AdminToolbar
+        label="Bộ lọc nhật ký hệ thống"
+        meta={`Hiển thị ${items.length} / ${total} hành động`}
+      >
         <div className="relative w-full sm:max-w-xs">
           <Search
-            className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-app-ink-muted"
+            className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-app-ink-muted"
             aria-hidden="true"
           />
           <Input
             type="search"
-            aria-label="Lọc theo action"
+            aria-label="Lọc theo hành động"
             autoComplete="off"
-            placeholder="Lọc theo action..."
+            placeholder="Tìm hành động..."
             value={searchAction}
             onChange={(event) => {
               setPage(1);
               setSearchAction(event.target.value);
             }}
-            className="border-app-line bg-app-surface pl-9"
+            className={`${adminInput} pl-10`}
           />
         </div>
         <div className="relative w-full sm:max-w-xs">
           <Search
-            className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-app-ink-muted"
+            className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-app-ink-muted"
             aria-hidden="true"
           />
           <Input
             type="search"
-            aria-label="Lọc theo actor UID"
+            aria-label="Lọc theo người thực hiện"
             autoComplete="off"
-            placeholder="Lọc theo actor UID..."
+            placeholder="Tìm mã người thực hiện..."
             value={searchActor}
             onChange={(event) => {
               setPage(1);
               setSearchActor(event.target.value);
             }}
-            className="border-app-line bg-app-surface pl-9"
+            className={`${adminInput} pl-10`}
           />
         </div>
       </AdminToolbar>
@@ -197,23 +218,79 @@ export function AdminAuditLogsPage() {
         />
       ) : null}
 
-      <AdminDataPanel
-        title="Audit logs đã ghi nhận"
-        description="Theo dõi hành động quản trị, đối tượng tác động và kết quả xử lý."
-        busy={loading}
-      >
-        <Table containerClassName="rounded-none border-0 shadow-none" className="text-app-ink-soft">
-          <TableCaption className="sr-only">Danh sách audit logs</TableCaption>
-          <TableHeader>
-            <TableRow className="hover:bg-transparent">
-              <TableHead scope="col">Thời gian</TableHead>
-              <TableHead scope="col">Action</TableHead>
-              <TableHead scope="col">Actor</TableHead>
-              <TableHead scope="col">Target</TableHead>
-              <TableHead scope="col">Kết quả</TableHead>
-            </TableRow>
-          </TableHeader>
-          <TableBody>
+      <AdminDataPanel title="Nhật ký hệ thống đã ghi nhận" visuallyHiddenTitle busy={loading}>
+        {isCompact ? (
+          loading && items.length === 0 ? (
+            <div className="p-6 text-center text-sm text-app-ink-muted" role="status">
+              Đang tải nhật ký hệ thống...
+            </div>
+          ) : items.length === 0 ? (
+            <div className="p-4">
+              <AdminEmptyState
+                icon={FileText}
+                title="Chưa có nhật ký hệ thống"
+                description="Chưa có hành động quản trị nào được ghi nhận."
+              />
+            </div>
+          ) : (
+            <ul className="divide-y divide-app-line">
+              {items.map((log, i) => (
+                <li key={log._id || i} className="space-y-2.5 p-4">
+                  <div className="flex items-start justify-between gap-3">
+                    <div className="min-w-0">
+                      <p className="font-mono text-sm font-semibold text-app-ink">{log.action}</p>
+                      <PayloadPreview action={log.action} payload={log.payload} />
+                    </div>
+                    <AdminStatusBadge tone={log.success ? "completed" : "failed"}>
+                      {log.success ? "Thành công" : "Thất bại"}
+                    </AdminStatusBadge>
+                  </div>
+                  <dl className="space-y-1 text-sm">
+                    <div className="flex items-baseline justify-between gap-3">
+                      <dt className="text-app-ink-muted">Đối tượng</dt>
+                      <dd className="min-w-0 break-all text-right font-mono text-xs text-app-ink">
+                        {log.target}
+                        {log.targetId ? ` (${log.targetId})` : ""}
+                      </dd>
+                    </div>
+                    <div className="flex items-baseline justify-between gap-3">
+                      <dt className="text-app-ink-muted">Người thực hiện</dt>
+                      <dd className="min-w-0 break-all text-right text-app-ink-soft">
+                        {log.actorEmail || log.actorUid}
+                      </dd>
+                    </div>
+                    <div className="flex items-baseline justify-between gap-3">
+                      <dt className="text-app-ink-muted">Lúc</dt>
+                      <dd className="text-app-ink-muted">{formatDate(log.timestamp)}</dd>
+                    </div>
+                  </dl>
+                </li>
+              ))}
+            </ul>
+          )
+        ) : (
+          <Table containerClassName="rounded-none border-0 shadow-none" className="text-[15px]">
+            <TableCaption className="sr-only">Danh sách nhật ký hệ thống</TableCaption>
+            <TableHeader className="bg-app-bg-subtle/80 [&_tr]:border-b [&_tr]:border-app-line">
+              <TableRow className="border-app-line hover:bg-transparent">
+                <TableHead scope="col" className="text-sm font-semibold text-app-ink-muted">
+                  Hành động
+                </TableHead>
+                <TableHead scope="col" className="text-sm font-semibold text-app-ink-muted">
+                  Đối tượng
+                </TableHead>
+                <TableHead scope="col" className="text-sm font-semibold text-app-ink-muted">
+                  Người thực hiện
+                </TableHead>
+                <TableHead scope="col" className="text-sm font-semibold text-app-ink-muted">
+                  Lúc
+                </TableHead>
+                <TableHead scope="col" className="text-sm font-semibold text-app-ink-muted">
+                  Kết quả
+                </TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody className="divide-y divide-app-line">
               {loading && items.length === 0 ? (
                 <>
                   <AuditRowSkeleton />
@@ -227,40 +304,43 @@ export function AdminAuditLogsPage() {
                   <TableCell colSpan={5} className="whitespace-normal p-4">
                     <AdminEmptyState
                       icon={FileText}
-                      title="Không có audit log"
+                      title="Chưa có nhật ký hệ thống"
                       description="Chưa có hành động quản trị nào được ghi nhận."
                     />
                   </TableCell>
                 </TableRow>
               ) : (
                 items.map((log, i) => (
-                  <TableRow key={log._id || i}>
-                    <TableCell className="text-xs text-app-ink-muted">
-                      {formatDate(log.timestamp)}
-                    </TableCell>
-                    <TableCell>
-                      <span className="rounded bg-app-bg-subtle px-1.5 py-0.5 font-mono text-xs text-app-ink">
+                  <TableRow key={log._id || i} className="border-app-line hover:bg-app-bg-subtle/40">
+                    <TableCell className="align-top">
+                      <span className="font-mono text-sm font-semibold text-app-ink">
                         {log.action}
                       </span>
                       <PayloadPreview action={log.action} payload={log.payload} />
                     </TableCell>
-                    <TableCell>
-                      <p className="max-w-[200px] truncate text-xs text-app-ink-soft" title={log.actorUid}>
-                        {log.actorEmail || log.actorUid}
-                      </p>
-                      {log.actorEmail ? (
-                        <p className="mt-1 max-w-[200px] truncate font-mono text-xs text-app-ink-muted">
-                          {log.actorUid}
-                        </p>
-                      ) : null}
-                    </TableCell>
-                    <TableCell className="font-mono text-xs text-app-ink-soft">
-                      <span className="font-mono">{log.target}</span>
+                    <TableCell className="align-top font-mono text-xs text-app-ink-soft">
+                      <span>{log.target}</span>
                       {log.targetId ? (
                         <span className="ml-1 text-app-ink-muted">({log.targetId})</span>
                       ) : null}
                     </TableCell>
-                    <TableCell>
+                    <TableCell className="align-top">
+                      <p
+                        className="max-w-[220px] truncate text-sm text-app-ink"
+                        title={log.actorUid}
+                      >
+                        {log.actorEmail || log.actorUid}
+                      </p>
+                      {log.actorEmail ? (
+                        <p className="mt-0.5 max-w-[220px] truncate font-mono text-xs text-app-ink-muted">
+                          {log.actorUid}
+                        </p>
+                      ) : null}
+                    </TableCell>
+                    <TableCell className="whitespace-nowrap align-top text-sm text-app-ink-muted">
+                      {formatDate(log.timestamp)}
+                    </TableCell>
+                    <TableCell className="align-top">
                       <AdminStatusBadge tone={log.success ? "completed" : "failed"}>
                         {log.success ? "Thành công" : "Thất bại"}
                       </AdminStatusBadge>
@@ -268,8 +348,9 @@ export function AdminAuditLogsPage() {
                   </TableRow>
                 ))
               )}
-          </TableBody>
-        </Table>
+            </TableBody>
+          </Table>
+        )}
       </AdminDataPanel>
 
       {totalPages > 1 ? (
@@ -277,7 +358,7 @@ export function AdminAuditLogsPage() {
           page={page}
           totalPages={totalPages}
           disabled={loading}
-          itemLabel="audit logs"
+          itemLabel="nhật ký hệ thống"
           onPageChange={handlePageChange}
         />
       ) : null}
