@@ -314,12 +314,12 @@ describe("TwelveWeekTodayTab — empty Today state", () => {
       />,
     );
 
-    const cta = screen.getAllByRole("button", { name: /Đi tới Setup/i })[0];
+    const cta = screen.getAllByRole("button", { name: /^Cài đặt kế hoạch$/i })[0];
     await userEvent.click(cta);
     expect(onNavigateToSetup).toHaveBeenCalledTimes(1);
   });
 
-  it("renders 'Mở Setup để chỉnh' when plan has lead metrics but no tasks", () => {
+  it("renders 'Mở Cài đặt kế hoạch' when plan has lead metrics but no tasks", () => {
     render(
       <TwelveWeekTodayTab
         {...makeProps({
@@ -331,7 +331,7 @@ describe("TwelveWeekTodayTab — empty Today state", () => {
         })}
       />,
     );
-    expect(screen.getAllByRole("button", { name: /Mở Setup để chỉnh/i }).length).toBeGreaterThan(0);
+    expect(screen.getAllByRole("button", { name: /Mở Cài đặt kế hoạch/i }).length).toBeGreaterThan(0);
   });
 });
 
@@ -646,7 +646,7 @@ describe("TwelveWeekTodayTab — completion nudge & check-in", () => {
       window.dispatchEvent(new Event("scroll"));
     });
 
-    await waitFor(() => expect(shell).toHaveClass("pb-[calc(7.5rem+env(safe-area-inset-bottom))]", "sm:pb-0"));
+    await waitFor(() => expect(shell).toHaveClass("pb-[calc(9rem+env(safe-area-inset-bottom))]", "sm:pb-0"));
 
     const actionBar = document.querySelector("[data-twelve-week-today-mobile-checkin-bar]");
 
@@ -655,7 +655,7 @@ describe("TwelveWeekTodayTab — completion nudge & check-in", () => {
       "fixed",
       "left-0",
       "right-0",
-      "bottom-[calc(4.5rem+env(safe-area-inset-bottom))]",
+      "bottom-[calc(71px+env(safe-area-inset-bottom))]",
       "z-40",
       "border-t",
       "border-app-line",
