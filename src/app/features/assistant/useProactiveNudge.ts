@@ -200,15 +200,15 @@ function selectNudgeCandidate(context: AssistantContext): ProactiveNudgeCandidat
     return {
       type: "sync_error",
       priority: "medium",
-      title: "Sync cần chú ý",
+      title: "Đồng bộ cần chú ý",
       message:
         context.authSyncMode.syncState === "offline"
-          ? "Bạn đang offline. Tiến độ vẫn lưu cục bộ."
-          : "Sync đang lỗi. Kiểm tra trước khi đổi thiết bị nhé.",
-      actionLabel: "Mở Settings",
+          ? "Bạn đang ngoại tuyến. Tiến độ vẫn được lưu trên máy."
+          : "Đồng bộ đang gặp lỗi. Kiểm tra trước khi đổi thiết bị nhé.",
+      actionLabel: "Mở Cài đặt",
       route: "/settings",
       cooldownHours: 12,
-      suggestedAssistantMessage: "Giúp mình kiểm tra trạng thái sync và cách giữ dữ liệu an toàn.",
+      suggestedAssistantMessage: "Giúp mình kiểm tra trạng thái đồng bộ và cách giữ dữ liệu an toàn.",
     };
   }
 
@@ -216,12 +216,12 @@ function selectNudgeCandidate(context: AssistantContext): ProactiveNudgeCandidat
     return {
       type: "stuck_onboarding",
       priority: "medium",
-      title: "Tiếp tục onboarding",
-      message: "Bạn còn một bước onboarding. Làm tiếp để mở flow mục tiêu nhé.",
+      title: "Hoàn tất thiết lập ban đầu",
+      message: "Bạn còn một bước thiết lập ban đầu. Làm tiếp để mở hành trình mục tiêu nhé.",
       actionLabel: "Tiếp tục",
       route: "/onboarding",
       cooldownHours: 24,
-      suggestedAssistantMessage: "Giúp mình hoàn tất bước onboarding tiếp theo.",
+      suggestedAssistantMessage: "Giúp mình hoàn tất bước thiết lập ban đầu tiếp theo.",
     };
   }
 
@@ -229,12 +229,12 @@ function selectNudgeCandidate(context: AssistantContext): ProactiveNudgeCandidat
     return {
       type: "missing_smart_goal",
       priority: "high",
-      title: "Cần SMART goal",
-      message: "Bạn chưa có SMART goal rõ. Viết một mục tiêu đo được trước nhé.",
-      actionLabel: "Tạo SMART goal",
+      title: "Cần mục tiêu SMART",
+      message: "Bạn chưa có mục tiêu SMART rõ ràng. Viết một mục tiêu đo được trước nhé.",
+      actionLabel: "Viết mục tiêu",
       route: "/smart-goal",
       cooldownHours: 24,
-      suggestedAssistantMessage: "Giúp mình biến ý tưởng hiện tại thành SMART goal.",
+      suggestedAssistantMessage: "Giúp mình biến ý tưởng hiện tại thành mục tiêu SMART.",
     };
   }
 
@@ -242,13 +242,13 @@ function selectNudgeCandidate(context: AssistantContext): ProactiveNudgeCandidat
     return {
       type: "missing_feasibility_check",
       priority: "high",
-      title: "Kiểm tra khả thi",
-      message: "Goal đã có. Chạy feasibility check để biết nút thắt chính nhé.",
+      title: "Kiểm tra độ khả thi",
+      message: "Bạn đã có mục tiêu. Kiểm tra độ khả thi để biết chỗ khó nhất nhé.",
       actionLabel: "Kiểm tra",
       route: "/feasibility",
       cooldownHours: 24,
       relatedGoalId: firstGoal?.id,
-      suggestedAssistantMessage: "Giúp mình kiểm tra tính khả thi của goal này.",
+      suggestedAssistantMessage: "Giúp mình kiểm tra độ khả thi của mục tiêu này.",
     };
   }
 
@@ -256,13 +256,13 @@ function selectNudgeCandidate(context: AssistantContext): ProactiveNudgeCandidat
     return {
       type: "missing_12_week_plan",
       priority: "high",
-      title: "Cần 12-week plan",
-      message: "Goal đã đủ điều kiện. Tạo 12-week plan để có việc tuần này.",
-      actionLabel: "Tạo plan",
+      title: "Cần kế hoạch 12 tuần",
+      message: "Mục tiêu đã đủ điều kiện. Lập kế hoạch 12 tuần để có việc cho tuần này.",
+      actionLabel: "Lập kế hoạch",
       route: "/12-week-plan",
       cooldownHours: 24,
       relatedGoalId: firstGoal?.id,
-      suggestedAssistantMessage: "Giúp mình tạo 12-week plan từ goal hiện tại.",
+      suggestedAssistantMessage: "Giúp mình lập kế hoạch 12 tuần từ mục tiêu hiện tại.",
     };
   }
 
@@ -272,13 +272,13 @@ function selectNudgeCandidate(context: AssistantContext): ProactiveNudgeCandidat
     return {
       type: "overdue_tasks",
       priority: "high",
-      title: "Task quá hạn",
-      message: `${overdueCount} task quá hạn. Chọn 1 việc nhỏ để rescue hôm nay nhé.`,
-      actionLabel: "Xem task",
+      title: "Việc quá hạn",
+      message: `Bạn có ${overdueCount} việc quá hạn. Chọn 1 việc nhỏ để bắt đầu lại nhé.`,
+      actionLabel: "Xem việc",
       route: "/today",
       cooldownHours: 12,
       relatedTaskId: task?.id,
-      suggestedAssistantMessage: "Giúp mình rescue hoặc replan các task quá hạn mà không quá tải.",
+      suggestedAssistantMessage: "Giúp mình gỡ rối hoặc sắp lại các việc quá hạn mà không bị quá tải.",
     };
   }
 
@@ -287,13 +287,13 @@ function selectNudgeCandidate(context: AssistantContext): ProactiveNudgeCandidat
     return {
       type: "today_task_pending",
       priority: "medium",
-      title: "Task hôm nay",
+      title: "Việc hôm nay",
       message: `Hôm nay còn: ${openTodayTask.title}. Làm tiếp một bước nhỏ nhé?`,
-      actionLabel: "Mở Today",
+      actionLabel: "Mở Hôm nay",
       route: "/today",
       cooldownHours: 6,
       relatedTaskId: openTodayTask.id,
-      suggestedAssistantMessage: `Bạn muốn mình giúp chia nhỏ task "${openTodayTask.title}" không?`,
+      suggestedAssistantMessage: `Bạn muốn mình giúp chia nhỏ việc "${openTodayTask.title}" không?`,
     };
   }
 
@@ -303,12 +303,12 @@ function selectNudgeCandidate(context: AssistantContext): ProactiveNudgeCandidat
       return {
         type: "weekly_review_due",
         priority: "medium",
-        title: "Review tuần đến hạn",
-        message: `Bạn chưa review tuần ${context.currentWeek - 1}. Làm bản ngắn 3 phút nhé?`,
-        actionLabel: "Review tuần",
+        title: "Đến lúc đánh giá tuần",
+        message: `Bạn chưa đánh giá tuần ${context.currentWeek - 1}. Làm bản ngắn 3 phút nhé?`,
+        actionLabel: "Đánh giá tuần",
         route: "/weekly-review",
         cooldownHours: 24,
-        suggestedAssistantMessage: "Dẫn mình qua weekly review ngắn cho tuần vừa rồi.",
+        suggestedAssistantMessage: "Dẫn mình qua bản đánh giá ngắn cho tuần vừa rồi.",
       };
     }
   }
@@ -318,12 +318,12 @@ function selectNudgeCandidate(context: AssistantContext): ProactiveNudgeCandidat
     return {
       type: "reflection_due",
       priority: "low",
-      title: "Reflection ngắn",
-      message: "Đã lâu chưa reflection. Ghi 3 dòng để chốt bài học tuần này nhé.",
-      actionLabel: "Viết reflection",
+      title: "Nhật ký ngắn",
+      message: "Đã lâu chưa viết nhật ký. Ghi 3 dòng để chốt bài học tuần này nhé.",
+      actionLabel: "Viết nhật ký",
       route: "/reflection",
       cooldownHours: 24,
-      suggestedAssistantMessage: "Gợi ý cho mình 3 câu hỏi reflection ngắn.",
+      suggestedAssistantMessage: "Gợi ý cho mình 3 câu hỏi viết nhật ký ngắn.",
     };
   }
 

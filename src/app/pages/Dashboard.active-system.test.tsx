@@ -238,19 +238,16 @@ describe("Dashboard active 12-week system UX", () => {
 
     const contextStrip = await screen.findByTestId("dashboard-context-strip");
     const focus = screen.getByTestId("dashboard-daily-focus");
-    const goalsHeading = screen.getByRole("heading", { name: "Mục tiêu chu kỳ" });
-    const secondaryTitle = screen.getByText("Phân tích & nhịp độ");
-    const rhythmHeading = screen.getByRole("heading", { name: "Nhịp tuần 1" });
+    const balanceHeading = screen.getByRole("heading", { name: "Cân bằng cuộc sống" });
+    const goalsHeading = screen.getByRole("heading", { name: "Mục tiêu khác" });
 
-    expect(contextStrip).toHaveTextContent("Tuần 1 / 12");
-    expect(screen.getByRole("button", { name: /Thu gọn/ })).toBeInTheDocument();
+    expect(contextStrip).toHaveTextContent("Chào active");
     expect(contextStrip.compareDocumentPosition(focus)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
-    expect(focus.compareDocumentPosition(goalsHeading)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
-    expect(goalsHeading.compareDocumentPosition(secondaryTitle)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
-    expect(secondaryTitle.compareDocumentPosition(rhythmHeading)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+    expect(focus.compareDocumentPosition(balanceHeading)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+    expect(balanceHeading.compareDocumentPosition(goalsHeading)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
   });
 
-  it("places Coach after Daily Focus and Weekly Pulse, before Today, and refreshes its context", async () => {
+  it("places Coach after Daily Focus and Weekly Pulse, and refreshes its context", async () => {
     const user = userEvent.setup();
     seedActiveDashboard({ tasks: [makeTask("task_a", "Task A"), makeTask("task_b", "Task B")] });
     renderDashboard();
@@ -258,11 +255,11 @@ describe("Dashboard active 12-week system UX", () => {
     const focus = await screen.findByTestId("dashboard-daily-focus");
     const pulse = screen.getByRole("heading", { name: "Tuần này" });
     const coach = screen.getByTestId("personal-coach-card");
-    const today = screen.getByRole("heading", { name: "Hôm nay" });
+    const balance = screen.getByRole("heading", { name: "Cân bằng cuộc sống" });
 
     expect(focus.compareDocumentPosition(coach)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
     expect(pulse.compareDocumentPosition(coach)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
-    expect(coach.compareDocumentPosition(today)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+    expect(coach.compareDocumentPosition(balance)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
     expect(coach).toHaveAttribute("data-primary-title", "Task A");
 
     await user.click(screen.getByRole("button", { name: "Đánh dấu xong: Task A" }));
@@ -270,51 +267,30 @@ describe("Dashboard active 12-week system UX", () => {
     await waitFor(() => expect(coach).toHaveAttribute("data-primary-title", "Task B"));
   });
 
-  it("collapses secondary insights by default on mobile and remembers the disclosure state", async () => {
+  it("renders today tasks, weekly pulse, and secondary sections cleanly on mobile", async () => {
     setViewportWidth(390);
     seedActiveDashboard();
     renderDashboard();
 
     const focus = await screen.findByTestId("dashboard-daily-focus");
-    const goalsHeading = screen.getByRole("heading", { name: "Mục tiêu chu kỳ" });
-    const todayHeading = screen.getByRole("heading", { name: "Hôm nay" });
-    const secondaryTitle = screen.getByText("Phân tích & nhịp độ");
+    const pulseHeading = screen.getByRole("heading", { name: "Tuần này" });
+    const goalsHeading = screen.getByRole("heading", { name: "Mục tiêu khác" });
 
-    expect(focus.compareDocumentPosition(todayHeading)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
-    expect(todayHeading.compareDocumentPosition(goalsHeading)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
-    expect(goalsHeading.compareDocumentPosition(secondaryTitle)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
-    expect(screen.getByText("Phân tích & nhịp độ")).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: /Mở phân tích/ })).toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: /^Mở Today ·/ })).not.toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "Mở Today workspace" })).toBeInTheDocument();
-    expect(screen.queryByRole("heading", { name: "Nhịp tuần 1" })).not.toBeInTheDocument();
-    expect(screen.queryByRole("heading", { name: "Đường 12 tuần" })).not.toBeInTheDocument();
-
-    fireEvent.click(screen.getByRole("button", { name: /Mở phân tích/ }));
-
-    expect(localStorage.getItem(SECONDARY_INSIGHTS_OPEN_KEY)).toBe("true");
-    const kpiRow = await screen.findByTestId("dashboard-kpi-row");
-    expect(screen.getByRole("heading", { name: "Nhịp tuần 1" })).toBeInTheDocument();
-    expect(goalsHeading.compareDocumentPosition(kpiRow)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
-
-    fireEvent.click(screen.getByRole("button", { name: /Thu gọn/ }));
-
-    expect(localStorage.getItem(SECONDARY_INSIGHTS_OPEN_KEY)).toBe("false");
-    expect(screen.queryByRole("heading", { name: "Nhịp tuần 1" })).not.toBeInTheDocument();
+    expect(focus.compareDocumentPosition(pulseHeading)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+    expect(pulseHeading.compareDocumentPosition(goalsHeading)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+    expect(screen.getByRole("link", { name: "Mở Hôm nay" })).toBeInTheDocument();
     expect(screen.getAllByText("Launch a focused dashboard").length).toBeGreaterThan(0);
     expect(screen.queryByTestId("dashboard-main-card")).toBeNull();
   });
 
-  it("honors the saved secondary insights collapsed state on desktop reload", async () => {
+  it("preserves the secondary insights storage key marker without collapsing primary execution", async () => {
     localStorage.setItem(SECONDARY_INSIGHTS_OPEN_KEY, "false");
     seedActiveDashboard();
     renderDashboard();
 
     await screen.findByTestId("dashboard-primary-action-card");
-
-    expect(screen.getByRole("button", { name: /Mở phân tích/ })).toBeInTheDocument();
-    expect(screen.queryByRole("heading", { name: "Nhịp tuần 1" })).not.toBeInTheDocument();
-    expect(screen.queryByRole("heading", { name: "Cân bằng cuộc sống" })).not.toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Việc hôm nay" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Cân bằng cuộc sống" })).toBeInTheDocument();
   });
 
   it("renders balance rows without the old deferred radar", async () => {
@@ -322,7 +298,7 @@ describe("Dashboard active 12-week system UX", () => {
     renderDashboard();
 
     expect(await screen.findByRole("heading", { name: "Cân bằng cuộc sống" })).toBeInTheDocument();
-    expect(screen.getByText("Sức khoẻ")).toBeInTheDocument();
+    expect(screen.getByText("Sức khỏe")).toBeInTheDocument();
     expect(screen.queryByTestId("dashboard-radar-deferred")).not.toBeInTheDocument();
     expect(screen.queryByTestId("dashboard-radar-chart")).not.toBeInTheDocument();
   });
@@ -447,12 +423,12 @@ describe("Dashboard active 12-week system UX", () => {
     renderDashboard();
 
     const taskButton = await screen.findByRole("button", { name: "Đánh dấu xong: Finish before review" });
-    expect(screen.getByRole("link", { name: /Mở review/ })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: /Mở đánh giá tuần/ })).toBeInTheDocument();
 
     await user.click(taskButton);
 
-    expect(await screen.findByRole("link", { name: "Review tuần" })).toBeInTheDocument();
-    expect(screen.queryByRole("link", { name: /Mở review/ })).not.toBeInTheDocument();
+    expect(await screen.findByRole("link", { name: "Đánh giá tuần" })).toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: /Mở đánh giá tuần/ })).not.toBeInTheDocument();
   });
 
   it("refreshes from the shared local truth after an external user-data update event", async () => {

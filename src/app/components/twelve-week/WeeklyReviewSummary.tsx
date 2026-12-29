@@ -82,7 +82,7 @@ export function WeeklyReviewSummary({
             </h3>
           </div>
           <Badge className="rounded-full border-app-warm-border/20 bg-app-warm-soft px-3.5 py-1 text-xs font-bold uppercase tracking-wider text-app-warm shadow-3xs">
-            Đã chốt review
+            Đã chốt đánh giá tuần
           </Badge>
         </header>
 

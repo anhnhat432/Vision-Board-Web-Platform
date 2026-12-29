@@ -1,17 +1,11 @@
 /*
- * Landing public "Dear Our Future" — dùng token --app-* chung với toàn app
- * để landing và các trang còn lại chung 1 nguồn màu, tự đồng bộ dark/light.
+ * Landing public "Dear Our Future" — mockup v2
+ * Dùng token --app-* chung với toàn app để tự đồng bộ sáng/tối.
  */
 .dof-landing {
   position: relative;
   isolation: isolate;
-  background:
-    linear-gradient(
-      180deg,
-      color-mix(in srgb, var(--app-bg) 78%, var(--app-surface)) 0%,
-      var(--app-bg) 38%,
-      color-mix(in srgb, var(--app-accent-subtle) 28%, var(--app-bg)) 100%
-    );
+  background-color: var(--app-bg);
   color: var(--app-ink);
   font-family: var(--app-font-sans);
   -webkit-font-smoothing: antialiased;
@@ -21,28 +15,6 @@
   overflow-x: hidden;
 }
 
-.dof-landing::before {
-  position: absolute;
-  inset: 0 0 auto;
-  z-index: 0;
-  height: 920px;
-  pointer-events: none;
-  content: "";
-  opacity: 0.32;
-  background-image:
-    linear-gradient(rgba(23, 21, 15, 0.035) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(23, 21, 15, 0.025) 1px, transparent 1px);
-  background-size: 28px 28px, 28px 28px;
-  -webkit-mask-image: linear-gradient(180deg, rgba(0, 0, 0, 0.85), transparent 82%);
-  mask-image: linear-gradient(180deg, rgba(0, 0, 0, 0.85), transparent 82%);
-}
-
-.dof-landing > * {
-  position: relative;
-  z-index: 1;
-}
-
-/* Bù lại padding mặc định của shell app khi landing chiếm trọn khung. */
 .dof-landing,
 .dof-landing * {
   box-sizing: border-box;
@@ -50,11 +22,7 @@
 
 .dof-landing ::selection {
   background: var(--app-highlight);
-  color: var(--app-ink);
-}
-
-.dof-display {
-  font-family: var(--app-font-serif);
+  color: #10261b;
 }
 
 .dof-landing :where(button, a) {
@@ -62,281 +30,28 @@
 }
 
 .dof-landing :where(button, a):focus-visible {
-  outline: 3px solid color-mix(in srgb, var(--app-accent) 70%, transparent);
-  outline-offset: 4px;
+  outline: 3px solid color-mix(in srgb, var(--app-accent) 75%, transparent);
+  outline-offset: 3px;
   border-radius: var(--app-radius-control);
 }
 
-.dof-landing button:active {
-  transform: translateY(1px);
-}
-
-@keyframes dof-up {
-  from {
-    opacity: 0;
-    transform: translateY(22px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
-}
-
-@keyframes dof-float {
-  0%,
-  100% {
-    transform: translateY(0) rotate(var(--r, 0deg));
-  }
-  50% {
-    transform: translateY(-9px) rotate(var(--r, 0deg));
-  }
-}
-
-.dof-landing .dof-up {
-  animation: none;
-}
-
-.dof-landing .dof-float {
-  animation: none;
-}
-
 .dof-landing .dof-defer-section {
-  content-visibility: auto;
-  contain: layout paint style;
-  contain-intrinsic-size: auto 640px;
+  display: block;
 }
 
 .dof-landing .dof-deferred-sentinel {
   height: 1px;
 }
 
-.dof-landing .dof-deferred-fallback {
-  display: grid;
-  grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr);
-  gap: 18px;
-  min-height: 360px;
-}
-
-.dof-landing .dof-deferred-fallback > div {
-  min-height: 180px;
-  border: 1px solid color-mix(in srgb, var(--app-line) 75%, transparent);
-  border-radius: 20px;
-  background:
-    linear-gradient(110deg, transparent 0 38%, color-mix(in srgb, var(--app-highlight) 18%, transparent) 48%, transparent 58%),
-    color-mix(in srgb, var(--app-surface) 80%, var(--app-bg));
-  background-size: 220% 100%, 100% 100%;
-}
-
 .dof-landing .dof-social-link {
-  display: flex;
-  color: var(--app-ink-soft);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--app-ink-muted);
   transition: color 0.15s ease;
 }
 
 .dof-landing .dof-social-link:hover,
 .dof-landing .dof-social-link:focus-visible {
   color: var(--app-accent);
-}
-
-/* Tôn trọng người dùng giảm chuyển động: tắt float + reveal động. */
-@media (prefers-reduced-motion: reduce) {
-  .dof-landing .dof-up,
-  .dof-landing .dof-float {
-    animation: none;
-  }
-}
-
-/* ---- Typography responsive (clamp như prototype) ---- */
-.dof-landing .dof-hero-title {
-  font-size: clamp(40px, 5.4vw, 74px);
-}
-.dof-landing .dof-h2 {
-  font-size: clamp(26px, 3.4vw, 40px);
-}
-.dof-landing .dof-h2-lg {
-  font-size: clamp(28px, 4vw, 48px);
-}
-.dof-landing .dof-cta-title {
-  font-size: clamp(32px, 4.5vw, 56px);
-}
-
-/* ---- Grid layouts ---- */
-.dof-landing .dof-hero-grid {
-  display: grid;
-  grid-template-columns: minmax(0, 1.04fr) minmax(320px, 0.96fr);
-  gap: clamp(28px, 5vw, 64px);
-  align-items: center;
-}
-.dof-landing .dof-hero-grid > :first-child {
-  max-width: 680px;
-}
-.dof-landing .dof-hero-art {
-  justify-self: end;
-  width: min(100%, 520px);
-}
-.dof-landing .dof-journey-grid {
-  display: grid;
-  grid-template-columns: repeat(4, 1fr);
-  gap: 16px;
-}
-.dof-landing .dof-journey-grid > * {
-  min-width: 0;
-}
-.dof-landing .dof-preview-card {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 26px;
-}
-.dof-landing .dof-preview-left {
-  border-right: 1px dashed rgba(23, 21, 15, 0.12);
-  padding-right: 26px;
-}
-.dof-landing .dof-two-col {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 22px;
-}
-.dof-landing .dof-quad-grid {
-  display: grid;
-  grid-template-columns: minmax(0, 1.12fr) minmax(0, 0.88fr) minmax(0, 1fr);
-  gap: clamp(14px, 2vw, 22px);
-  align-items: stretch;
-}
-.dof-landing .dof-quad-grid > :first-child {
-  grid-column: span 2;
-}
-.dof-landing .dof-quad-grid > :last-child {
-  grid-column: span 2;
-}
-.dof-landing .dof-tri-grid {
-  display: grid;
-  grid-template-columns: minmax(0, 1.12fr) minmax(0, 0.94fr) minmax(0, 0.94fr);
-  gap: clamp(14px, 2vw, 22px);
-  align-items: start;
-}
-.dof-landing .dof-tri-grid > :nth-child(2) {
-  margin-top: 18px;
-}
-.dof-landing .dof-tri-grid > :nth-child(3) {
-  margin-top: 36px;
-}
-
-.dof-landing .dof-navlink {
-  position: relative;
-  transition: color 0.15s ease;
-}
-.dof-landing .dof-navlink::after {
-  position: absolute;
-  right: 0;
-  bottom: -5px;
-  left: 0;
-  height: 1px;
-  content: "";
-  background: currentColor;
-  opacity: 0;
-  transform: scaleX(0.55);
-  transform-origin: center;
-  transition:
-    opacity 0.15s ease,
-    transform 0.15s ease;
-}
-.dof-landing .dof-navlink:hover {
-  color: var(--app-accent);
-}
-.dof-landing .dof-navlink:hover::after,
-.dof-landing .dof-navlink:focus-visible::after {
-  opacity: 0.55;
-  transform: scaleX(1);
-}
-
-/* Header: trên mobile ẩn anchor điều hướng để chừa chỗ cho
-   Đăng nhập / Đăng ký / âm thanh tập trung. */
-@media (max-width: 640px) {
-  .dof-landing .dof-nav-anchors {
-    display: none !important;
-  }
-}
-
-@media (max-width: 520px) {
-  .dof-landing .dof-topbar {
-    gap: 10px !important;
-    padding-right: 16px !important;
-    padding-left: 16px !important;
-  }
-  .dof-landing .dof-brand {
-    min-width: 0;
-    gap: 8px !important;
-  }
-  .dof-landing .dof-brand-name {
-    max-width: min(140px, 38vw);
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-    font-size: 16px !important;
-  }
-  .dof-landing .dof-nav {
-    gap: 10px !important;
-  }
-  .dof-landing .dof-nav-actions {
-    gap: 8px !important;
-  }
-  .dof-landing .dof-mindful-slot {
-    display: none;
-  }
-  .dof-landing .dof-navlink,
-  .dof-landing .dof-signup-pill {
-    white-space: nowrap;
-  }
-  .dof-landing .dof-signup-pill {
-    padding: 9px 14px !important;
-  }
-}
-
-/* ---- Tablet: thu các lưới 4/3 cột về 2 cột ---- */
-@media (max-width: 1000px) {
-  .dof-landing .dof-quad-grid,
-  .dof-landing .dof-tri-grid {
-    grid-template-columns: repeat(2, 1fr);
-  }
-  .dof-landing .dof-tri-grid > :nth-child(2),
-  .dof-landing .dof-tri-grid > :nth-child(3) {
-    margin-top: 0;
-  }
-}
-
-/* ---- Mobile: stack toàn bộ, ẩn art hero phụ cho gọn ---- */
-@media (max-width: 760px) {
-  .dof-landing .dof-hero-grid,
-  .dof-landing .dof-preview-card,
-  .dof-landing .dof-two-col,
-  .dof-landing .dof-quad-grid,
-  .dof-landing .dof-tri-grid {
-    grid-template-columns: 1fr;
-  }
-  .dof-landing .dof-quad-grid > :first-child,
-  .dof-landing .dof-quad-grid > :last-child {
-    grid-column: auto;
-  }
-  .dof-landing .dof-hero-grid > :first-child {
-    max-width: none;
-  }
-  .dof-landing .dof-hero-art {
-    justify-self: stretch;
-    width: 100%;
-  }
-  .dof-landing .dof-deferred-fallback {
-    grid-template-columns: 1fr;
-  }
-  .dof-landing .dof-journey-grid {
-    grid-template-columns: repeat(2, 1fr);
-  }
-  .dof-landing .dof-preview-left {
-    border-right: none;
-    padding-right: 0;
-    border-bottom: 1px dashed rgba(23, 21, 15, 0.12);
-    padding-bottom: 22px;
-  }
-  .dof-landing .dof-hero-art {
-    margin-top: 12px;
-  }
 }

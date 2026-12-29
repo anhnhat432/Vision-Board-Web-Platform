@@ -132,121 +132,75 @@ export function TwelveWeekRemindersSettings({
   };
 
   return (
-    <div className="stack-tight">
-      <div className="flex items-center justify-between gap-4 rounded-xl border border-app-line bg-app-bg px-4 py-4">
-        <div className="min-w-0">
-          <div className="flex flex-wrap items-center gap-2">
-            <p className="font-semibold text-app-ink">Nhắc việc trên web</p>
-            <Badge
-              variant="outline"
-              className={
-                appPreferences.enableInAppReminders
-                  ? "border-app-accent/20 bg-app-accent-soft text-app-accent"
-                  : "border-app-line bg-app-surface text-app-ink-muted"
-              }
-            >
-              {appPreferences.enableInAppReminders ? "Đang bật" : "Đang tắt"}
-            </Badge>
+    <div className="space-y-4">
+      <div className="divide-y divide-app-line rounded-card border border-app-line bg-app-surface">
+        <div className="flex items-center justify-between gap-4 px-4 py-3.5">
+          <div className="min-w-0">
+            <p className="text-[15px] font-semibold text-app-ink">Trong ứng dụng</p>
+            <p className="mt-0.5 text-[13px] text-app-ink-muted">Việc, đánh giá và check-in</p>
           </div>
-          <p className="mt-1 text-sm text-app-ink">Hiện nhắc việc cho công việc, review và check-in.</p>
-        </div>
-        <Switch
-          checked={appPreferences.enableInAppReminders}
-          onCheckedChange={(value) => onPreferenceToggle("enableInAppReminders", value)}
-          aria-label="Bật tắt nhắc việc trên web"
-        />
-      </div>
-
-      <div className="flex items-center justify-between gap-4 rounded-xl border border-app-line bg-app-bg px-4 py-4">
-        <div className="min-w-0">
-          <div className="flex flex-wrap items-center gap-2">
-            <p className="font-semibold text-app-ink">Nhắc ngoài trình duyệt</p>
-            <Badge
-              variant="outline"
-              className={
-                appPreferences.enableBrowserNotifications
-                  ? "border-app-accent/20 bg-app-accent-soft text-app-accent"
-                  : "border-app-line bg-app-surface text-app-ink-muted"
-              }
-            >
-              {appPreferences.enableBrowserNotifications ? "Đang bật" : "Đang tắt"}
-            </Badge>
-          </div>
-          <p className="mt-1 text-sm text-app-ink">
-            {getBrowserNotificationStatusLabel(browserNotificationStatus)}. Hữu ích khi bạn rời khỏi tab nhưng vẫn muốn
-            được nhắc việc.
-          </p>
-        </div>
-        <Switch
-          checked={appPreferences.enableBrowserNotifications}
-          onCheckedChange={onBrowserNotificationToggle}
-          aria-label="Bật tắt thông báo trình duyệt"
-        />
-      </div>
-
-      <div className="flex items-center justify-between gap-4 rounded-xl border border-app-line bg-app-bg px-4 py-4">
-        <div className="min-w-0">
-          <div className="flex flex-wrap items-center gap-2">
-            <p className="font-semibold text-app-ink">Push notification</p>
-            {hasPushEntitlement ? (
-              <Badge
-                variant="outline"
-                className={
-                  isPushSubscribed
-                    ? "border-app-accent/20 bg-app-accent-soft text-app-accent"
-                    : "border-app-line bg-app-surface text-app-ink-muted"
-                }
-              >
-                {isPushSubscribed ? "Đang bật" : "Đang tắt"}
-              </Badge>
-            ) : (
-              <Badge variant="outline" className="border-app-accent/20 bg-app-accent-soft text-app-accent">
-                Plus
-              </Badge>
-            )}
-          </div>
-          <p className="mt-1 text-sm text-app-ink">
-            {hasPushEntitlement
-              ? "Nhận thông báo đẩy ngay cả khi trình duyệt đang đóng."
-              : "Mở Plus để bật push notification trên thiết bị này."}
-          </p>
-        </div>
-        {hasPushEntitlement ? (
           <Switch
-            checked={isPushSubscribed}
-            onCheckedChange={handlePushToggle}
-            disabled={isPushLoading}
-            aria-label="Bật tắt push notification"
+            checked={appPreferences.enableInAppReminders}
+            onCheckedChange={(value) => onPreferenceToggle("enableInAppReminders", value)}
+            aria-label="Bật tắt nhắc việc trong ứng dụng"
           />
-        ) : (
-          <Badge variant="outline" className="shrink-0 border-app-line text-app-ink-muted">
-            Khoá
-          </Badge>
-        )}
+        </div>
+
+        <div className="flex items-center justify-between gap-4 px-4 py-3.5">
+          <div className="min-w-0">
+            <p className="text-[15px] font-semibold text-app-ink">Ngoài trình duyệt</p>
+            <p className="mt-0.5 text-[13px] text-app-ink-muted">
+              {getBrowserNotificationStatusLabel(browserNotificationStatus)}
+            </p>
+          </div>
+          <Switch
+            checked={appPreferences.enableBrowserNotifications}
+            onCheckedChange={onBrowserNotificationToggle}
+            aria-label="Bật tắt thông báo ngoài trình duyệt"
+          />
+        </div>
+
+        <div className="flex items-center justify-between gap-4 px-4 py-3.5">
+          <div className="min-w-0">
+            <p className="text-[15px] font-semibold text-app-ink">Thông báo đẩy</p>
+            <p className="mt-0.5 text-[13px] text-app-ink-muted">
+              {hasPushEntitlement
+                ? "Nhận thông báo đẩy ngay cả khi đóng trình duyệt"
+                : "Mở Plus để bật trên thiết bị này"}
+            </p>
+          </div>
+          {hasPushEntitlement ? (
+            <Switch
+              checked={isPushSubscribed}
+              onCheckedChange={handlePushToggle}
+              disabled={isPushLoading}
+              aria-label="Bật tắt thông báo đẩy"
+            />
+          ) : (
+            <Badge variant="outline" className="shrink-0 border-app-accent/20 bg-app-accent-soft text-app-accent">
+              Plus
+            </Badge>
+          )}
+        </div>
       </div>
 
       {activeReminders.length > 0 && (
-        <div className="mt-4 rounded-xl border border-app-line bg-app-surface p-5">
+        <div className="rounded-card border border-app-line bg-app-surface p-4">
           <div className="flex items-center justify-between gap-3">
-            <div>
-              <p className="text-xs font-semibold uppercase tracking-[0.18em] text-app-ink-muted">
-                Nhắc việc đang hoạt động
-              </p>
-              <p className="mt-1 text-sm text-app-ink">Danh sách nhắc việc đang chờ hiển thị.</p>
-            </div>
-            <Badge variant="outline" className="border-app-line bg-app-bg text-app-ink-soft">
+            <p className="text-[14px] font-semibold text-app-ink">Nhắc việc đang chờ</p>
+            <Badge variant="outline" className="border-app-line bg-app-bg-subtle text-app-ink-soft">
               {activeReminders.length}
             </Badge>
           </div>
           <div className="mt-3 space-y-2" aria-live="polite">
             {activeReminders.map((reminder) => (
-              <div key={reminder.id} className="rounded-xl border border-app-line bg-app-bg p-4">
-                <p className="text-sm font-semibold text-app-ink">{reminder.title}</p>
-                <p className="mt-1 text-sm text-app-ink">{reminder.description}</p>
+              <div key={reminder.id} className="rounded-control border border-app-line bg-app-bg-subtle p-3.5">
+                <p className="text-[14px] font-semibold text-app-ink">{reminder.title}</p>
+                <p className="mt-0.5 text-[13px] text-app-ink-muted">{reminder.description}</p>
                 <Button
                   variant="outline"
                   size="sm"
-                  className="mt-3 rounded-xl bg-app-surface"
+                  className="mt-2.5 bg-app-surface"
                   onClick={() => onOpenReminder(reminder)}
                 >
                   {getReminderActionLabel(reminder.kind)}
@@ -460,7 +414,7 @@ export function TwelveWeekDataSafety({
               Dữ liệu lưu trên thiết bị
             </p>
             <ul className="mt-2 space-y-1 text-sm leading-6 text-app-ink">
-              <li>• Mục tiêu, tactic, check-in, review hàng tuần</li>
+              <li>• Mục tiêu, hành động lặp lại, check-in, đánh giá hàng tuần</li>
               <li>• Nhật ký phản tư và vision board</li>
               <li>• Nhật ký thao tác trên thiết bị (nếu bật)</li>
               <li>• Cài đặt ưu tiên và trạng thái gói Plus trên thiết bị</li>
@@ -712,7 +666,7 @@ export function TwelveWeekQuickShortcuts({
       </Button>
       <Button className="w-full justify-start rounded-xl" onClick={onNavigateSetup}>
         <Settings2 className="mr-2 h-4 w-4" />
-        Tạo chu kỳ mới từ setup
+        Tạo chu kỳ mới
       </Button>
     </div>
   );

@@ -111,7 +111,7 @@ export class MongoUserRepository {
         $setOnInsert: setOnInsertFields,
         $set: setFields,
       },
-      { upsert: true, new: true, runValidators: true },
+      { upsert: true, returnDocument: "after", runValidators: true },
     ).lean();
 
     if (!doc) {
@@ -130,7 +130,7 @@ export class MongoUserRepository {
     const doc = await UserModel.findOneAndUpdate(
       { firebaseUid: uid },
       { $set: updates },
-      { new: true, runValidators: true },
+      { returnDocument: "after", runValidators: true },
     ).lean();
     return doc ? mapUser(doc) : null;
   }

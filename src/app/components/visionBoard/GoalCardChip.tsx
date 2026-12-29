@@ -22,8 +22,8 @@ export function GoalCardChip({ goal, lifeAreaId, width }: GoalCardChipProps): JS
   if (!goal) {
     return (
       <div
-        className="surface-empty rounded-2xl border border-dashed border-app-line bg-app-bg/50 p-4 text-center"
-        style={{ width: `${width}px` }}
+        className="surface-empty rounded-2xl border border-dashed border-app-line bg-app-bg/50 p-3 text-center sm:p-4"
+        style={{ width: "100%", maxWidth: `${width}px` }}
       >
         <p className="text-sm font-semibold text-app-warm">Mục tiêu không còn tồn tại</p>
         <p className="mt-1 text-xs text-app-warm">Phần tử này sẽ tự gỡ khi bạn xóa.</p>
@@ -36,8 +36,8 @@ export function GoalCardChip({ goal, lifeAreaId, width }: GoalCardChipProps): JS
 
   return (
     <div
-      className="rounded-2xl border border-app-accent/30 bg-app-accent-soft p-3 text-left text-app-accent shadow-app-sm"
-      style={{ width: `${width}px` }}
+      className="rounded-2xl border border-app-accent/30 bg-app-accent-soft p-2.5 text-left text-app-accent shadow-app-sm sm:p-3"
+      style={{ width: "100%", maxWidth: `${width}px` }}
     >
       {areaLabel && area && (
         <span

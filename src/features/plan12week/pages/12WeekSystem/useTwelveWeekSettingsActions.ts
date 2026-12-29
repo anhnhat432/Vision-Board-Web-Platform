@@ -86,7 +86,7 @@ export function useTwelveWeekSettingsActions({
           reviewDay: value,
         }),
       );
-      toast.success("Ngày review đã được cập nhật.");
+      toast.success("Ngày đánh giá tuần đã được cập nhật.");
     },
     [system, commitPlanSnapshotUpdate],
   );
@@ -382,7 +382,7 @@ export function useTwelveWeekSettingsActions({
     if (resetSystem) enqueuePlanSnapshotUpdatedMutation(activeGoal.id, resetSystem, "reset");
     setActiveTab("today");
     toast.success("Chu kỳ đã được reset từ tuần này.", {
-      description: "Việc, check-in và review tuần của chu kỳ hiện tại đã được làm mới để bạn bắt đầu lại gọn hơn.",
+      description: "Việc, check-in và đánh giá tuần của chu kỳ hiện tại đã được làm mới để bạn bắt đầu lại gọn hơn.",
     });
     loadGoalData(activeGoal.id);
   }, [activeGoal, system, setIsResetDialogOpen, setActiveTab, loadGoalData]);

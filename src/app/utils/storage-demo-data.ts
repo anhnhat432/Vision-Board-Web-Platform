@@ -134,7 +134,7 @@ export function createDemoUserData({
           week12: "Portfolio hoàn chỉnh và đủ dữ liệu để tiếp tục tăng tốc nộp đơn",
         },
         successEvidence:
-          "Portfolio đã công khai, CV hoàn chỉnh, có phản hồi từ nhà tuyển dụng và thói quen review hằng tuần được giữ đều.",
+          "Portfolio đã công khai, CV hoàn chỉnh, có phản hồi từ nhà tuyển dụng và thói quen đánh giá hằng tuần được giữ đều.",
         reviewDay: "Sunday",
         week12Outcome: "Portfolio hoàn chỉnh, 20 đơn chất lượng và ít nhất 3 cuộc trao đổi tuyển dụng.",
         weeklyActions: [
@@ -185,7 +185,7 @@ export function createDemoUserData({
           {
             weekNumber: 5,
             phaseName: "Xây nhịp / tăng tốc",
-            focus: "Nộp đơn có chọn lọc và lặp lại review hồ sơ",
+            focus: "Nộp đơn có chọn lọc và lặp lại rà soát hồ sơ",
             milestone: "",
             completed: false,
           },
@@ -234,7 +234,7 @@ export function createDemoUserData({
           {
             weekNumber: 12,
             phaseName: "Hoàn tất / thực hiện",
-            focus: "Review toàn bộ chu kỳ và quyết định bước tiếp theo",
+            focus: "Đánh giá toàn bộ chu kỳ và quyết định bước tiếp theo",
             milestone: "Đóng chu kỳ 12 tuần",
             completed: false,
           },

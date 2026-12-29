@@ -335,7 +335,7 @@ describe("SettingsPage account lifecycle", () => {
     renderPage();
 
     expect(await screen.findByTestId("settings-sync-email-unverified")).toHaveTextContent(
-      "Email chưa xác thực, cloud sync đang tạm dừng",
+      "Email chưa xác thực, đồng bộ tài khoản đang tạm dừng",
     );
     expect(screen.getByTestId("settings-sync-email-unverified")).toHaveTextContent(
       "Vui lòng xác thực email trước khi đồng bộ cloud để bảo vệ dữ liệu tài khoản.",
@@ -375,7 +375,7 @@ describe("SettingsPage account lifecycle", () => {
     const page = renderPage();
 
     await user.click(await screen.findByRole("button", { name: "Xóa tất cả dữ liệu" }));
-    expect(screen.getByText(/Hành động này xóa dữ liệu local/i)).toBeInTheDocument();
+    expect(screen.getByText(/Hành động này xóa dữ liệu trên thiết bị này/i)).toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: "Tôi hiểu, tiếp tục" }));
     await user.click(screen.getByRole("button", { name: "Xóa tất cả dữ liệu" }));
 

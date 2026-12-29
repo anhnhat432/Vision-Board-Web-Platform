@@ -111,13 +111,16 @@ export function MamCompanion({
             </linearGradient>
             <linearGradient id="mam-leaf" x1="42" y1="5" x2="65" y2="37" gradientUnits="userSpaceOnUse">
               <stop stopColor="#D6F277" />
-              <stop offset="1" stopColor="#0F6A42" />
+              <stop offset="1" stopColor="#3F9A5C" />
             </linearGradient>
           </defs>
-          <ellipse className="mam-shadow" cx="48" cy="100" rx="24" ry="5" fill="rgba(15,106,66,0.12)" />
-          <path className="mam-stem" d="M49 31 C48 23 47 17 44 10" fill="none" stroke="#21523A" strokeWidth="3.2" strokeLinecap="round" />
+          <path className="mam-stem" d="M49 34 C48 23 47 17 44 10" fill="none" stroke="#3F9A5C" strokeWidth="3.2" strokeLinecap="round" />
           <path className="mam-leaf mam-leaf-left" d="M42 13 C29 8 22 14 21 25 C33 28 41 24 45 16 Z" fill="url(#mam-leaf)" />
           <path className="mam-leaf mam-leaf-right" d="M47 10 C59 2 70 8 72 20 C59 25 50 21 46 14 Z" fill="url(#mam-leaf)" />
+          <path className="mam-arm mam-arm-left" d="M18 66 C10 67 9 76 17 79" fill="none" stroke="#6FA77F" strokeWidth="4" strokeLinecap="round" />
+          <path className="mam-arm mam-arm-right" d="M78 66 C86 67 87 76 79 79" fill="none" stroke="#6FA77F" strokeWidth="4" strokeLinecap="round" />
+          <path className="mam-foot mam-foot-left" d="M32 93 C31 99 37 101 41 96" fill="none" stroke="#6FA77F" strokeWidth="4" strokeLinecap="round" />
+          <path className="mam-foot mam-foot-right" d="M58 96 C63 101 69 98 66 92" fill="none" stroke="#6FA77F" strokeWidth="4" strokeLinecap="round" />
           <rect className="mam-body" x="18" y="35" width="60" height="58" rx="22" fill="url(#mam-body)" stroke="#244432" strokeWidth="3.2" />
           <path className="mam-highlight" d="M30 45 C38 39 59 39 67 47" fill="none" stroke="#FFFBEA" strokeWidth="4" strokeLinecap="round" opacity="0.75" />
           <circle className="mam-eye mam-eye-left" cx="39" cy="64" r="3.6" fill="#233629" />
@@ -125,10 +128,6 @@ export function MamCompanion({
           <path className="mam-mouth" d="M43 74 C47 77 52 77 56 74" fill="none" stroke="#43654A" strokeWidth="2.4" strokeLinecap="round" />
           <circle cx="31" cy="70" r="4.2" fill="#F3B7A5" opacity="0.55" />
           <circle cx="66" cy="70" r="4.2" fill="#F3B7A5" opacity="0.55" />
-          <path className="mam-arm mam-arm-left" d="M18 66 C10 67 9 76 17 79" fill="none" stroke="#244432" strokeWidth="4" strokeLinecap="round" />
-          <path className="mam-arm mam-arm-right" d="M78 66 C86 67 87 76 79 79" fill="none" stroke="#244432" strokeWidth="4" strokeLinecap="round" />
-          <path className="mam-foot mam-foot-left" d="M32 93 C31 99 37 101 41 96" fill="none" stroke="#244432" strokeWidth="4" strokeLinecap="round" />
-          <path className="mam-foot mam-foot-right" d="M58 96 C63 101 69 98 66 92" fill="none" stroke="#244432" strokeWidth="4" strokeLinecap="round" />
         </svg>
       </div>
     </div>

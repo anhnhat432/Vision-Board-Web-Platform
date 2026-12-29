@@ -18,8 +18,7 @@ describe("DashboardHero", () => {
     );
 
     expect(screen.getByTestId("dashboard-context-strip")).toHaveTextContent("Chào An");
-    expect(screen.getByText("Tuần 4 / 12")).toBeInTheDocument();
-    expect(screen.getByText("Đã lưu cục bộ · vừa xong")).toBeInTheDocument();
+    expect(screen.getByText("THỨ BẢY, 08/08/2026")).toBeInTheDocument();
     expect(screen.queryByText("Mở kế hoạch 12 tuần")).not.toBeInTheDocument();
     expect(screen.queryByAltText("Bảng tầm nhìn")).not.toBeInTheDocument();
   });

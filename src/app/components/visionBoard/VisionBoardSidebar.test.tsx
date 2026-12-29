@@ -1,5 +1,6 @@
 import { render, screen, within } from "@testing-library/react";
-import { describe, expect, it } from "vitest";
+import userEvent from "@testing-library/user-event";
+import { describe, expect, it, vi } from "vitest";
 
 import { LIFE_AREAS } from "@/app/utils/storage-constants";
 import type { VisionBoardItem } from "@/app/utils/storage-types";
@@ -20,30 +21,31 @@ function createItem(overrides: Partial<VisionBoardItem>): VisionBoardItem {
 }
 
 describe("VisionBoardSidebar", () => {
-  it("renders all empty area counts and suggestions", () => {
+  it("renders coverage summary and all 8 life areas when empty", () => {
     render(<VisionBoardSidebar items={[]} />);
 
+    expect(screen.getByText(`0 trên ${LIFE_AREAS.length} đã có hình`)).toBeInTheDocument();
     LIFE_AREAS.forEach((area) => {
-      const row = screen.getByTestId(`life-area-row-${area.name}`);
-      expect(within(row).getByText("0")).toBeInTheDocument();
+      expect(screen.getByTestId(`life-area-row-${area.name}`)).toBeInTheDocument();
     });
-    expect(screen.getAllByText("Thêm 1 ảnh hoặc câu nói cho vùng này.")).toHaveLength(LIFE_AREAS.length);
+    expect(screen.getByText("0 phần tử đang có trên bảng")).toBeInTheDocument();
   });
 
-  it("renders area count and total for mixed items", () => {
+  it("renders covered area counts and total elements for mixed items", () => {
     render(
       <VisionBoardSidebar
         items={[
           createItem({ id: "item_1", type: "image", lifeAreaId: "Health" }),
-          createItem({ id: "item_2", type: "image" }),
-          createItem({ id: "item_3", type: "quote", content: "Tôi khỏe hơn mỗi ngày" }),
+          createItem({ id: "item_2", type: "image", lifeAreaId: "Health" }),
+          createItem({ id: "item_3", type: "quote", content: "Tôi khỏe hơn mỗi ngày", lifeAreaId: "Career" }),
         ]}
       />,
     );
 
-    expect(within(screen.getByTestId("life-area-row-Health")).getByText("1")).toBeInTheDocument();
-    expect(screen.getByText("3")).toBeInTheDocument();
-    expect(screen.getByText(/phần tử đang có trên bảng/)).toBeInTheDocument();
+    expect(screen.getByText(`2 trên ${LIFE_AREAS.length} đã có hình`)).toBeInTheDocument();
+    expect(within(screen.getByTestId("life-area-row-Health")).getByText("2")).toBeInTheDocument();
+    expect(within(screen.getByTestId("life-area-row-Career")).getByText("1")).toBeInTheDocument();
+    expect(screen.getByText("3 phần tử đang có trên bảng")).toBeInTheDocument();
   });
 
   it("sorts focus areas first and renders focus badges", () => {
@@ -60,33 +62,13 @@ describe("VisionBoardSidebar", () => {
     expect(screen.getAllByText("Trọng tâm")).toHaveLength(2);
   });
 
-  it("renders stat breakdown", () => {
-    render(
-      <VisionBoardSidebar
-        items={[
-          createItem({ id: "item_1", type: "image" }),
-          createItem({ id: "item_2", type: "image" }),
-          createItem({ id: "item_3", type: "quote", content: "Tập trung" }),
-        ]}
-      />,
-    );
+  it("calls onSelectArea with the clicked life area name", async () => {
+    const user = userEvent.setup();
+    const onSelectArea = vi.fn();
 
-    const imageStat = screen.getByText("Hình ảnh").closest("div");
-    const quoteStat = screen.getByText("Câu nói").closest("div");
+    render(<VisionBoardSidebar items={[]} onSelectArea={onSelectArea} />);
 
-    expect(imageStat).not.toBeNull();
-    expect(quoteStat).not.toBeNull();
-    expect(within(imageStat as HTMLElement).getByText("2")).toBeInTheDocument();
-    expect(within(quoteStat as HTMLElement).getByText("1")).toBeInTheDocument();
-  });
-
-  it("fills progress bar by area count capped at four items", () => {
-    render(
-      <VisionBoardSidebar
-        items={[createItem({ id: "item_1", lifeAreaId: "Health" }), createItem({ id: "item_2", lifeAreaId: "Health" })]}
-      />,
-    );
-
-    expect(screen.getByTestId("life-area-fill-Health")).toHaveStyle({ width: "50%" });
+    await user.click(screen.getByTestId("life-area-row-Finance"));
+    expect(onSelectArea).toHaveBeenCalledWith("Finance");
   });
 });

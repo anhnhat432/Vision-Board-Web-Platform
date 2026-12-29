@@ -116,4 +116,5 @@ export interface TwelveWeekSettingsTabProps {
   onNavigateGoals: () => void;
   onNavigateJournal: () => void;
   onNavigateSetup: () => void;
+  onNavigateSettings?: () => void;
 }

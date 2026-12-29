@@ -58,7 +58,7 @@ describe("AdminOrderDetailPage operational classification", () => {
 
     renderPage(AdminOrderDetailPage);
 
-    expect(await screen.findByText("Mặc định dữ liệu thật")).toBeInTheDocument();
+    expect(await screen.findByText("Dữ liệu thật · Mặc định")).toBeInTheDocument();
   });
 
   it("renders labelled detail panels and an accessible line-item table", async () => {

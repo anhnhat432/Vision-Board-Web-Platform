@@ -412,7 +412,7 @@ export function useTwelveWeekExecutionActions({
         const latestSystem = getLatestActiveSystem() ?? system;
         const reviewWeekNumber = requestedWeekNumber ?? getTwelveWeekCurrentWeek(latestSystem);
         if (reviewWeekNumber > getTwelveWeekCurrentWeek(latestSystem)) {
-          toast.error("Không thể lưu review cho tuần tương lai.");
+          toast.error("Không thể lưu đánh giá tuần cho tuần tương lai.");
           return { status: "failed", reason: "validation" };
         }
         const existingReview = latestSystem.weeklyReviews.find((review) => review.weekNumber === reviewWeekNumber);
@@ -437,7 +437,7 @@ export function useTwelveWeekExecutionActions({
             hasAnsweredCommitment,
         );
         if (!hasAnyHumanContent) {
-          toast.error("Cần ghi lại ít nhất một điều trước khi lưu review.");
+          toast.error("Cần ghi lại ít nhất một điều trước khi lưu đánh giá tuần.");
           return { status: "failed", reason: "validation" };
         }
         const currentWeekNumber = getTwelveWeekCurrentWeek(latestSystem);
@@ -446,7 +446,7 @@ export function useTwelveWeekExecutionActions({
           reviewWeekNumber < latestSystem.totalWeeks &&
           !hasNextWeekAdjustment
         ) {
-          toast.error("Cần đặt ít nhất một thay đổi cho tuần tới trước khi lưu review.");
+          toast.error("Cần đặt ít nhất một thay đổi cho tuần tới trước khi lưu đánh giá tuần.");
           return { status: "failed", reason: "validation" };
         }
 
@@ -488,7 +488,7 @@ export function useTwelveWeekExecutionActions({
           lagMetricCurrentValue: weeklyForm.lagProgressValue,
         });
         if (commitResult.status === "not_found" || commitResult.status === "local_save_failed") {
-          toast.error("Không thể lưu review tuần. Dữ liệu cũ vẫn được giữ nguyên.");
+          toast.error("Không thể lưu đánh giá tuần. Dữ liệu cũ vẫn được giữ nguyên.");
           return { status: "failed", reason: "local_save_failed" };
         }
 
@@ -509,7 +509,7 @@ export function useTwelveWeekExecutionActions({
 
         upsertReflection({
           date: formatDateInputValue(new Date()),
-          title: `Review tuần - ${actionGoalTitle} - tuần ${reviewWeekNumber}`,
+          title: `Đánh giá tuần - ${actionGoalTitle} - tuần ${reviewWeekNumber}`,
           content: [
             `Score tuần qua: ${reviewWeekCompletion.percent}%`,
             humanReflection,
@@ -546,7 +546,7 @@ export function useTwelveWeekExecutionActions({
           },
         );
 
-        toast.success(reviewWeekNumber === latestSystem.totalWeeks ? "Review tuần cuối đã được lưu." : "Review đã lưu.", {
+        toast.success(reviewWeekNumber === latestSystem.totalWeeks ? "Đánh giá tuần cuối đã được lưu." : "Đánh giá tuần đã lưu.", {
           description:
             reviewWeekNumber === latestSystem.totalWeeks
               ? "Bạn có thể tiếp tục sang phần tổng kết chu kỳ."
@@ -569,7 +569,7 @@ export function useTwelveWeekExecutionActions({
         }
 
         if (!synced) {
-          toast.info("Review tuần đã lưu trên thiết bị này. Sẽ tự đồng bộ khi tài khoản sẵn sàng.");
+          toast.info("Đánh giá tuần đã lưu trên thiết bị này. Sẽ tự đồng bộ khi tài khoản sẵn sàng.");
           if (activeGoalIdRef.current === actionGoalId) refreshSnapshotMeta();
           return {
             status: "saved",
@@ -642,7 +642,7 @@ export function useTwelveWeekExecutionActions({
         try {
           savedSystem = commitSystemUpdate(applyResult.system);
         } catch {
-          toast.error("Review đã lưu. Thay đổi kế hoạch tuần sau chưa áp dụng được.");
+          toast.error("Đánh giá tuần đã lưu. Thay đổi kế hoạch tuần sau chưa áp dụng được.");
           return { status: "failed", reason: "local_save_failed" };
         }
 
@@ -780,7 +780,7 @@ export function useTwelveWeekExecutionActions({
       decision: suggestedNextWeekPlan.workloadDecision,
     });
     toast.success("Đã đưa gợi ý vào câu trả lời tuần sau.", {
-      description: "Kế hoạch chưa thay đổi. Bạn sẽ xem trước và xác nhận sau khi lưu review.",
+      description: "Kế hoạch chưa thay đổi. Bạn sẽ xem trước và xác nhận sau khi lưu đánh giá tuần.",
     });
   }, [activeGoal, system, suggestedNextWeekPlan, setWeeklyForm]);
 

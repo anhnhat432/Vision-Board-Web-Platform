@@ -574,7 +574,7 @@ export function SpotlightTour({ open, onOpenChange, title, description, steps }:
                   type="button"
                   size="sm"
                   onClick={handleNext}
-                  className="bg-app-accent text-white shadow-app-sm hover:bg-app-accent-hover"
+                  className="bg-app-accent text-[var(--app-ink-on-accent)] shadow-app-sm hover:bg-app-accent-hover"
                 >
                   {isLastStep ? "Hoàn tất" : "Tiếp tục"}
                 </Button>

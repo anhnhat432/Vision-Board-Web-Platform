@@ -194,20 +194,19 @@ describe("paid checkout kill-switch", () => {
         );
         render(<RouterProvider router={router} />);
 
-        expect(await screen.findByRole("heading", { name: "Bạn đang mua gì?" })).toBeInTheDocument();
+        expect(await screen.findByRole("heading", { name: "Xác nhận trước khi thanh toán" })).toBeInTheDocument();
         const banner = screen.getByTestId("paid-checkout-disabled-banner");
-        expect(banner).toBeInTheDocument();
         expect(banner).toHaveTextContent("Đang hoàn tất tích hợp hệ thống thanh toán mới");
         expect(banner).toHaveTextContent("Quyền hiện có không bị ảnh hưởng");
         expect(banner).toHaveTextContent("mở Plus thủ công");
 
-        const submit = screen.getByRole("button", { name: /Tạm khóa thanh toán/i });
+        const submit = screen.getAllByRole("button", { name: /Tạm khóa thanh toán/i })[0];
         expect(submit).toBeDisabled();
 
         // User fills email + agreement: button must remain disabled.
-        await userEvent.type(screen.getByLabelText(/Email sẽ nhận biên nhận/i), "buyer@example.test");
+        await userEvent.type(screen.getByLabelText(/Gửi biên nhận tới/i), "buyer@example.test");
         await userEvent.click(screen.getByRole("checkbox"));
-        expect(screen.getByRole("button", { name: /Tạm khóa thanh toán/i })).toBeDisabled();
+        expect(screen.getAllByRole("button", { name: /Tạm khóa thanh toán/i })[0]).toBeDisabled();
 
         expect(router.state.location.pathname).toBe("/billing/confirm");
         expect(screen.queryByText("Checkout")).not.toBeInTheDocument();
@@ -260,7 +259,7 @@ describe("paid checkout kill-switch", () => {
         });
         render(<RouterProvider router={router} />);
 
-        await screen.findByRole("heading", { name: "Chọn gói phù hợp với bạn" });
+        await screen.findByRole("heading", { name: "Gói và thanh toán" });
         const banner = screen.getByTestId("paid-checkout-disabled-banner");
         expect(banner).toBeInTheDocument();
         expect(banner).toHaveTextContent("Đang hoàn tất tích hợp hệ thống thanh toán mới");
@@ -311,7 +310,7 @@ describe("paid checkout kill-switch", () => {
         render(<RouterProvider router={router} />);
 
         const orderLabel = await screen.findByText("VBPEND0001");
-        const orderRow = orderLabel.closest(".grid");
+        const orderRow = orderLabel.closest("div.flex.flex-col");
         expect(orderRow).not.toBeNull();
         const pendingCheckoutButton = within(orderRow as HTMLElement).getByRole("button", {
           name: "Tạm khóa thanh toán",
@@ -342,7 +341,7 @@ describe("paid checkout kill-switch", () => {
         );
         render(<RouterProvider router={router} />);
 
-        await screen.findByRole("heading", { name: "Chọn gói phù hợp với bạn" });
+        await screen.findByRole("heading", { name: "Gói và thanh toán" });
         const upgradeCta = screen.getByTestId("billing-plan-upgrade-cta");
         // Browser would block clicks on a disabled button; this asserts UI state directly.
         await waitFor(() => {

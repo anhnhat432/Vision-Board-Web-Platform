@@ -109,7 +109,7 @@ export class MongoMetricRepository {
           },
         },
       },
-      { new: true, runValidators: true },
+      { returnDocument: "after", runValidators: true },
     ).lean();
 
     return doc ? mapMetric(doc) : null;
@@ -132,7 +132,7 @@ export class MongoMetricRepository {
     const doc = await LeadMetricModel.findOneAndUpdate(
       withoutTombstones({ _id: metricId, "logs._id": logId }),
       { $set: setPayload },
-      { new: true, runValidators: true },
+      { returnDocument: "after", runValidators: true },
     ).lean();
 
     return doc ? mapMetric(doc) : null;
@@ -142,7 +142,7 @@ export class MongoMetricRepository {
     const doc = await LeadMetricModel.findOneAndUpdate(
       withoutTombstones({ _id: metricId }),
       { $set: updates },
-      { new: true, runValidators: true },
+      { returnDocument: "after", runValidators: true },
     ).lean();
 
     return doc ? mapMetric(doc) : null;

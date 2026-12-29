@@ -1,4 +1,4 @@
-import { render, screen, within } from "@testing-library/react";
+import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
@@ -57,7 +57,7 @@ describe("LifeInsight — intent picker", () => {
       </MemoryRouter>,
     );
 
-    expect(await screen.findByRole("heading", { name: "Mục đích chính của bạn với lĩnh vực này" })).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { name: "Bạn muốn làm gì với mảng này?" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: /Hoàn thành một dự án/i })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: /Xây một thói quen/i })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: /Học một kỹ năng/i })).toBeInTheDocument();
@@ -77,12 +77,12 @@ describe("LifeInsight — intent picker", () => {
     );
 
     const target = await screen.findByRole("button", { name: /Học một kỹ năng/i });
-    expect(target).not.toHaveClass("bg-app-accent-soft");
+    expect(target).not.toHaveClass("bg-app-accent");
     expect(target).toHaveAttribute("aria-pressed", "false");
 
     await user.click(target);
 
-    expect(target).toHaveClass("bg-app-accent-soft");
+    expect(target).toHaveClass("bg-app-accent");
     expect(target).toHaveAttribute("aria-pressed", "true");
     const raw = localStorage.getItem("user_intent");
     expect(raw).toBeTruthy();
@@ -96,7 +96,7 @@ describe("LifeInsight — intent picker", () => {
       </MemoryRouter>,
     );
 
-    const recommendedFocus = await screen.findByRole("button", { name: /Sự nghiệp/i });
+    const recommendedFocus = await screen.findByRole("button", { name: /^Sự nghiệp/i });
     expect(recommendedFocus).toHaveAttribute("aria-pressed", "true");
   });
 
@@ -108,7 +108,7 @@ describe("LifeInsight — intent picker", () => {
     );
 
     // Picker renders but nothing is selected, nothing stored.
-    await screen.findByRole("heading", { name: "Mục đích chính của bạn với lĩnh vực này" });
+    await screen.findByRole("heading", { name: "Bạn muốn làm gì với mảng này?" });
     expect(localStorage.getItem("user_intent")).toBeNull();
   });
 
@@ -128,7 +128,7 @@ describe("LifeInsight — intent picker", () => {
     expect(JSON.parse(raw ?? "{}")).toMatchObject({ intent: "unsure" });
   });
 
-  it("clears the stored intent when 'Bỏ chọn' is clicked", async () => {
+  it("clears the stored intent when the selected chip is toggled off", async () => {
     const user = userEvent.setup();
     render(
       <MemoryRouter>
@@ -140,12 +140,11 @@ describe("LifeInsight — intent picker", () => {
     await user.click(target);
     expect(localStorage.getItem("user_intent")).toBeTruthy();
 
-    const clearButton = await screen.findByRole("button", { name: /Bỏ chọn/i });
-    await user.click(clearButton);
+    await user.click(target);
     expect(localStorage.getItem("user_intent")).toBeNull();
   });
 
-  it("renders a mobile action bar with focus status and reserved bottom space", async () => {
+  it("renders a sticky action bar with back and primary focus CTA on mobile", async () => {
     setViewportWidth(375);
 
     render(
@@ -154,30 +153,12 @@ describe("LifeInsight — intent picker", () => {
       </MemoryRouter>,
     );
 
-    const shell = document.querySelector("[data-life-insight-shell]");
-    const actionBar = document.querySelector("[data-life-insight-mobile-action-bar]");
-
-    expect(shell).toHaveClass("pb-[calc(8.5rem+env(safe-area-inset-bottom))]", "lg:pb-0");
-    expect(actionBar).toHaveClass(
-      "fixed",
-      "bottom-0",
-      "bg-app-surface/95",
-      "pb-[calc(0.75rem+env(safe-area-inset-bottom))]",
-    );
-    expect(within(actionBar as HTMLElement).getByRole("button", { name: /Tiếp → Viết mục tiêu/i })).toHaveClass(
-      "min-h-11",
-    );
-
-    expect(within(actionBar as HTMLElement).getByText(/Bước 2\/6 · Trọng tâm/i)).toBeInTheDocument();
-    expect(within(actionBar as HTMLElement).getByText("Đề xuất tự động")).toBeInTheDocument();
-    expect(
-      within(actionBar as HTMLElement).getByText("Bạn có thể chọn định hướng bây giờ hoặc viết mục tiêu ngay."),
-    ).toBeInTheDocument();
-    expect(within(actionBar as HTMLElement).getByRole("button", { name: /Tiếp → Viết mục tiêu/i })).toBeInTheDocument();
+    expect(await screen.findByText(/Bước 2\/5:/i)).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /Viết mục tiêu Sự nghiệp/i })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Quay lại" })).toBeInTheDocument();
   });
 
-  it("uses a specific mobile toggle label and exposes its expanded state", async () => {
-    const user = userEvent.setup();
+  it("keeps all 8 focus area cards immediately accessible on mobile", async () => {
     setViewportWidth(375);
 
     render(
@@ -186,16 +167,8 @@ describe("LifeInsight — intent picker", () => {
       </MemoryRouter>,
     );
 
-    const toggle = await screen.findByRole("button", { name: /Mở danh sách lĩnh vực/i });
-    expect(toggle).toHaveAttribute("aria-expanded", "false");
-    expect(screen.queryByRole("button", { name: /Sự nghiệp/i })).not.toBeInTheDocument();
-
-    await user.click(toggle);
-
-    expect(await screen.findByRole("button", { name: /Ẩn danh sách lĩnh vực/i })).toHaveAttribute(
-      "aria-expanded",
-      "true",
-    );
-    expect(await screen.findByRole("button", { name: /Sự nghiệp/i })).toBeInTheDocument();
+    const areaButtons = await screen.findAllByRole("button", { name: /trên 10/i });
+    expect(areaButtons).toHaveLength(8);
+    expect(screen.getByRole("button", { name: /^Sự nghiệp/i })).toHaveAttribute("aria-pressed", "true");
   });
 });

@@ -43,7 +43,7 @@ export function VisionBoardItemRenderer({ item, goalsById }: VisionBoardItemRend
       <div
         className={`${frame.wrapperClassName} vision-frame-${frame.id} shadow-app-lg rounded-[var(--radius-card)] overflow-hidden`}
         data-frame-id={frame.id}
-        style={{ width: `${width}px`, position: "relative" }}
+        style={{ width: "100%", maxWidth: `${width}px`, position: "relative" }}
       >
         {frame.decorationsLayout === "washi" && (
           <span
@@ -139,24 +139,28 @@ export function VisionBoardItemRenderer({ item, goalsById }: VisionBoardItemRend
 
     return (
       <div
-        className="relative overflow-hidden rounded-card-lg border border-app-line bg-app-surface p-5 shadow-app-lg"
-        style={{ width: `${width}px`, ...quoteBackgroundStyle }}
+        className="relative overflow-hidden rounded-card-lg border border-app-line bg-app-surface p-3 shadow-app-lg sm:p-5"
+        style={{ width: "100%", maxWidth: `${width}px`, ...quoteBackgroundStyle }}
       >
         {quoteBackgroundOverlay}
-        {areaLabel && (
-          <span
-            className="absolute top-2 right-2 z-10 rounded-full px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-white shadow-app-sm"
-            style={{ backgroundColor: areaColor }}
-          >
-            {areaLabel}
-          </span>
-        )}
-        <div className="relative z-10 flex items-center gap-2 text-app-accent">
-          <MessageSquareQuote className="h-4 w-4" />
-          <span className="text-xs font-semibold uppercase tracking-[0.18em]">Câu nói</span>
+        <div className="relative z-10 flex flex-wrap items-center justify-between gap-1.5">
+          <div className="flex items-center gap-1.5 text-app-accent">
+            <MessageSquareQuote className="h-3.5 w-3.5 shrink-0 sm:h-4 sm:w-4" />
+            <span className="text-[11px] font-semibold uppercase tracking-[0.14em] sm:text-xs sm:tracking-[0.18em]">
+              Câu nói
+            </span>
+          </div>
+          {areaLabel && (
+            <span
+              className="max-w-full truncate rounded-full px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-white shadow-app-sm"
+              style={{ backgroundColor: areaColor }}
+            >
+              {areaLabel}
+            </span>
+          )}
         </div>
         <p
-          className={`relative z-10 mt-3 leading-relaxed ${font.className}`}
+          className={`relative z-10 mt-2 break-words text-[13px] leading-snug sm:mt-3 sm:text-[15px] sm:leading-relaxed ${font.className}`}
           style={font.fontFamily ? { fontFamily: font.fontFamily } : undefined}
         >
           {item.content}
@@ -178,7 +182,7 @@ export function VisionBoardItemRenderer({ item, goalsById }: VisionBoardItemRend
 
     return (
       <div
-        className="flex items-center justify-center rounded-card-lg bg-app-accent text-white shadow-app-lg"
+        className="flex items-center justify-center rounded-card-lg bg-app-accent text-[var(--app-ink-on-accent)] shadow-app-lg"
         style={{ width: `${size}px`, height: `${size}px` }}
       >
         <Icon className="h-10 w-10" style={{ width: size * 0.4, height: size * 0.4 }} />

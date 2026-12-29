@@ -1,3 +1,4 @@
+import { ArrowLeft, Telescope } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link, useNavigate } from "react-router";
 import {
@@ -11,13 +12,11 @@ import {
   type SmartGoal,
 } from "@/lib/smart-goal";
 import { type GoalArchetype, getArchetypeQualityHints } from "@/lib/smart-goal/goalArchetypes";
-import { AutoSaveIndicator } from "../components/AutoSaveIndicator";
-import { CoreFlowGateState } from "../components/CoreFlowGateState";
-import { CoreFlowProgress } from "../components/CoreFlowProgress";
-import { PageShell } from "../components/PageShell";
 import { ScreenGuide } from "../components/ScreenGuide";
 import { SCREEN_GUIDES } from "../components/screen-guides";
+import { GuidedFlowLockedGate, GuidedFlowShell } from "../components/shared/GuidedFlowShell";
 import { UpgradePaywallDialog } from "../components/UpgradePaywallDialog";
+import { Button } from "../components/ui/button";
 import { FormSkeleton } from "../components/ui/skeleton";
 import { useSetAssistantPageContext } from "../features/assistant/AssistantPageContextProvider";
 import { useDirtyFormGuard } from "../hooks/useDirtyFormGuard";
@@ -27,7 +26,7 @@ import { trackAnalyticsEvent } from "../utils/analytics";
 import { getScoredLifeArea, hasRealLifeBalance } from "../utils/core-flow-guard";
 import { hasReachedLimit } from "../utils/feature-entitlements";
 import { getSmartGoalStarter, getSmartGoalStarterPreview } from "../utils/smart-goal-starters";
-import { APP_STORAGE_KEYS, getCurrentPlan, getUserData } from "../utils/storage";
+import { APP_STORAGE_KEYS, getCurrentPlan, getLifeAreaLabel, getUserData } from "../utils/storage";
 import type { AspirationalVision as AspirationalVisionModel } from "../utils/storage-types";
 import {
   getArchetypeForIntent,
@@ -40,17 +39,14 @@ import { AchievableStep } from "./SMARTGoalSetup/components/AchievableStep";
 import { CompletionBridge } from "./SMARTGoalSetup/components/CompletionBridge";
 import { MeasurableStep } from "./SMARTGoalSetup/components/MeasurableStep";
 import { RelevantStep } from "./SMARTGoalSetup/components/RelevantStep";
-import { SmartGoalHero } from "./SMARTGoalSetup/components/SmartGoalHero";
 import { SmartGoalStepShell } from "./SMARTGoalSetup/components/SmartGoalStepShell";
 import { SpecificStep } from "./SMARTGoalSetup/components/SpecificStep";
 import { TimeBoundStep } from "./SMARTGoalSetup/components/TimeBoundStep";
 import { SMART_STEPS } from "./SMARTGoalSetup/constants";
 import {
-  buildGoalClarityItems,
   buildSMARTDataFromDraft,
   buildSmartGoalFromFormData,
   createInitialSMARTData,
-  formatStepDraft,
   getQualityScoreBucket,
   getStepQualityHint,
   getStepValidationError,
@@ -215,24 +211,7 @@ export function SMARTGoalSetup() {
   }, [intentArchetype]);
 
   const totalSteps = SMART_STEPS.length;
-  const progressPercentage = ((currentStep + 1) / totalSteps) * 100;
-  const completedCount = useMemo(
-    () => SMART_STEPS.filter((step) => getStepValidationError(step.key, smartData) === null).length,
-    [smartData],
-  );
   const smartGoalStarter = useMemo(() => getSmartGoalStarter(focusArea), [focusArea]);
-  const clarityItems = useMemo(() => buildGoalClarityItems(smartData), [smartData]);
-  const clarityDoneCount = clarityItems.filter((item) => item.done).length;
-  const clarityProgress = (clarityDoneCount / clarityItems.length) * 100;
-  const summaryRows = useMemo(
-    () =>
-      SMART_STEPS.map((step) => ({
-        key: step.key,
-        label: step.label,
-        value: formatStepDraft(step.key, smartData) || "Chưa có nội dung cho phần này.",
-      })),
-    [smartData],
-  );
   const currentStepError = getStepValidationError(currentStepKey, smartData);
   const hasMinimumGoalStatement = smartData.specific.goal_statement.trim().length >= 10;
   const isCurrentStepValid = currentStepError === null && (currentStepKey !== "timeBound" || hasMinimumGoalStatement);
@@ -394,22 +373,57 @@ export function SMARTGoalSetup() {
     setShowCompletionBridge(true);
   };
 
-  const handleCreateQuickPlan = () => handleCompleteSmartGoal("/12-week-setup");
-  const handleGoToFeasibility = () => handleCompleteSmartGoal("/feasibility");
+  const focusInvalidCurrentStep = useCallback(
+    (stepKey: SmartStepKey) => {
+      setTimeout(() => {
+        const targetSelector =
+          stepKey === "specific"
+            ? "#smart-specific"
+            : stepKey === "measurable"
+              ? smartData.measurable.metric_name.trim().length === 0
+                ? "#smart-metric-name"
+                : "#smart-target"
+              : stepKey === "achievable"
+                ? "#smart-weekly-hours-slider"
+                : stepKey === "relevant"
+                  ? "#smart-relevant-reason"
+                  : smartData.timeBound.mode === "date"
+                    ? "#smart-target-date"
+                    : "#smart-target-weeks-slider";
 
-  const handleNext = () => {
+        const targetElement = document.querySelector<HTMLElement>(targetSelector);
+        if (!targetElement) return;
+
+        targetElement.scrollIntoView?.({ behavior: "smooth", block: "center" });
+        targetElement.focus({ preventScroll: true });
+      }, 30);
+    },
+    [smartData.measurable.metric_name, smartData.timeBound.mode],
+  );
+
+  const handleValidatedAction = (action: () => void) => {
     if (!isCurrentStepValid) {
       setAttemptedSubmit(true);
+      focusInvalidCurrentStep(currentStepKey);
       return;
     }
+    action();
+  };
 
-    if (currentStep < totalSteps - 1) {
-      setAttemptedSubmit(false);
-      setCurrentStep(currentStep + 1);
-      return;
-    }
+  const handleCreateQuickPlan = () => handleCompleteSmartGoal("/12-week-setup");
+  const handleGoToFeasibility = () => handleCompleteSmartGoal("/feasibility");
+  const handleGoToFeasibilityClick = () => handleValidatedAction(handleGoToFeasibility);
 
-    handleCreateQuickPlan();
+  const handleNext = () => {
+    handleValidatedAction(() => {
+      if (currentStep < totalSteps - 1) {
+        setAttemptedSubmit(false);
+        setCurrentStep(currentStep + 1);
+        return;
+      }
+
+      handleCreateQuickPlan();
+    });
   };
 
   const handleBack = () => {
@@ -549,13 +563,10 @@ export function SMARTGoalSetup() {
 
   if (setupState === "checking") {
     return (
-      <PageShell maxWidth="xl">
+      <GuidedFlowShell step={3} onExit={() => navigate("/")}>
         <ScreenGuide {...SCREEN_GUIDES.smartGoal} autoOpen />
-        <div className="space-y-6">
-          <CoreFlowProgress currentStepId="smart_goal" onExit={() => navigate("/")} className="mb-2" />
-          <FormSkeleton aria-label="Đang chuẩn bị bước viết mục tiêu" />
-        </div>
-      </PageShell>
+        <FormSkeleton aria-label="Đang chuẩn bị bước viết mục tiêu" />
+      </GuidedFlowShell>
     );
   }
 
@@ -563,13 +574,13 @@ export function SMARTGoalSetup() {
     return (
       <>
         <ScreenGuide {...SCREEN_GUIDES.smartGoal} autoOpen />
-        <CoreFlowGateState
-          currentStepId="life_balance"
-          eyebrow="Viết mục tiêu"
-          title="Hoàn thành bước cân bằng trước"
-          description="Chấm điểm các lĩnh vực cuộc sống trước để mục tiêu dựa trên dữ liệu thật, không phải số mặc định."
-          actionLabel="Bắt đầu cân bằng"
-          onAction={() => navigate("/onboarding")}
+        <GuidedFlowLockedGate
+          step={3}
+          title="Bắt đầu từ bức tranh hiện tại"
+          description="Mục tiêu sát với bạn hơn khi có điểm 8 mảng cuộc sống. Việc này mất khoảng 3 phút."
+          primaryLabel="Bắt đầu chấm điểm"
+          onPrimaryAction={() => navigate("/onboarding")}
+          onSecondaryAction={() => navigate("/")}
         />
       </>
     );
@@ -579,20 +590,78 @@ export function SMARTGoalSetup() {
     return (
       <>
         <ScreenGuide {...SCREEN_GUIDES.smartGoal} autoOpen />
-        <CoreFlowGateState
-          currentStepId="life_insight"
-          eyebrow="Viết mục tiêu"
+        <GuidedFlowLockedGate
+          step={3}
           title="Chọn trọng tâm trước"
-          description="Đã có dữ liệu cân bằng nhưng chưa chọn trọng tâm. Chọn một lĩnh vực rồi quay lại viết mục tiêu."
-          actionLabel="Mở bước chọn trọng tâm"
-          onAction={() => navigate("/life-insight")}
+          description="Đã có điểm cân bằng nhưng chưa chọn mảng trọng tâm. Chọn một mảng rồi quay lại viết mục tiêu."
+          primaryLabel="Chọn trọng tâm"
+          onPrimaryAction={() => navigate("/life-insight")}
+          onSecondaryAction={() => navigate("/")}
         />
       </>
     );
   }
 
+  const stepNextLabels: Record<SmartStepKey, string> = {
+    specific: "Tiếp: chọn con số",
+    measurable: "Tiếp: thời gian",
+    achievable: "Tiếp: lý do",
+    relevant: "Tiếp: thời hạn",
+    timeBound: "Tạo kế hoạch nhanh",
+  };
+  const isFinalStep = currentStepKey === "timeBound";
+  const focusAreaLabel = getLifeAreaLabel(focusArea);
+  const savedLabel = saveStatus === "saving" ? "Đang lưu..." : "Đã lưu";
+
   return (
-    <PageShell maxWidth="hero">
+    <GuidedFlowShell
+      step={3}
+      savedLabel={savedLabel}
+      onExit={() => navigate("/")}
+      footer={
+        <div
+          data-smart-mobile-action-bar="true"
+          className={
+            isFinalStep
+              ? "flex w-full flex-col-reverse gap-2 sm:flex-row sm:items-center sm:justify-between sm:gap-2.5"
+              : "flex w-full items-center justify-between gap-2.5"
+          }
+        >
+          <div className={isFinalStep ? "flex items-center gap-2 sm:contents" : "contents"}>
+            <Button
+              type="button"
+              variant="outline"
+              onClick={handleBack}
+              className="h-11 shrink-0 bg-app-surface px-3 sm:px-4"
+              aria-label="Quay lại"
+            >
+              <ArrowLeft className="size-[18px]" aria-hidden="true" />
+              <span className="hidden sm:inline">Quay lại</span>
+            </Button>
+
+            {isFinalStep ? (
+              <Button
+                type="button"
+                variant="outline"
+                onClick={handleGoToFeasibilityClick}
+                className="h-11 flex-1 bg-app-surface px-3.5 text-[14px] sm:ml-auto sm:flex-none"
+              >
+                Kiểm tra khả thi
+              </Button>
+            ) : null}
+          </div>
+
+          <Button
+            type="button"
+            size="lg"
+            onClick={handleNext}
+            className={isFinalStep ? "w-full sm:w-auto" : undefined}
+          >
+            {stepNextLabels[currentStepKey]}
+          </Button>
+        </div>
+      }
+    >
       <ScreenGuide {...SCREEN_GUIDES.smartGoal} autoOpen />
       <UpgradePaywallDialog
         open={isGoalLimitPaywallOpen}
@@ -603,38 +672,61 @@ export function SMARTGoalSetup() {
         description="Nâng cấp Plus để tạo thêm mục tiêu. Dữ liệu hiện có vẫn được giữ nguyên."
         source="paywall_dialog"
       />
-      <div className="space-y-4 sm:space-y-5">
-        <CoreFlowProgress
-          currentStepId="smart_goal"
-          onExit={() => navigate("/")}
-          compactOnMobile
-          saveBadge={<AutoSaveIndicator status={saveStatus} lastSavedAt={lastSavedAt} variant="default" />}
-        />
 
-        {!isVisionPromptDismissed ? (
+      <div ref={stepTopRef} className="space-y-6">
+        <div
+          data-testid="smart-goal-handoff-card"
+          className="flex flex-wrap items-center justify-between gap-2 text-[14px] text-app-ink-muted"
+        >
+          <span>Câu {currentStep + 1} trên {totalSteps}</span>
+          <span>
+            Mảng: <strong className="font-semibold text-app-ink">{focusAreaLabel}</strong> ·{" "}
+            {smartGoalStarter.metricName} · 12 tuần
+          </span>
+        </div>
+
+        <SmartGoalStepShell
+          step={currentStepData}
+          headingRef={stepHeadingRef}
+          starterPreview={currentStarterPreview}
+          showReview={isFinalStep}
+          currentStepError={shouldShowCurrentStepError ? currentStepError : null}
+          currentStepSoftWarning={currentStepSoftWarning}
+          qualityFeedback={qualityFeedback}
+          smartData={smartData}
+          onApplyStarter={(transformedText) => handleApplyStarterForStep(currentStepKey, transformedText)}
+          onJumpToStep={handleJumpToStep}
+        >
+          {renderCurrentStepFields()}
+        </SmartGoalStepShell>
+
+        {/* 3-year vision soft prompt (matches mockup 17) */}
+        {!isVisionPromptDismissed && currentStep === 0 ? (
           <section
-            className="hidden rounded-[20px] border border-app-line bg-app-surface/55 px-4 py-3 backdrop-blur md:flex md:items-center md:justify-between md:gap-4"
+            className="flex flex-col items-start gap-3 rounded-card bg-app-accent-soft px-4 py-3.5 text-[14px] text-app-ink sm:flex-row sm:items-center sm:px-5"
             aria-label="Tầm nhìn dài hạn"
           >
+            <Telescope className="size-5 shrink-0 text-app-accent" strokeWidth={1.8} aria-hidden="true" />
             {aspirationalVision ? (
-              <p className="min-w-0 text-sm font-semibold leading-6 text-app-ink-soft">
-                Mục tiêu này phục vụ tầm nhìn 3 năm: {aspirationalVision.summary}
+              <p className="min-w-0 flex-1 leading-relaxed">
+                <strong className="font-semibold">Mục tiêu này phục vụ tầm nhìn 3 năm:</strong>{" "}
+                {aspirationalVision.summary}
               </p>
             ) : (
               <>
-                <p className="min-w-0 text-sm leading-6 text-app-ink-soft">
-                  Muốn neo mục tiêu vào bức tranh 3 năm?
+                <p className="min-w-0 flex-1 leading-relaxed">
+                  Muốn neo mục tiêu vào bức tranh 3 năm của bạn?
                 </p>
-                <div className="flex shrink-0 flex-wrap gap-1.5">
+                <div className="flex shrink-0 items-center gap-2">
                   <Link
                     to="/vision"
-                    className="inline-flex min-h-9 items-center justify-center rounded-control border border-app-accent/15 bg-app-accent-subtle px-3 py-1.5 text-xs font-bold text-app-accent transition-colors duration-150 hover:bg-app-accent-soft focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-app-accent/30"
+                    className="inline-flex h-10 items-center justify-center rounded-[var(--app-radius-control)] border border-app-line bg-app-surface px-3.5 text-[14px] font-semibold text-app-ink transition-colors hover:bg-app-bg-subtle focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-app-accent/40"
                   >
                     Mở tầm nhìn
                   </Link>
                   <button
                     type="button"
-                    className="inline-flex min-h-9 items-center justify-center rounded-control px-3 py-1.5 text-xs font-bold text-app-ink-muted transition-colors duration-150 hover:bg-app-bg-subtle hover:text-app-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-app-accent/30"
+                    className="inline-flex h-10 items-center justify-center px-2.5 text-[14px] font-medium text-app-ink-muted hover:text-app-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-app-accent/40"
                     onClick={() => setIsVisionPromptDismissed(true)}
                   >
                     Bỏ qua
@@ -644,46 +736,8 @@ export function SMARTGoalSetup() {
             )}
           </section>
         ) : null}
-
-        <SmartGoalHero
-          focusArea={focusArea}
-          smartData={smartData}
-          currentStep={currentStep}
-          completedCount={completedCount}
-          totalSteps={totalSteps}
-          progressPercentage={progressPercentage}
-        />
-
-        <div ref={stepTopRef}>
-          <SmartGoalStepShell
-            stepIndex={currentStep}
-            totalSteps={totalSteps}
-            step={currentStepData}
-            headingRef={stepHeadingRef}
-            starterPreview={currentStarterPreview}
-            clarityItems={clarityItems}
-            clarityDoneCount={clarityDoneCount}
-            clarityProgress={clarityProgress}
-            summaryRows={summaryRows}
-            showReview={currentStepKey === "timeBound"}
-            currentStepError={shouldShowCurrentStepError ? currentStepError : null}
-            currentStepSoftWarning={currentStepSoftWarning}
-            isCurrentStepValid={isCurrentStepValid}
-            qualityFeedback={qualityFeedback}
-            smartData={smartData}
-            smartGoalStarter={smartGoalStarter}
-            onApplyStarter={(transformedText) => handleApplyStarterForStep(currentStepKey, transformedText)}
-            onJumpToStep={handleJumpToStep}
-            onBack={handleBack}
-            onNext={handleNext}
-            finalPrimaryCtaLabel="Tạo kế hoạch nhanh"
-            finalSecondaryCtaLabel="Kiểm tra khả thi nâng cao"
-            onFinalSecondaryAction={handleGoToFeasibility}
-          >
-            {renderCurrentStepFields()}
-          </SmartGoalStepShell>
-        </div>
       </div>
+
       {showCompletionBridge && (
         <CompletionBridge
           smartData={smartData}
@@ -696,6 +750,6 @@ export function SMARTGoalSetup() {
           }
         />
       )}
-    </PageShell>
+    </GuidedFlowShell>
   );
 }

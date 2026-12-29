@@ -100,7 +100,7 @@ export function TwelveWeekPremiumInsightSection({
                   <p className="mt-2 text-base font-semibold leading-7 text-app-ink">{suggestedNextWeekPlan?.focus}</p>
                   <p className="mt-2 text-sm leading-7 text-app-ink-soft">{suggestedNextWeekPlan?.rationale}</p>
                 </div>
-                <Badge className="bg-app-warm text-white hover:bg-app-warm">
+                <Badge className="bg-app-warm text-[var(--app-ink-on-warm)] hover:bg-app-warm">
                   {getWorkloadDecisionLabel(suggestedNextWeekPlan?.workloadDecision ?? "keep same")}
                 </Badge>
               </div>
@@ -133,7 +133,7 @@ export function TwelveWeekPremiumInsightSection({
               </p>
               <div className="mt-4 flex flex-wrap items-center gap-3">
                 <Button
-                  className="w-full sm:w-auto bg-app-warm text-white hover:bg-app-warm/90"
+                  className="w-full sm:w-auto bg-app-warm text-[var(--app-ink-on-warm)] hover:bg-app-warm/90"
                   onClick={onApplySuggestedPlan}
                 >
                   Đưa gợi ý vào câu trả lời
@@ -188,7 +188,7 @@ export function TwelveWeekPremiumInsightSection({
                 đọc.
               </p>
               <Button
-                className="mt-4 w-full sm:w-auto bg-app-warm text-white hover:bg-app-warm/90"
+                className="mt-4 w-full sm:w-auto bg-app-warm text-[var(--app-ink-on-warm)] hover:bg-app-warm/90"
                 onClick={onOpenPremiumInsights}
               >
                 Mở ôn lại Plus ngay

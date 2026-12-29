@@ -130,7 +130,7 @@ export function renderActionPreview(action: AssistantAction) {
           )}
           {p.startDate && (
             <div>
-              <span className="font-semibold text-app-ink">Ngày bắt đầu:</span> {p.startDate} (Review: {p.reviewDay})
+              <span className="font-semibold text-app-ink">Ngày bắt đầu:</span> {p.startDate} (Đánh giá: {p.reviewDay})
             </div>
           )}
           {p.tacticLoadPreference && (
@@ -183,7 +183,7 @@ export function renderActionPreview(action: AssistantAction) {
       return (
         <div className="mt-2 space-y-1 rounded bg-app-bg-subtle/60 dark:bg-white/5 p-2 text-xs text-app-ink-soft border border-app-line/40">
           <div>
-            <span className="font-semibold text-app-ink">Review tuần:</span> {p.weekNumber}
+            <span className="font-semibold text-app-ink">Đánh giá tuần:</span> {p.weekNumber}
           </div>
           {p.mainObstacle && (
             <div>
@@ -282,58 +282,59 @@ export function AssistantActionCard({
   };
 
   return (
-    <div className="mt-3 rounded-2xl border border-app-line/35 dark:border-white/10 bg-app-surface/60 backdrop-blur-sm p-3.5 shadow-sm hover:shadow-[0_4px_20px_rgba(0,0,0,0.06)] dark:hover:shadow-[0_4px_20px_rgba(0,0,0,0.15)] transition-all duration-300">
-      <div className="flex items-start gap-3">
-        <div className="mt-0.5 p-2 rounded-xl bg-app-bg-subtle/80 dark:bg-white/5 border border-app-line/35 dark:border-white/5 flex items-center justify-center shadow-sm backdrop-blur-sm">
+    <div className="mt-2.5 rounded-card border border-app-line bg-app-surface p-3.5 space-y-2.5">
+      <div className="flex items-start gap-2.5">
+        <div className="mt-0.5 flex size-8 shrink-0 items-center justify-center rounded-control bg-app-bg-subtle text-app-accent">
           {getIconForAction(action.type)}
         </div>
-        <div className="flex-1 min-w-0">
-          <p className="text-sm font-semibold text-app-ink truncate">{action.label}</p>
+        <div className="min-w-0 flex-1">
+          <p className="truncate text-[14px] font-semibold text-app-ink">{action.label}</p>
           {renderActionPreview(action)}
-          {status === "error" && errorMessage && (
-            <p className="mt-1 text-xs text-red-600 dark:text-red-300 font-medium">{errorMessage}</p>
-          )}
+          {status === "error" && errorMessage ? (
+            <p className="mt-1 text-xs font-medium text-app-status-error">{errorMessage}</p>
+          ) : null}
         </div>
-        {status === "pending" ? (
-          <div className="flex gap-1.5 ml-2 shrink-0">
-            <button
-              type="button"
-              onClick={() => onReject(action)}
-              className="rounded-full border border-app-line dark:border-white/10 bg-app-surface/80 dark:bg-white/5 px-3 py-1.5 text-xs font-semibold text-app-ink-soft hover:bg-app-bg-subtle dark:hover:bg-white/10 transition-all active:scale-90"
-            >
-              Từ chối
-            </button>
-            <button
-              type="button"
-              onClick={handleClick}
-              className="rounded-full bg-gradient-to-tr from-emerald-500 to-teal-600 px-3.5 py-1.5 text-xs font-bold text-white shadow-sm hover:shadow-[0_0_8px_rgba(16,185,129,0.3)] transition-all hover:scale-105 active:scale-90"
-            >
-              Đồng ý
-            </button>
-          </div>
-        ) : status === "done" ? (
-          <div className="ml-2 shrink-0">{getDoneBadge()}</div>
-        ) : (
-          <span
-            className={`rounded px-2.5 py-1.5 text-xs font-semibold shrink-0 ${
-              status === "rejected"
-                ? "bg-app-bg-subtle text-app-ink-soft"
-                : status === "error"
-                  ? "bg-red-500/10 text-red-600 dark:text-red-300 border border-red-500/20"
-                  : "bg-app-accent-soft text-app-accent"
-            }`}
-          >
-            {status === "executing" && (
-              <>
-                <span className="inline-block h-3 w-3 animate-spin rounded-full border-2 border-app-accent border-t-transparent align-middle mr-1.5" />
-                Đang làm...
-              </>
-            )}
-            {status === "rejected" && "Đã từ chối"}
-            {status === "error" && "Lỗi"}
-          </span>
-        )}
       </div>
+
+      {status === "pending" ? (
+        <div className="flex items-center gap-2 pt-0.5">
+          <button
+            type="button"
+            onClick={handleClick}
+            className="min-h-9 flex-1 rounded-control bg-app-accent px-3.5 py-1.5 text-[13px] font-semibold text-[var(--app-ink-on-accent)] transition-colors hover:bg-app-accent-hover"
+          >
+            Đồng ý
+          </button>
+          <button
+            type="button"
+            onClick={() => onReject(action)}
+            className="min-h-9 rounded-control border border-app-line bg-app-surface px-3.5 py-1.5 text-[13px] font-semibold text-app-ink transition-colors hover:bg-app-bg-subtle"
+          >
+            Từ chối
+          </button>
+        </div>
+      ) : status === "done" ? (
+        <div>{getDoneBadge()}</div>
+      ) : (
+        <span
+          className={`inline-flex items-center rounded-control px-2.5 py-1 text-xs font-semibold ${
+            status === "rejected"
+              ? "bg-app-bg-subtle text-app-ink-muted"
+              : status === "error"
+                ? "border border-app-status-error/30 bg-app-status-error/10 text-app-status-error"
+                : "bg-app-accent-soft text-app-accent"
+          }`}
+        >
+          {status === "executing" ? (
+            <>
+              <span className="mr-1.5 inline-block size-3 animate-spin rounded-full border-2 border-app-accent border-t-transparent" />
+              Đang làm...
+            </>
+          ) : null}
+          {status === "rejected" ? "Đã từ chối" : null}
+          {status === "error" ? "Lỗi" : null}
+        </span>
+      )}
     </div>
   );
 }

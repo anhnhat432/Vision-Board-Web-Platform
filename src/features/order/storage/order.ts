@@ -126,3 +126,33 @@ export function createLocalOrder(input: CreateLocalOrderInput): LocalOrderV2 {
   saveOrders([order, ...getOrders()]);
   return order;
 }
+
+export function updateLocalOrder(id: string, input: CreateLocalOrderInput): LocalOrderV2 | null {
+  const orders = getOrders();
+  const idx = orders.findIndex((item) => item.id === id);
+  if (idx < 0) return null;
+
+  const existing = orders[idx];
+  const updated: LocalOrderV2 = {
+    ...existing,
+    updatedAt: new Date().toISOString(),
+    status: input.status ?? existing.status,
+    lines: input.lines,
+    subtotalVnd: input.subtotalVnd,
+    shippingVnd: input.shippingVnd,
+    totalVnd: input.totalVnd,
+    discount: input.discount,
+    fullName: input.fullName,
+    email: input.email,
+    phone: input.phone,
+    shippingAddress: input.shippingAddress,
+    goalId: input.goalId,
+    goalTitle: input.goalTitle,
+    keywords: input.keywords,
+    note: input.note,
+  };
+  const nextOrders = [...orders];
+  nextOrders[idx] = updated;
+  saveOrders(nextOrders);
+  return updated;
+}

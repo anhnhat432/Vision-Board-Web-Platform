@@ -80,7 +80,7 @@ export function DeleteCloudWorkspaceDialog({
             Hủy
           </AlertDialogCancel>
           <AlertDialogAction
-            className="w-full bg-[color:var(--color-danger-fg)] text-white hover:bg-[color:var(--color-danger-fg)]/90 focus:bg-[color:var(--color-danger-fg)]/90 disabled:opacity-50"
+            className="w-full bg-app-status-error text-white hover:bg-app-status-error/90 focus:bg-app-status-error/90 disabled:opacity-50 dark:text-[var(--app-ink-on-accent)]"
             disabled={isLoading || !isConfirmed}
             onClick={(event) => {
               event.preventDefault();

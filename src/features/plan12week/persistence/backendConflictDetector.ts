@@ -266,7 +266,7 @@ function detectWeeklyReviewConflicts(
         backendId: backendWeek.id,
         localValue: localOutput,
         backendValue: backendOutput,
-        message: `Kết quả review tuần ${weekNumber} khác nhau giữa thiết bị và máy chủ.`,
+        message: `Kết quả đánh giá tuần ${weekNumber} khác nhau giữa thiết bị và máy chủ.`,
       });
     }
 
@@ -283,7 +283,7 @@ function detectWeeklyReviewConflicts(
         backendId: backendWeek.id,
         localValue: localPriority,
         backendValue: backendPriority,
-        message: `Ưu tiên tiếp theo trong review tuần ${weekNumber} khác nhau giữa thiết bị và máy chủ.`,
+        message: `Ưu tiên tiếp theo trong đánh giá tuần ${weekNumber} khác nhau giữa thiết bị và máy chủ.`,
       });
     }
 
@@ -296,7 +296,7 @@ function detectWeeklyReviewConflicts(
         backendId: backendWeek.id,
         localValue: String(localScore),
         backendValue: String(backendScore),
-        message: `Điểm review tuần ${weekNumber} khác nhau giữa thiết bị và máy chủ.`,
+        message: `Điểm đánh giá tuần ${weekNumber} khác nhau giữa thiết bị và máy chủ.`,
       });
     }
   });

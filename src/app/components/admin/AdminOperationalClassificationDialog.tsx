@@ -167,12 +167,12 @@ export function AdminOperationalClassificationDialog({
 
         <div className="grid gap-4">
           {targetType === "user" ? (
-            <p className="rounded-lg border border-app-status-warning/30 bg-app-status-warning/10 p-3 text-sm text-app-status-warning">
+            <p className="rounded-xl border border-app-status-warning/30 bg-[var(--app-status-warning-soft)] p-3 text-sm text-app-status-warning">
               Phân loại tài khoản sẽ áp dụng cho Plus, thanh toán và in ấn trong báo cáo.
             </p>
           ) : null}
           {disableRealCategory && disabledRealCategoryReason ? (
-            <p className="rounded-lg border border-app-status-warning/30 bg-app-status-warning/10 p-3 text-sm text-app-status-warning">
+            <p className="rounded-xl border border-app-status-warning/30 bg-[var(--app-status-warning-soft)] p-3 text-sm text-app-status-warning">
               {disabledRealCategoryReason}
             </p>
           ) : null}

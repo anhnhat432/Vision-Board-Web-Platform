@@ -24,7 +24,7 @@ export function AdminPagination({
 
   return (
     <nav
-      aria-label={"Phân trang " + itemLabel}
+      aria-label={`Phân trang ${itemLabel}`}
       className={cn(
         "flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between",
         className,
@@ -39,6 +39,7 @@ export function AdminPagination({
           variant="outline"
           size="sm"
           aria-label="Trang trước"
+          className="h-10 rounded-[10px] border-app-line bg-app-surface px-3.5 text-app-ink hover:bg-app-bg-subtle"
           disabled={disabled || page <= 1}
           onClick={() => onPageChange(page - 1)}
         >
@@ -50,6 +51,7 @@ export function AdminPagination({
           variant="outline"
           size="sm"
           aria-label="Trang sau"
+          className="h-10 rounded-[10px] border-app-line bg-app-surface px-3.5 text-app-ink hover:bg-app-bg-subtle"
           disabled={disabled || page >= boundedTotalPages}
           onClick={() => onPageChange(page + 1)}
         >

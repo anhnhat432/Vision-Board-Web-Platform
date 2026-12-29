@@ -1,5 +1,5 @@
 import { type MutableRefObject, useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { ChevronDown, SlidersHorizontal } from "lucide-react";
+import { ArrowLeft, SlidersHorizontal } from "lucide-react";
 import { Link, useNavigate } from "react-router";
 import { toast } from "sonner";
 
@@ -11,21 +11,17 @@ import {
   parsePendingSMARTGoal,
   parseSmartGoal,
 } from "@/lib/smart-goal";
-import { AutoSaveIndicator } from "../components/AutoSaveIndicator";
-import { CoreFlowGateState } from "../components/CoreFlowGateState";
-import { CoreFlowProgress } from "../components/CoreFlowProgress";
-import { MotionFadeIn } from "../components/motion";
-import { PageShell } from "../components/PageShell";
 import { ScreenGuide } from "../components/ScreenGuide";
 import { SCREEN_GUIDES } from "../components/screen-guides";
-import { cn } from "../components/ui/utils";
+import { GuidedFlowLockedGate, GuidedFlowShell } from "../components/shared/GuidedFlowShell";
+import { Button } from "../components/ui/button";
+import { FormSkeleton } from "../components/ui/skeleton";
 import { useDirtyFormGuard } from "../hooks/useDirtyFormGuard";
 import { useSaveStatus } from "../hooks/useSaveStatus";
 import { useScrollToTopOnChange } from "../hooks/useScrollToTopOnChange";
 import { trackAnalyticsEvent } from "../utils/analytics";
 import { getScoredLifeArea, hasRealLifeBalance } from "../utils/core-flow-guard";
-import { APP_STORAGE_KEYS, getLifeAreaLabel, getUserData } from "../utils/storage";
-import { FeasibilityBalanceScale } from "./FeasibilityCheck/components/FeasibilityBalanceScale";
+import { APP_STORAGE_KEYS, getUserData } from "../utils/storage";
 import { FeasibilityStepShell } from "./FeasibilityCheck/components/FeasibilityStepShell";
 import { ResultStep } from "./FeasibilityCheck/components/ResultStep";
 import { QUESTIONS } from "./FeasibilityCheck/constants";
@@ -306,16 +302,10 @@ export function FeasibilityCheck() {
 
   if (setupState === "checking") {
     return (
-      <>
+      <GuidedFlowShell step={4} onExit={() => navigate("/")}>
         <ScreenGuide {...SCREEN_GUIDES.feasibility} autoOpen />
-        <CoreFlowGateState
-          currentStepId="feasibility"
-          eyebrow="Kiểm tra"
-          title="Đang chuẩn bị phần kiểm tra tính thực tế"
-          description="Đang đọc lại mục tiêu và dữ liệu trọng tâm trước khi bắt đầu."
-          loading
-        />
-      </>
+        <FormSkeleton aria-label="Đang chuẩn bị bước kiểm tra khả thi" />
+      </GuidedFlowShell>
     );
   }
 
@@ -323,13 +313,13 @@ export function FeasibilityCheck() {
     return (
       <>
         <ScreenGuide {...SCREEN_GUIDES.feasibility} autoOpen />
-        <CoreFlowGateState
-          currentStepId="life_balance"
-          eyebrow="Kiểm tra"
-          title="Hoàn thành bước cân bằng trước"
-          description="Phần kiểm tra cần điểm cân bằng thật để biết mục tiêu đang dựa trên khu vực nào."
-          actionLabel="Bắt đầu cân bằng"
-          onAction={() => navigate("/onboarding")}
+        <GuidedFlowLockedGate
+          step={4}
+          title="Cần một mục tiêu để kiểm tra"
+          description="Chấm 8 mảng và viết mục tiêu trước, rồi quay lại đây."
+          primaryLabel="Bắt đầu chấm điểm"
+          onPrimaryAction={() => navigate("/onboarding")}
+          onSecondaryAction={() => navigate("/")}
         />
       </>
     );
@@ -339,45 +329,29 @@ export function FeasibilityCheck() {
     return (
       <>
         <ScreenGuide {...SCREEN_GUIDES.feasibility} autoOpen />
-        <CoreFlowGateState
-          currentStepId="life_insight"
-          eyebrow="Kiểm tra"
+        <GuidedFlowLockedGate
+          step={4}
           title="Chọn trọng tâm trước"
-          description="Bạn đã có dữ liệu cân bằng nhưng chưa chọn lĩnh vực ưu tiên cho mục tiêu này."
-          actionLabel="Mở bước chọn trọng tâm"
-          onAction={() => navigate("/life-insight")}
+          description="Bạn đã có điểm 8 mảng nhưng chưa chọn mảng trọng tâm. Chọn một mảng rồi quay lại đây."
+          primaryLabel="Chọn trọng tâm"
+          onPrimaryAction={() => navigate("/life-insight")}
+          onSecondaryAction={() => navigate("/")}
         />
       </>
     );
   }
 
-  if (setupState === "needs_smart_goal") {
+  if (setupState === "needs_smart_goal" || !pendingGoal || wheelScore === null) {
     return (
       <>
         <ScreenGuide {...SCREEN_GUIDES.feasibility} autoOpen />
-        <CoreFlowGateState
-          currentStepId="smart_goal"
-          eyebrow="Kiểm tra"
-          title="Viết mục tiêu trước"
-          description="Phần kiểm tra cần một mục tiêu đủ rõ về kết quả, chỉ số, mức cam kết và thời hạn."
-          actionLabel="Viết mục tiêu"
-          onAction={() => navigate("/smart-goal-setup")}
-        />
-      </>
-    );
-  }
-
-  if (!pendingGoal || wheelScore === null) {
-    return (
-      <>
-        <ScreenGuide {...SCREEN_GUIDES.feasibility} autoOpen />
-        <CoreFlowGateState
-          currentStepId="smart_goal"
-          eyebrow="Kiểm tra"
-          title="Thiếu dữ liệu để kiểm tra"
-          description="Chưa đủ thông tin mục tiêu hoặc điểm trọng tâm. Quay lại bước viết mục tiêu để tiếp tục."
-          actionLabel="Viết mục tiêu"
-          onAction={() => navigate("/smart-goal-setup")}
+        <GuidedFlowLockedGate
+          step={4}
+          title="Cần một mục tiêu để kiểm tra"
+          description="Chấm 8 mảng và viết mục tiêu trước, rồi quay lại đây."
+          primaryLabel="Viết mục tiêu"
+          onPrimaryAction={() => navigate("/smart-goal-setup")}
+          onSecondaryAction={() => navigate("/")}
         />
       </>
     );
@@ -531,197 +505,138 @@ export function FeasibilityCheck() {
     setCurrentStep(nextStep >= 0 ? nextStep : Math.min(currentStep, nextQuestions.length - 1));
   };
 
-  const autoSave = <AutoSaveIndicator status={saveStatus} lastSavedAt={lastSavedAt} />;
+  const savedLabel = saveStatus === "saving" ? "Đang lưu..." : "Đã lưu";
   const resultAnswers = buildFeasibilityAnswersWithDefaults(answers);
 
   if (result) {
     return (
-      <PageShell maxWidth="md">
+      <GuidedFlowShell
+        step={4}
+        savedLabel={savedLabel}
+        onExit={() => navigate("/")}
+        footer={
+          <>
+            <Button
+              type="button"
+              variant="outline"
+              onClick={handleAdjustGoal}
+              className="h-11 bg-app-surface px-4 text-[14px]"
+            >
+              Sửa mục tiêu
+            </Button>
+            <Button type="button" size="lg" onClick={handleContinueToPlan}>
+              Lập kế hoạch
+            </Button>
+          </>
+        }
+      >
         <ScreenGuide {...SCREEN_GUIDES.feasibility} autoOpen />
-        <div className="space-y-4 sm:space-y-6">
-          <div>
-            <CoreFlowProgress
-              currentStepId="feasibility"
-              onExit={() => navigate("/")}
-              className="mb-1 sm:mb-2"
-              compactOnMobile
-            />
-            <div className="flex justify-end">{autoSave}</div>
-          </div>
-
-          <ResultStep
-            result={result}
-            focusArea={focusArea}
-            pendingGoal={pendingGoal}
-            onContinue={handleContinueToPlan}
-            onAdjustGoal={handleAdjustGoal}
-            answers={resultAnswers}
-          />
-        </div>
-      </PageShell>
+        <ResultStep
+          result={result}
+          focusArea={focusArea}
+          pendingGoal={pendingGoal}
+          onContinue={handleContinueToPlan}
+          onAdjustGoal={handleAdjustGoal}
+          answers={resultAnswers}
+        />
+      </GuidedFlowShell>
     );
   }
 
+  const isFirstQuestion = currentStep === 0;
+  const isLastQuestion = currentStep === totalSteps - 1;
+
   return (
-    <PageShell maxWidth="xl">
-      <ScreenGuide {...SCREEN_GUIDES.feasibility} autoOpen />
-      <div className="space-y-4 sm:space-y-6">
-        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between sm:gap-4">
-          <div className="flex-1">
-            <CoreFlowProgress
-              currentStepId="feasibility"
-              onExit={() => navigate("/")}
-              className="mb-1 sm:mb-2"
-              compactOnMobile
-            />
-          </div>
-          <div className="shrink-0 flex items-center justify-end">{autoSave}</div>
-        </div>
-
-        <section aria-labelledby="feasibility-title">
-          <p className="text-xs font-semibold uppercase tracking-[0.18em] text-app-ink-muted">
-            {getLifeAreaLabel(focusArea)} · Hiệu chuẩn khả thi
-          </p>
-          <h1
-            id="feasibility-title"
-            className="mt-2 break-words font-serif text-[27px] font-medium leading-[var(--text-5xl--line-height)] tracking-[-0.02em] text-app-ink sm:mt-3 sm:text-4xl sm:leading-tight"
+    <GuidedFlowShell
+      step={4}
+      savedLabel={savedLabel}
+      onExit={() => navigate("/")}
+      footer={
+        <div data-feasibility-mobile-action-bar className="flex w-full items-center justify-between gap-3">
+          <Button
+            type="button"
+            variant="outline"
+            onClick={handleBack}
+            disabled={isFirstQuestion}
+            className="h-11 bg-app-surface px-3 sm:px-4"
+            aria-label="Quay lại"
           >
-            Hiệu chuẩn cán cân khả thi
-          </h1>
-          <p className="mt-1.5 max-w-2xl break-words text-[13px] leading-[var(--text-sm--line-height)] text-app-ink-soft sm:mt-2 sm:text-sm sm:leading-6">
-            Cùng chuẩn bị hành trang phù hợp để đảm bảo kế hoạch 12 tuần của bạn chắc thắng.
+            <ArrowLeft className="size-[18px]" aria-hidden="true" />
+            <span className="hidden sm:inline">Quay lại</span>
+          </Button>
+
+          <Button
+            type="button"
+            size="lg"
+            onClick={handleNext}
+            disabled={!selectedAnswer}
+            aria-describedby={!selectedAnswer ? `feasibility-question-${currentQuestion.id}-next-hint` : undefined}
+          >
+            {isLastQuestion ? "Xem phân tích khả thi" : "Tiếp theo"}
+          </Button>
+        </div>
+      }
+    >
+      <ScreenGuide {...SCREEN_GUIDES.feasibility} autoOpen />
+
+      <div className="space-y-6">
+        {showRestoreBanner ? (
+          <div className="flex flex-col gap-3 rounded-card bg-[color:var(--color-warning-bg)] px-4 py-3.5 text-[14px] text-[color:var(--color-warning-fg)] sm:flex-row sm:items-center sm:justify-between">
+            <div className="space-y-0.5">
+              <p className="font-semibold">Phát hiện câu trả lời cũ</p>
+              <p className="text-[13px] leading-relaxed">
+                Bạn vừa cập nhật mục tiêu SMART. Bạn có muốn khôi phục các câu trả lời khả thi trước đó không?
+              </p>
+            </div>
+            <div className="flex shrink-0 items-center gap-2">
+              <Button type="button" variant="outline" size="sm" onClick={handleDiscardBackup} className="bg-app-surface">
+                Bỏ qua
+              </Button>
+              <Button type="button" size="sm" onClick={handleRestoreAnswers}>
+                Khôi phục
+              </Button>
+            </div>
+          </div>
+        ) : null}
+
+        <FeasibilityStepShell
+          currentQuestion={currentQuestion}
+          currentStep={currentStep}
+          totalSteps={totalSteps}
+          answeredQuestionCount={answeredQuestionCount}
+          selectedAnswer={selectedAnswer}
+          onAnswerChange={handleAnswerChange}
+          onBack={handleBack}
+          onNext={handleNext}
+          targetRef={questionTopRef}
+          headingRef={questionHeadingRef}
+          hideActionBar
+        />
+
+        <p className="text-[14px] leading-relaxed text-app-ink-muted">
+          Mục tiêu: {pendingGoal.specific.replace(/[.。]+$/, "")}.{" "}
+          <Link to="/smart-goal-setup" className="font-semibold text-app-accent hover:underline">
+            Sửa
+          </Link>
+        </p>
+
+        <div className="flex flex-col items-start gap-3 rounded-card bg-app-accent-soft px-4 py-3.5 text-[14px] text-app-ink sm:flex-row sm:items-center sm:px-5">
+          <SlidersHorizontal className="size-5 shrink-0 text-app-accent" strokeWidth={1.8} aria-hidden="true" />
+          <p className="flex-1 leading-relaxed">
+            {showAdvancedQuestions
+              ? "Đang mở đầy đủ 7 câu về thời gian, năng lượng, tự tin, độ rõ ràng, trở ngại, thói quen và nguồn lực."
+              : "Muốn kết quả sát hơn? Trả lời thêm 4 câu về trở ngại, thói quen và nguồn lực."}
           </p>
-
-          <MotionFadeIn>
-            <div className="mt-3 rounded-card border border-app-line bg-app-bg-subtle p-3.5 shadow-app-sm sm:mt-6 sm:p-5">
-              <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between sm:gap-4">
-                <div className="min-w-0">
-                  <p className="mb-1.5 text-[11px] font-bold uppercase tracking-wider text-app-ink-muted sm:mb-2 sm:text-xs">
-                    Mục tiêu của bạn
-                  </p>
-                  <p className="break-words text-[13px] font-bold leading-[var(--text-sm--line-height)] text-app-ink sm:text-sm sm:leading-relaxed">
-                    {pendingGoal.specific}
-                  </p>
-                </div>
-                <Link
-                  to="/smart-goal-setup"
-                  className="inline-flex min-h-11 shrink-0 items-center justify-center rounded-control px-3 py-2 text-xs font-bold leading-tight text-app-accent transition-colors hover:text-app-accent-hover hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-app-accent/30 sm:-m-2"
-                >
-                  Sửa mục tiêu ✏️
-                </Link>
-              </div>
-              <div className="mt-2.5 flex flex-wrap gap-2 text-xs sm:mt-4">
-                <span className="rounded-pill bg-app-accent text-white px-3 py-1 font-semibold shadow-app-sm">
-                  {getLifeAreaLabel(focusArea)}
-                </span>
-                <span className="rounded-pill border border-app-line bg-app-surface px-3 py-1 font-semibold text-app-ink-soft">
-                  Điểm nền tảng: {wheelScore}/10
-                </span>
-              </div>
-            </div>
-          </MotionFadeIn>
-
-          {/* Banner khôi phục câu trả lời cũ */}
-          {showRestoreBanner && (
-            <MotionFadeIn>
-              <div className="mt-4 flex flex-col gap-3 rounded-card border border-app-status-warning/30 bg-app-status-warning/5 p-3.5 sm:flex-row sm:items-center sm:justify-between sm:gap-4 sm:p-4">
-                <div className="space-y-1">
-                  <p className="text-sm font-bold text-app-status-warning flex items-center gap-1.5">
-                    <span>💡</span> Phát hiện câu trả lời cũ
-                  </p>
-                  <p className="text-xs text-app-ink-soft leading-normal">
-                    Bạn vừa cập nhật mục tiêu SMART. Bạn có muốn khôi phục lại các câu trả lời khả thi trước đó không?
-                  </p>
-                </div>
-                <div className="flex items-center gap-2.5 shrink-0">
-                  <button
-                    type="button"
-                    onClick={handleDiscardBackup}
-                    className="inline-flex min-h-11 items-center justify-center px-3.5 py-1.5 text-xs font-semibold rounded-control border border-app-line bg-app-surface text-app-ink-soft hover:bg-app-bg-subtle transition-all duration-200"
-                  >
-                    Bỏ qua
-                  </button>
-                  <button
-                    type="button"
-                    onClick={handleRestoreAnswers}
-                    className="inline-flex min-h-11 items-center justify-center px-4 py-1.5 text-xs font-bold rounded-control bg-app-accent text-white hover:bg-app-accent-hover transition-all duration-200 shadow-app-sm"
-                  >
-                    Khôi phục ✏️
-                  </button>
-                </div>
-              </div>
-            </MotionFadeIn>
-          )}
-        </section>
-
-        {/* Layout Grid 2 cột trên Desktop (cột cán cân sticky), di động cán cân đảo xuống dưới câu hỏi */}
-        <div className="mt-4 flex flex-col gap-4 md:grid md:grid-cols-12 md:items-start md:gap-8 lg:mt-8">
-          {/* Cột trái chứa câu hỏi khảo sát */}
-          <div className="order-1 md:col-span-7 w-full">
-            <div className="mb-3 rounded-card border border-app-line bg-app-surface/70 p-3 shadow-app-sm sm:mb-4 sm:p-4">
-              <div className="flex flex-col gap-2.5 sm:flex-row sm:items-start sm:justify-between sm:gap-3">
-                <div className="min-w-0 space-y-1">
-                  <p className="text-xs font-bold uppercase tracking-[0.18em] text-app-ink-muted">
-                    Mặc định 3 câu cốt lõi
-                  </p>
-                  <p className="hidden text-[13.5px] leading-[var(--text-base--line-height)] text-app-ink-soft sm:block sm:text-sm sm:leading-6">
-                    Time, Energy và Confidence là đủ để tạo kết quả khả thi. Mở phần nâng cao nếu bạn muốn tinh chỉnh
-                    thêm Clarity, Obstacle, Routine và Resources.
-                  </p>
-                </div>
-                <button
-                  type="button"
-                  onClick={handleAdvancedToggle}
-                  aria-expanded={showAdvancedQuestions}
-                  className="inline-flex min-h-11 shrink-0 items-center justify-center gap-2 rounded-control border border-app-line bg-app-surface px-3.5 py-2 text-sm font-bold leading-tight text-app-ink transition-all duration-200 hover:bg-app-bg-subtle focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-app-accent/30 sm:px-4 sm:py-2.5"
-                >
-                  <SlidersHorizontal className="h-4 w-4 text-app-accent" aria-hidden="true" />
-                  {showAdvancedQuestions ? "Ẩn nâng cao" : "Mở nâng cao"}
-                  <ChevronDown
-                    className={cn(
-                      "h-4 w-4 text-app-ink-muted transition-transform",
-                      showAdvancedQuestions && "rotate-180",
-                    )}
-                    aria-hidden="true"
-                  />
-                </button>
-              </div>
-              <div className="mt-2 flex flex-wrap gap-2 text-xs font-semibold sm:mt-3">
-                <span className="rounded-pill bg-app-accent-soft px-3 py-1 text-app-accent">
-                  {CORE_QUESTION_IDS.length} câu cốt lõi
-                </span>
-                <span
-                  className={cn(
-                    "rounded-pill border px-3 py-1",
-                    showAdvancedQuestions
-                      ? "border-app-accent/25 bg-app-accent-soft text-app-accent"
-                      : "border-app-line bg-app-bg-subtle text-app-ink-muted",
-                  )}
-                >
-                  {ADVANCED_QUESTION_IDS.length} câu nâng cao tùy chọn
-                </span>
-              </div>
-            </div>
-            <FeasibilityStepShell
-              currentQuestion={currentQuestion}
-              currentStep={currentStep}
-              totalSteps={totalSteps}
-              answeredQuestionCount={answeredQuestionCount}
-              selectedAnswer={selectedAnswer}
-              onAnswerChange={handleAnswerChange}
-              onBack={handleBack}
-              onNext={handleNext}
-              targetRef={questionTopRef}
-              headingRef={questionHeadingRef}
-            />
-          </div>
-
-          {/* Cột phải chứa Cán cân (Desktop nằm bên cạnh sticky; Mobile nằm dưới câu hỏi làm preview) */}
-          <div className="order-2 md:col-span-5 w-full md:sticky md:top-24">
-            <FeasibilityBalanceScale answers={answers} />
-          </div>
+          <button
+            type="button"
+            onClick={handleAdvancedToggle}
+            aria-expanded={showAdvancedQuestions}
+            className="inline-flex min-h-11 shrink-0 items-center justify-center rounded-[var(--app-radius-control)] border border-app-line bg-app-surface px-4 py-2 text-[14px] font-semibold leading-tight text-app-ink transition-colors hover:bg-app-bg-subtle focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-app-accent/40"
+          >
+            {showAdvancedQuestions ? "Ẩn nâng cao" : "Mở nâng cao"}
+          </button>
         </div>
       </div>
-    </PageShell>
+    </GuidedFlowShell>
   );
 }

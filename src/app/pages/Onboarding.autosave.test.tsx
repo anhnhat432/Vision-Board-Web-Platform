@@ -48,7 +48,7 @@ describe("Onboarding autosave", () => {
       </MemoryRouter>,
     );
 
-    await user.click(await screen.findByRole("button", { name: /Mở bản đồ cuộc sống/i }));
+    await user.click(await screen.findByRole("button", { name: /Bắt đầu chấm điểm/i }));
 
     const firstSlider = screen.getAllByRole("slider")[0];
     fireEvent.change(firstSlider, { target: { value: "6" } });

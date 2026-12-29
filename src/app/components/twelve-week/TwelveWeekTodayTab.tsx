@@ -1,22 +1,21 @@
 import {
   ArrowRight,
+  BatteryFull,
+  BatteryLow,
+  BatteryMedium,
   CalendarClock,
   CalendarPlus,
   Check,
   CheckCircle2,
   ChevronDown,
   Crown,
-  Gauge,
-  ListChecks,
   Loader2,
-  Sparkles,
   X,
 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
-import { SecondaryPanel } from "@/app/components/layout/SecondaryPanel";
+import { MamArtwork, MamSpeechBubble, OwlBadge } from "@/app/components/shared/MascotArtwork";
+import { dispatchOpenAssistant } from "@/app/features/assistant/AIAssistant";
 import { emitPetEvent } from "@/app/features/pet/petEvents";
-
-import { MotionStaggerItem, MotionStaggerList } from "@/app/components/motion";
 import type { RescueModeStatus } from "@/features/plan12week/logic";
 import { getUpcomingStrategicBlock } from "@/features/plan12week/logic/timeBlocks";
 import { formatCalendarDate } from "../../utils/storage";
@@ -30,9 +29,7 @@ import {
 } from "../../utils/twelve-week-system-ui";
 import { EmptyTaskIllustration, ZenLeafIllustration } from "../illustrations";
 import { EmptyState } from "../states";
-import { Badge } from "../ui/badge";
 import { Button } from "../ui/button";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "../ui/card";
 import { Checkbox } from "../ui/checkbox";
 import { Textarea } from "../ui/textarea";
 import { useReducedMotion } from "../ui/use-reduced-motion";
@@ -56,6 +53,8 @@ interface TwelveWeekTodayTabProps {
   currentWeekRange: WeekRange | null;
   currentPlanFocus: string;
   reviewDueToday: boolean;
+  /** Suppress the inline yellow review-due strip when the top TwelveWeekSystemNotices banner is already shown. */
+  suppressReviewDueBanner?: boolean;
   reviewStatusLabel: string;
   currentWeekScoreValue: number;
   weekCompletion: WeekCompletionSummary;
@@ -87,20 +86,9 @@ interface TwelveWeekTodayTabProps {
   onSaveCheckIn: () => void;
   onOpenWeekTab?: () => void;
   onNavigateToSetup?: () => void;
-  /**
-   * Optional rule-based rescue status. When provided and severity !== 'none',
-   * a gentle rescue nudge is rendered above the primary hero with up to 3
-   * suggestions tailored to the current triggers. Pure presentation — no
-   * automatic side effects.
-   */
   rescueStatus?: RescueModeStatus | null;
   onPickTinyTask?: () => void;
   onReviewPlan?: () => void;
-  /**
-   * Overdue task actions. Each callback is optional; the corresponding button
-   * is only rendered when the callback is provided. Helpers handle their own
-   * validation and toast feedback — the row UI just dispatches.
-   */
   onRescheduleTaskWithinWeek?: (taskId: string) => void;
   onRescheduleTaskToNextWeek?: (taskId: string) => void;
   onSkipNonCoreTask?: (taskId: string) => void;
@@ -132,17 +120,14 @@ function getTaskCommitmentQuote(system: TwelveWeekSystem, task: TwelveWeekTaskIn
   return want ? `“${truncateCommitmentReminder(want)}”` : null;
 }
 
-function getMoodOptionStyle(value: DailyMood, isActive: boolean): string {
-  if (!isActive) {
-    return "border-app-line bg-app-surface text-app-ink-soft hover:bg-app-bg-subtle hover:border-app-line-strong hover:scale-[1.02] active:scale-[0.98] transition-[background-color,color,border-color,box-shadow,opacity,transform] duration-300 rounded-card-lg shadow-none";
-  }
+function getMoodBatteryIcon(value: DailyMood) {
   switch (value) {
     case "low":
-      return "border-app-status-info/40 bg-app-status-info/10 text-app-status-info dark:bg-app-status-info/20 dark:text-app-status-info font-bold shadow-app-sm transition-[background-color,color,border-color,box-shadow,opacity,transform] duration-300 rounded-card-lg scale-[1.03] ring-2 ring-app-status-info/20";
+      return BatteryLow;
     case "high":
-      return "border-app-energy/40 bg-app-energy/10 text-app-energy dark:bg-app-energy/20 dark:text-app-energy font-bold shadow-app-sm transition-[background-color,color,border-color,box-shadow,opacity,transform] duration-300 rounded-card-lg scale-[1.03] ring-2 ring-app-energy/20";
+      return BatteryFull;
     default:
-      return "border-app-accent/40 bg-app-accent-subtle text-app-accent dark:bg-app-accent/20 dark:text-app-accent font-bold shadow-app-sm transition-[background-color,color,border-color,box-shadow,opacity,transform] duration-300 rounded-card-lg scale-[1.03] ring-2 ring-app-accent/20";
+      return BatteryMedium;
   }
 }
 
@@ -150,6 +135,7 @@ export function TwelveWeekTodayTab({
   system,
   currentWeek,
   reviewDueToday,
+  suppressReviewDueBanner = false,
   weekCompletion,
   coreTacticCount,
   optionalTacticCount,
@@ -164,7 +150,7 @@ export function TwelveWeekTodayTab({
   hasPlanTasks = currentWeekTasksCount > 0 || todayQueue.length > 0,
   hasLeadMetrics = coreTacticCount + optionalTacticCount > 0,
   firstPriorityTask,
-  secondaryTodayTasks,
+  secondaryTodayTasks = [],
   hasSmartRescue,
   rescuePlanSummary,
   dailyMood,
@@ -189,10 +175,6 @@ export function TwelveWeekTodayTab({
   void overdueOpenCount;
   void optionalOpenThisWeekCount;
   void todayRemainingCount;
-  void weekCompletion;
-  const secondaryPreviewTasks = secondaryTodayTasks.slice(0, 2);
-  const remainingSecondaryTasks = Math.max(secondaryTodayTasks.length - secondaryPreviewTasks.length, 0);
-  const _rescueModes: ReentryMode[] = ["restart", "lighten", "push"];
   const checkInTotal = todayQueue.length || currentWeekTasksCount || 1;
   const primaryTask = firstPriorityTask && !firstPriorityTask.completed ? firstPriorityTask : null;
   const hasPrimaryTask = Boolean(firstPriorityTask);
@@ -206,11 +188,11 @@ export function TwelveWeekTodayTab({
   const [isSavingCheckIn, setIsSavingCheckIn] = useState(false);
   const [optimisticTaskCompletionById, setOptimisticTaskCompletionById] = useState<Record<string, boolean>>({});
   const [isHeroDismissed, setIsHeroDismissed] = useState(false);
+  const [showCheckInHistory, setShowCheckInHistory] = useState(false);
   const [isCheckInCardInView, setIsCheckInCardInView] = useState(true);
   const checkInCardRef = useRef<HTMLDivElement | null>(null);
   const upcomingStrategicBlock = getUpcomingStrategicBlock(system.weeklyTimeBlocks, new Date());
   const prefersReducedMotion = useReducedMotion();
-  const fadeInClassName = "min-w-0";
   const loadingIconClassName = prefersReducedMotion ? "h-4 w-4" : "h-4 w-4 animate-spin";
 
   const canUseOverdueTaskActions = Boolean(
@@ -245,17 +227,13 @@ export function TwelveWeekTodayTab({
   };
 
   const handleTaskCompletionChange = (taskId: string, completed: boolean) => {
-    // Ngăn chặn click trùng lặp khi task đang trong trạng thái xử lý optimistic
-    if (taskId in optimisticTaskCompletionById) {
-      return;
-    }
+    if (taskId in optimisticTaskCompletionById) return;
 
     const toggledTask = todayQueue.find((task) => task.id === taskId);
     const shouldEmitCompletion = Boolean(completed && toggledTask && !toggledTask.completed);
     const completesDailyFocus = shouldEmitCompletion && todayQueue.filter((task) => !task.completed).length <= 1;
     const emitCompletionEvent = () => {
       if (!shouldEmitCompletion) return;
-
       emitPetEvent({
         event: completesDailyFocus ? "dailyFocusCompleted" : "taskCompleted",
         source: "today",
@@ -302,12 +280,7 @@ export function TwelveWeekTodayTab({
       }
 
       const rect = checkInCardRef.current?.getBoundingClientRect();
-      if (!rect) {
-        setIsCheckInCardInView(true);
-        return;
-      }
-
-      if (rect.width === 0 && rect.height === 0) {
+      if (!rect || (rect.width === 0 && rect.height === 0)) {
         setIsCheckInCardInView(true);
         return;
       }
@@ -318,7 +291,6 @@ export function TwelveWeekTodayTab({
     updateCheckInCardVisibility();
     window.addEventListener("scroll", updateCheckInCardVisibility, { passive: true });
     window.addEventListener("resize", updateCheckInCardVisibility);
-
     return () => {
       window.removeEventListener("scroll", updateCheckInCardVisibility);
       window.removeEventListener("resize", updateCheckInCardVisibility);
@@ -331,9 +303,9 @@ export function TwelveWeekTodayTab({
         key: "setup-needed",
         title: "Chu kỳ chưa có việc",
         description: hasLeadMetrics
-          ? "Kế hoạch có chỉ số lặp lại nhưng chưa có hàng việc. Mở Setup để tạo lại hàng việc."
-          : "Chu kỳ chưa có việc lặp lại. Mở Setup để thêm 2–4 việc cốt lõi trước.",
-        actionLabel: hasLeadMetrics ? "Mở Setup để chỉnh" : "Đi tới Setup",
+          ? "Kế hoạch có chỉ số lặp lại nhưng chưa có hàng việc. Mở Cài đặt kế hoạch để tạo lại hàng việc."
+          : "Chu kỳ chưa có việc lặp lại. Mở Cài đặt kế hoạch để thêm 2–4 việc cốt lõi trước.",
+        actionLabel: hasLeadMetrics ? "Mở Cài đặt kế hoạch" : "Cài đặt kế hoạch",
         onAction: onNavigateToSetup,
       };
     }
@@ -349,8 +321,8 @@ export function TwelveWeekTodayTab({
     if (reviewDueToday && hasSavedTodayCheckIn) {
       return {
         key: "review-due",
-        title: "Hôm nay nên chốt review tuần",
-        description: "Check-in đã lưu. Dùng nút review trong thẻ check-in để khóa lại bài học và ưu tiên tuần sau.",
+        title: "Hôm nay nên chốt đánh giá tuần",
+        description: "Check-in đã lưu. Dùng nút đánh giá tuần trong thẻ check-in để khóa lại bài học và ưu tiên tuần sau.",
       };
     }
 
@@ -369,7 +341,7 @@ export function TwelveWeekTodayTab({
         key: "day-closed",
         title: "Hôm nay đã được chốt",
         description: reviewDueToday
-          ? "Bước tiếp theo là mở tab Tuần để review."
+          ? "Bước tiếp theo là mở tab Tuần để đánh giá tuần."
           : "Giữ nhịp như vậy. Lần tới quay lại tab Hôm nay để tiếp tục việc mới.",
         actionLabel: reviewDueToday ? "Mở tab Tuần" : "Xem tiến độ",
         onAction: reviewDueToday ? onOpenWeekTab : undefined,
@@ -378,722 +350,635 @@ export function TwelveWeekTodayTab({
 
     return {
       key: "clear-day",
-      title: reviewDueToday ? "Hôm nay là ngày review" : "Hôm nay đang gọn",
+      title: reviewDueToday ? "Hôm nay là ngày đánh giá tuần" : "Hôm nay đang gọn",
       description: reviewDueToday
-        ? "Nếu không còn việc cần làm, mở tab Tuần để chốt review."
+        ? "Nếu không còn việc cần làm, mở tab Tuần để chốt đánh giá tuần."
         : "Không có việc nào đang chờ. Bạn có thể lưu check-in hoặc xem lại tuần.",
       actionLabel: reviewDueToday ? "Mở tab Tuần" : "Lưu check-in hôm nay",
       onAction: reviewDueToday ? onOpenWeekTab : handleSaveCheckInClick,
     };
   })();
 
-  const reviewDuePrompt = reviewDueToday ? (
-    <div
-      data-testid="today-review-due-prompt"
-      className="rounded-card-lg border border-app-warm-border/70 bg-app-warm-soft/45 p-3.5 sm:p-4 flex flex-col sm:flex-row items-start sm:items-center gap-3 sm:justify-between transition-[background-color,color,border-color,box-shadow,opacity,transform] duration-150"
-    >
-      <div className="min-w-0">
-        <p className="flex items-center gap-2 text-[11px] font-bold uppercase tracking-[0.12em] text-app-warm-strong">
-          <CalendarClock className="h-3.5 w-3.5 text-app-warm" />
-          Review tuần đang chờ
-        </p>
-        <p className="mt-1 text-[15px] leading-relaxed text-app-ink-soft">
-          Chốt tuần trước khi mở thêm việc mới.
-        </p>
-      </div>
-      {onOpenWeekTab ? (
-        <Button
-          variant="ghost"
-          className="shrink-0 text-app-warm-strong hover:text-app-warm-hover text-xs font-bold rounded-card px-3 py-2 transition-[background-color,color,border-color,box-shadow,opacity,transform]"
-          onClick={onOpenWeekTab}
-        >
-          Mở review tuần
-          <ArrowRight className="ml-1 h-3.5 w-3.5" />
-        </Button>
-      ) : null}
-    </div>
-  ) : null;
+  // Exclude active primary task from list when already shown in hero (if there are other tasks), matching mockup.
+  // Keep incomplete tasks above completed tasks so checked items settle cleanly at the bottom.
+  const rawListTasks =
+    primaryTask && !isHeroDismissed && todayQueue.length > 1
+      ? todayQueue.filter((t) => t.id !== primaryTask.id)
+      : todayQueue;
+  const listTasks = [...rawListTasks].sort((a, b) => {
+    const aDone = optimisticTaskCompletionById[a.id] ?? a.completed;
+    const bDone = optimisticTaskCompletionById[b.id] ?? b.completed;
+    return Number(aDone) - Number(bDone);
+  });
+  const listTaskIds = new Set(listTasks.map((task) => task.id));
+  const extraSecondaryTasks = secondaryTodayTasks.filter((task) => !listTaskIds.has(task.id));
+
+  const mamBubbleMessage = primaryTaskOverdue
+    ? "Không sao nếu lệch nhịp. Bắt đầu lại từ một việc nhỏ."
+    : "Mừng bạn quay lại. Mình bắt đầu nhẹ thôi.";
 
   return (
     <div
       data-twelve-week-today-shell
-      className={`flex min-w-0 flex-col gap-4 sm:gap-[18px] ${showMobileStickyCheckIn ? "pb-[calc(7.5rem+env(safe-area-inset-bottom))] sm:pb-0" : ""}`}
+      className={`flex min-w-0 flex-col gap-6 lg:gap-7 ${
+        showMobileStickyCheckIn ? "pb-[calc(9rem+env(safe-area-inset-bottom))] sm:pb-0" : ""
+      }`}
     >
-      {hasPrimaryTask && firstPriorityTask && !isHeroDismissed && (
+      {reviewDueToday && !suppressReviewDueBanner ? (
         <div
-          data-testid="today-primary-hero"
-          className={`overflow-hidden rounded-[var(--app-radius-card-lg)] border shadow-[var(--app-shadow-card)] ${
-            isPrimaryTaskCompleted
-              ? "border-app-accent/20 bg-gradient-to-br from-app-accent-subtle/35 via-app-surface to-app-surface"
-              : primaryTaskOverdue
-                ? "border-app-warm-border/45 bg-gradient-to-br from-app-warm-soft/30 via-app-surface to-app-surface"
-                : "border-app-accent/25 bg-gradient-to-br from-app-accent-subtle/40 via-app-surface to-app-surface"
-          }`}
+          data-testid="today-review-due-prompt"
+          className="flex flex-wrap items-center justify-between gap-3 rounded-[var(--app-radius-control)] bg-[var(--app-status-warning-soft)] px-4 py-3.5 text-[15px] text-app-ink"
         >
-          <div className="flex flex-col">
-            <div
-              className={`h-1 w-full shrink-0 ${
-                isPrimaryTaskCompleted ? "bg-app-accent/35" : primaryTaskOverdue ? "bg-app-warm/45" : "bg-app-accent/45"
-              }`}
-              aria-hidden="true"
-            />
-            <div className="relative min-w-0 flex-1 p-5 sm:p-7">
-              {isPrimaryTaskCompleted ? (
-                <>
-                  <button
-                    type="button"
-                    className="absolute top-3 right-3 text-app-ink-muted hover:text-app-ink p-1.5 rounded-full hover:bg-app-bg transition-colors cursor-pointer z-20"
-                    onClick={() => setIsHeroDismissed(true)}
-                    aria-label="Ẩn thông báo hoàn thành"
-                  >
-                    <X className="h-4 w-4" />
-                  </button>
-                  <div className="flex items-center gap-3 mb-3">
-                    <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-app-accent-soft text-app-accent">
-                      <Check className="h-5 w-5" />
-                    </div>
-                    <h2 className="font-serif text-lg sm:text-xl font-bold text-app-ink">
-                      Tuyệt vời! Bạn đã hoàn thành việc quan trọng nhất hôm nay
-                    </h2>
-                  </div>
-                  <p className="text-sm text-app-ink-soft pl-13">
-                    Hãy ghi nhận nỗ lực của bản thân bằng một check-in ngắn bên dưới để khép lại một ngày trọn vẹn.
-                  </p>
-                </>
-              ) : (
-                <>
-                  <div className="flex flex-wrap items-center gap-2 mb-3">
-                    <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border border-app-accent/10 bg-app-accent-subtle text-[10px] font-bold uppercase tracking-[0.12em] text-app-accent">
-                      <Sparkles className="h-3 w-3" />
-                      {isFirstWeek ? "Tuần 1 · Khởi đầu" : "Ưu tiên duy nhất"}
-                    </span>
-                    {primaryTaskOverdue && (
-                      <span className="inline-flex items-center px-2 py-0.5 rounded-md border border-app-warm-border/30 bg-app-warm-soft/30 text-[10px] font-bold uppercase tracking-[0.08em] text-app-warm-strong">
-                        Đang trễ
-                      </span>
-                    )}
-                  </div>
-                  <h2 className="font-serif text-[19px] font-bold leading-snug tracking-tight text-app-ink sm:text-2xl">
-                    {firstPriorityTask.title}
-                  </h2>
-                  <p className="mt-2 max-w-3xl text-[15px] leading-relaxed text-app-ink-soft">
-                    {primaryTaskOverdue
-                      ? "Việc này đang trễ – hôm nay hãy làm phiên bản gọn nhất. Duy trì nhịp quan trọng hơn làm hết."
-                      : `Việc quan trọng hôm nay thuộc nhóm việc lặp lại "${firstPriorityTask.leadIndicatorName}". Xong việc này là bạn đã giữ đúng tiến độ.`}
-                  </p>
-                  {isFirstWeek && (
-                    <p data-testid="today-first-week-encouragement" className="mt-2 text-xs text-app-ink-soft">
-                      Tuần đầu tiên: Bắt đầu nhỏ để tạo đà và giữ thói quen lâu dài.
-                    </p>
-                  )}
-                  {primaryTaskCommitmentQuote && (
-                    <p
-                      className={`mt-4 max-w-2xl rounded-card-lg border px-4 py-3 font-serif text-sm italic leading-relaxed ${
-                        primaryTaskOverdue
-                          ? "border-app-warm-border/35 bg-app-warm-soft/40 text-app-warm-strong"
-                          : "border-app-accent/15 bg-app-surface/70 text-app-ink-soft"
-                      }`}
-                    >
-                      {primaryTaskCommitmentQuote}
-                    </p>
-                  )}
-                  <div className="mt-4 flex flex-wrap items-center gap-2.5 sm:mt-5 sm:gap-3">
-                    <Button
-                      data-testid="today-primary-mark-done"
-                      className="min-h-11 w-full rounded-card bg-app-accent px-4 text-sm font-semibold text-white shadow-app-sm transition-[background-color,color,border-color,box-shadow,opacity,transform] hover:bg-app-accent-hover active:scale-[0.98] sm:w-auto sm:px-6"
-                      onClick={() => handleTaskCompletionChange(firstPriorityTask.id, true)}
-                    >
-                      <Check className="mr-1.5 h-4 w-4" />
-                      Đánh dấu xong
-                    </Button>
-                    {primaryTaskOverdue && onRescheduleTaskWithinWeek && (
-                      <Button
-                        variant="outline"
-                        className="min-h-11 rounded-card border-app-line bg-app-surface px-4 text-sm font-semibold text-app-ink shadow-3xs transition-[background-color,color,border-color,box-shadow,opacity,transform] hover:bg-app-bg active:scale-[0.98] sm:px-5"
-                        onClick={() => onRescheduleTaskWithinWeek(firstPriorityTask.id)}
-                      >
-                        <CalendarClock className="mr-1.5 h-4 w-4 text-app-ink-soft" />
-                        Dời sang ngày khác
-                      </Button>
-                    )}
-                  </div>
-                </>
-              )}
+          <div className="flex min-w-[200px] flex-1 items-start gap-3">
+            <CalendarClock className="mt-0.5 size-5 shrink-0 text-app-status-warning" aria-hidden="true" />
+            <div>
+              <strong className="font-semibold">Đánh giá tuần đang chờ.</strong> Chốt tuần trước khi mở thêm việc mới.
             </div>
           </div>
-        </div>
-      )}
-
-      {!primaryTask && (
-        <div
-          data-testid="today-next-action-panel"
-          data-state={nextActionState.key}
-          className="overflow-hidden rounded-[var(--app-radius-card-lg)] border border-app-accent/20 bg-app-accent-subtle/45 p-5 shadow-[var(--app-shadow-sm)] dark:bg-app-accent-subtle/20 sm:p-6 sm:px-[26px]"
-        >
-          <p className="mb-2.5 flex items-center gap-2 text-[10px] font-extrabold uppercase tracking-[0.14em] text-app-accent sm:mb-3">
-            <span className="h-1.5 w-1.5 rounded-full bg-app-accent" />
-            {nextActionState.key === "setup-needed" ? "Cần thiết lập" : "Hành động tiếp theo"}
-          </p>
-          <h2 className="m-0 mb-2 font-serif text-xl font-bold tracking-[-0.01em] text-app-ink sm:text-[23px]">
-            {nextActionState.title}
-          </h2>
-          <p className="m-0 mb-4 max-w-[62ch] text-[15px] leading-relaxed text-app-ink-soft sm:mb-[18px]">
-            {nextActionState.description}
-          </p>
-          {nextActionState.onAction && nextActionState.actionLabel ? (
-            <Button
-              variant="default"
-              className="h-auto rounded-full bg-app-accent px-5 py-3 text-[13px] font-bold text-white transition-[background-color,color,border-color,box-shadow,opacity,transform] hover:bg-app-accent-hover active:scale-[0.98] sm:px-[22px] sm:py-[13px] sm:text-[13.5px]"
-              onClick={nextActionState.onAction}
-            >
-              {nextActionState.actionLabel}
-              <ArrowRight className="ml-2 h-4 w-4" />
+          {onOpenWeekTab ? (
+            <Button variant="outline" size="sm" onClick={onOpenWeekTab}>
+              Mở đánh giá tuần
+              <ArrowRight className="size-4" aria-hidden="true" />
             </Button>
           ) : null}
         </div>
-      )}
+      ) : null}
 
-      {reviewDuePrompt}
-
-      {missedTasks.length > 0 && (
-        <div
-          data-testid="today-overdue-recovery"
-          className="flex flex-col gap-3 rounded-card-lg border border-app-warm-border/20 bg-app-warm-soft/10 p-3.5 sm:p-5"
-        >
-          <div className="flex items-center gap-2.5">
-            <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-app-warm-soft text-app-warm">
-              <span className="text-sm font-bold tabular-nums">{missedTasks.length}</span>
-            </div>
-            <div className="min-w-0">
-              <p className="text-sm font-semibold text-app-ink">{missedTasks.length} việc trễ cần điều chỉnh</p>
-              <p className="text-[11px] text-app-ink-muted">Duy trì nhịp quan trọng hơn làm hết mọi việc.</p>
-            </div>
-          </div>
-          {hasSmartRescue && rescuePlanSummary && (
-            <div className="flex items-center gap-2 rounded-lg bg-app-accent-soft/25 border border-app-accent/10 px-3 py-2 text-[11px]">
-              <Crown className="h-3.5 w-3.5 text-app-accent shrink-0" />
-              <span className="flex-1 min-w-0 break-words leading-snug">
-                <span className="font-semibold text-app-ink">Plus: </span>
-                {rescuePlanSummary.headline}
-              </span>
-              <Button
-                variant="ghost"
-                size="sm"
-                className="min-h-11 px-2 text-app-accent hover:text-app-accent/80 font-bold transition-colors text-[11px]"
-                onClick={onApplyRecommendedReentry}
-              >
-                Áp dụng
-              </Button>
-            </div>
-          )}
-          <div className="flex flex-wrap items-center gap-1.5">
-            <Button
-              size="sm"
-              variant="outline"
-              className="min-h-11 border-app-warm-border/30 bg-app-surface text-app-warm hover:bg-app-bg text-[11px] py-2 rounded-lg px-3 font-semibold leading-tight transition-[background-color,color,border-color,box-shadow,opacity,transform]"
-              onClick={() => onReentry("push")}
-            >
-              Dời sang tuần sau
-            </Button>
-            <Button
-              size="sm"
-              variant="ghost"
-              className="min-h-11 text-app-ink-soft hover:text-app-ink text-[11px] py-2 rounded-lg px-2.5 font-medium leading-tight transition-[background-color,color,border-color,box-shadow,opacity,transform]"
-              onClick={() => onReentry("lighten")}
-            >
-              Giảm tải
-            </Button>
-            <Button
-              size="sm"
-              variant="ghost"
-              className="min-h-11 text-app-ink-soft hover:text-app-ink text-[11px] py-2 rounded-lg px-2.5 font-medium leading-tight transition-[background-color,color,border-color,box-shadow,opacity,transform]"
-              onClick={() => onReentry("restart")}
-            >
-              Khởi động lại
-            </Button>
-            {!hasSmartRescue && (
-              <Button
-                size="sm"
-                variant="ghost"
-                className="min-h-11 text-app-accent hover:text-app-accent/80 text-[11px] py-2 ml-auto font-bold rounded-lg px-2.5 flex items-center gap-1 leading-tight transition-[background-color,color,border-color,box-shadow,opacity,transform]"
-                onClick={onOpenSmartRescue}
-              >
-                <Crown className="h-3.5 w-3.5" />
-                Plus
-              </Button>
-            )}
-          </div>
-        </div>
-      )}
-
+      {/* Main 2-column layout matching 28-hom-nay.png */}
       <div
         data-testid="today-main-work-grid"
-        className="grid min-w-0 gap-4 lg:grid-cols-[minmax(0,7fr)_minmax(320px,5fr)] lg:items-start"
+        className="grid min-w-0 grid-cols-1 items-start gap-6 lg:grid-cols-[minmax(0,1.7fr)_minmax(300px,1fr)] lg:gap-8"
       >
-        <div className={fadeInClassName}>
-          <Card
-            data-tour-id="system-today-queue"
-            className="min-h-[360px] min-w-0 overflow-hidden rounded-card-lg border border-app-line/70 bg-app-surface p-4 shadow-[var(--app-shadow-card)] dark:border-app-line dark:bg-app-surface sm:min-h-[420px] sm:p-6 lg:h-full"
-          >
-            <CardHeader className="min-w-0 [&>*+*]:mt-0 px-0 pt-0 pb-0">
-              <div className="flex min-w-0 flex-wrap items-end justify-between gap-3">
-                <div className="min-w-0">
-                  <CardTitle
-                    as="h2"
-                    className="flex items-center gap-[9px] break-words text-app-ink text-[18px] font-bold m-0 mb-1"
+        {/* LEFT COLUMN: Primary hero card + Today list + Overdue recovery */}
+        <div className="flex min-w-0 flex-col gap-6 lg:gap-7">
+          {hasPrimaryTask && firstPriorityTask && !isHeroDismissed ? (
+            <div
+              data-testid="today-primary-hero"
+              className="relative flex flex-col justify-between gap-4 rounded-card border-2 border-app-accent bg-app-surface p-[18px] lg:flex-row lg:items-end lg:gap-6 lg:p-6"
+            >
+              {isPrimaryTaskCompleted ? (
+                <div className="flex-1">
+                  <button
+                    type="button"
+                    className="absolute right-3 top-3 rounded-full p-1.5 text-app-ink-muted hover:bg-app-bg-subtle hover:text-app-ink"
+                    onClick={() => setIsHeroDismissed(true)}
+                    aria-label="Ẩn thông báo hoàn thành"
                   >
-                    <span className="flex h-[26px] w-[26px] shrink-0 items-center justify-center rounded-lg bg-app-accent-subtle text-app-accent">
-                      <ListChecks className="h-3.5 w-3.5" />
+                    <X className="size-4" />
+                  </button>
+                  <div className="flex items-center gap-3">
+                    <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-app-accent-soft text-app-accent">
+                      <Check className="size-5" />
                     </span>
-                    Hàng việc hôm nay
-                  </CardTitle>
-                  <CardDescription className="m-0 mb-4 break-words text-[12.5px] text-app-ink-muted sm:mb-[22px]">
-                    <span className="font-mono font-semibold text-app-accent">
-                      {todayCompletedCount}/{checkInTotal}
-                    </span>{" "}
-                    hoàn thành · Ưu tiên việc quan trọng nhất trước
-                  </CardDescription>
-                </div>
-              </div>
-            </CardHeader>
-            <CardContent className="min-w-0 stack-tight px-0 pt-0 pb-0">
-              {todayQueue.length === 0 ? (
-                hasPlanTasks ? (
-                  <EmptyState
-                    variant="dashed"
-                    testId="today-empty-state"
-                    illustration={<EmptyTaskIllustration className="w-full text-app-accent" />}
-                    icon={<Check className="h-5 w-5" />}
-                    title={reviewDueToday ? "Tuần đã sẵn sàng để chốt review" : "Hết việc hôm nay"}
-                    description={
-                      reviewDueToday
-                        ? "Mở tab Tuần để chốt review và khóa ưu tiên cho tuần sau."
-                        : "Lưu check-in ngắn ở bên cạnh, hoặc mở tab Tuần để chuẩn bị review."
-                    }
-                    actions={
-                      onOpenWeekTab && !reviewDueToday ? (
-                        <Button variant="outline" onClick={onOpenWeekTab} className="bg-app-surface rounded-card">
-                          Mở tab Tuần
-                          <ArrowRight className="ml-1 h-4 w-4" />
-                        </Button>
-                      ) : undefined
-                    }
-                  />
-                ) : (
-                  <EmptyState
-                    variant="dashed"
-                    testId="today-empty-state"
-                    illustration={<ZenLeafIllustration className="w-full text-app-accent" />}
-                    title="Chưa có việc nào trong chu kỳ này"
-                    description={
-                      hasLeadMetrics
-                        ? "Chu kỳ đã có việc lặp lại, nhưng chưa có việc nào cho tuần này. Vào Setup để tạo lại chu kỳ."
-                        : "Chu kỳ chưa có việc lặp lại. Vào Setup để thêm 2-4 việc lặp lại trước."
-                    }
-                    actions={
-                      onNavigateToSetup ? (
-                        <Button variant="secondary" onClick={onNavigateToSetup} className="rounded-card">
-                          {hasLeadMetrics ? "Mở Setup để chỉnh" : "Đi tới Setup"}
-                          <ArrowRight className="ml-1 h-4 w-4" />
-                        </Button>
-                      ) : undefined
-                    }
-                  />
-                )
-              ) : (
-                <MotionStaggerList className="space-y-2.5">
-                  {todayQueue.map((task, taskIndex) => {
-                    const taskCompleted = optimisticTaskCompletionById[task.id] ?? task.completed;
-                    const isOverdue = !taskCompleted && task.scheduledDate < todayDateKey;
-                    const isPrimaryTask = firstPriorityTask?.id === task.id && !taskCompleted;
-                    const statusLabel = taskCompleted
-                      ? "Đã chốt"
-                      : isOverdue
-                        ? "Đang trễ"
-                        : task.scheduledDate === todayDateKey
-                          ? "Hôm nay"
-                          : formatCalendarDate(task.scheduledDate);
-                    const taskCommitmentQuote = getTaskCommitmentQuote(system, task);
-                    const showTaskCommitmentQuote = Boolean(
-                      taskCommitmentQuote && !(isPrimaryTask && primaryTaskCommitmentQuote),
-                    );
-                    const taskNumber = String(taskIndex + 1).padStart(2, "0");
-
-                    return (
-                      <MotionStaggerItem
-                        key={task.id}
-                        className={`group flex min-w-0 items-start gap-3 rounded-card border px-3 py-3.5 transition-[background-color,color,border-color,box-shadow,opacity,transform] duration-150 ${
-                          taskCompleted
-                            ? "border-app-line/55 bg-app-bg-subtle/35 opacity-60"
-                            : isPrimaryTask
-                              ? "border-app-accent/30 bg-app-accent-subtle/40 hover:border-app-accent/40"
-                              : "border-app-line/55 bg-app-bg-subtle/35 hover:border-app-accent/20 hover:bg-app-bg-subtle/60"
-                        }`}
-                      >
-                        <span className="shrink-0 pt-0.5 font-mono text-xs font-semibold tabular-nums text-app-ink-muted/60">
-                          {taskNumber}
-                        </span>
-                        <Checkbox
-                          aria-label={`Hoàn thành việc: ${task.title}`}
-                          checked={taskCompleted}
-                          className="mt-0.5 h-11 w-11 shrink-0 rounded-input border-2 sm:h-8 sm:w-8"
-                          onCheckedChange={(checked) => handleTaskCompletionChange(task.id, checked === true)}
-                        />
-                        <div className="min-w-0 flex-1">
-                          <div className="flex min-w-0 flex-wrap items-start justify-between gap-3">
-                            <div className="min-w-0 flex-1">
-                              <p
-                                className={`min-w-0 max-w-full break-words text-[14.5px] font-semibold leading-[var(--text-xl--line-height)] ${
-                                  taskCompleted ? "text-app-ink-muted/50 line-through" : "text-app-ink"
-                                }`}
-                              >
-                                {task.title}
-                              </p>
-                              <p className="mt-[3px] text-[12px] text-app-ink-muted">
-                                {task.leadIndicatorName}
-                                {task.isCore && (
-                                  <span className="ml-1 inline-flex items-center bg-app-accent-subtle text-app-accent text-[10px] font-bold rounded-[5px] px-[7px] py-0.5 tracking-[0.06em]">
-                                    CỐT LÕI
-                                  </span>
-                                )}
-                              </p>
-                              {showTaskCommitmentQuote ? (
-                                <p className="mt-1 text-[11px] italic leading-5 text-app-ink-muted">
-                                  {taskCommitmentQuote}
-                                </p>
-                              ) : null}
-                            </div>
-                            <span
-                              className={`shrink-0 text-[10px] font-extrabold uppercase tracking-[0.08em] ${
-                                isOverdue
-                                  ? "text-app-warm"
-                                  : taskCompleted
-                                    ? "text-app-accent"
-                                    : isPrimaryTask
-                                      ? "text-app-accent"
-                                      : "text-app-ink-muted"
-                              }`}
-                            >
-                              {statusLabel}
-                            </span>
-                          </div>
-                          {isOverdue && canUseOverdueTaskActions ? (
-                            <div data-testid={`overdue-actions-${task.id}`} className="mt-2.5 space-y-2">
-                              <div className="flex flex-wrap gap-2">
-                                {onRescheduleTaskWithinWeek && (
-                                  <Button
-                                    size="sm"
-                                    variant="ghost"
-                                    className="min-h-11 text-[11px] text-app-ink-soft hover:text-app-ink py-2 rounded-lg px-3 font-medium leading-tight transition-[background-color,color,border-color,box-shadow,opacity,transform]"
-                                    onClick={() => onRescheduleTaskWithinWeek(task.id)}
-                                    data-action="reschedule-within-week"
-                                    aria-label={`Đẩy ${task.title} sang ngày mai`}
-                                  >
-                                    <CalendarClock className="mr-1 h-3 w-3 text-app-ink-muted" />
-                                    Đẩy sang ngày mai
-                                  </Button>
-                                )}
-                                {onRescheduleTaskToNextWeek || (onSkipNonCoreTask && !task.isCore) ? (
-                                  <details className="group rounded-lg border border-app-line/40 bg-app-bg/30 px-3 py-1 transition-[background-color,color,border-color,box-shadow,opacity,transform] duration-150 flex-1 sm:flex-initial">
-                                    <summary className="flex min-h-11 cursor-pointer list-none items-center justify-center gap-1 text-[11px] font-medium text-app-ink-muted leading-tight">
-                                      Khác
-                                      <ChevronDown className="h-3.5 w-3.5 transition-transform group-open:rotate-180" />
-                                    </summary>
-                                    <div className="mt-2 flex flex-wrap gap-1.5 justify-center">
-                                      {onRescheduleTaskToNextWeek && (
-                                        <Button
-                                          size="sm"
-                                          variant="ghost"
-                                          className="min-h-11 text-[10px] text-app-ink-soft font-medium rounded-lg px-3 py-2 leading-tight"
-                                          onClick={() => onRescheduleTaskToNextWeek(task.id)}
-                                          data-action="reschedule-next-week"
-                                          aria-label={`Dời ${task.title} sang tuần sau`}
-                                        >
-                                          <CalendarPlus className="mr-1 h-3 w-3" />
-                                          Sang tuần sau
-                                        </Button>
-                                      )}
-                                      {onSkipNonCoreTask && !task.isCore && (
-                                        <Button
-                                          size="sm"
-                                          variant="ghost"
-                                          className="min-h-11 text-[10px] text-app-ink-soft font-medium rounded-lg px-3 py-2 leading-tight"
-                                          onClick={() => onSkipNonCoreTask(task.id)}
-                                          data-action="skip-non-core"
-                                          aria-label={`Bỏ qua việc tùy chọn ${task.title}`}
-                                        >
-                                          <X className="mr-1 h-3 w-3" />
-                                          Bỏ qua
-                                        </Button>
-                                      )}
-                                    </div>
-                                  </details>
-                                ) : null}
-                              </div>
-                              {task.isCore && (onRescheduleTaskWithinWeek || onRescheduleTaskToNextWeek) ? (
-                                <span
-                                  data-testid={`overdue-core-note-${task.id}`}
-                                  className="block text-[10px] text-app-ink-muted font-medium italic pl-1"
-                                >
-                                  Việc cốt lõi không thể bỏ — chỉ dời lịch.
-                                </span>
-                              ) : null}
-                            </div>
-                          ) : null}
-                        </div>
-                      </MotionStaggerItem>
-                    );
-                  })}
-                </MotionStaggerList>
-              )}
-              {secondaryTodayTasks.length > 0 && (
-                <details className="group min-w-0 rounded-card-lg border border-app-line bg-app-surface px-4 py-3.5 shadow-3xs transition-[background-color,color,border-color,box-shadow,opacity,transform] duration-150">
-                  <summary className="flex cursor-pointer list-none items-center justify-between gap-3 text-xs font-semibold text-app-ink">
-                    <span>Sau việc đầu tiên</span>
-                    <span className="rounded-lg border border-app-line bg-app-bg px-2 py-0.5 text-[10px] font-medium text-app-ink-soft">
-                      {secondaryTodayTasks.length} việc
-                    </span>
-                  </summary>
-                  <p className="mt-1.5 text-[11px] text-app-ink-muted leading-relaxed">
-                    Tập trung hoàn thành việc ưu tiên trước khi chuyển năng lượng sang các việc phụ dưới đây.
+                    <h2 className="font-serif text-[20px] font-bold text-app-ink lg:text-[22px]">
+                      Tuyệt vời! Bạn đã hoàn thành việc quan trọng nhất hôm nay
+                    </h2>
+                  </div>
+                  <p className="mt-2 text-[15px] text-app-ink-muted">
+                    Hãy ghi nhận nỗ lực của bản thân bằng một check-in ngắn bên cạnh để khép lại một ngày trọn vẹn.
                   </p>
-                  <div className="mt-3 space-y-2">
-                    {secondaryPreviewTasks.map((task, index) => (
-                      <div
-                        key={task.id}
-                        className="flex min-w-0 items-center gap-3 rounded-card border border-app-line/20 bg-app-bg/20 px-3.5 py-2.5"
+                </div>
+              ) : (
+                <>
+                  <div className="flex min-w-0 flex-1 flex-col gap-3.5">
+                    <div>
+                      <p className="text-[15px] text-app-ink-muted">
+                        Việc quan trọng nhất hôm nay
+                        <span className="sr-only">
+                          {isFirstWeek ? " · Tuần 1 · Khởi đầu" : " · Ưu tiên duy nhất"}
+                        </span>
+                      </p>
+                      <h2 className="mt-1 break-words font-serif text-[22px] font-bold leading-[1.25] tracking-[-0.01em] text-app-ink lg:text-[26px]">
+                        {firstPriorityTask.title}
+                      </h2>
+                    </div>
+
+                    <p className="text-[15px] leading-relaxed text-app-ink-muted">
+                      {primaryTaskOverdue
+                        ? "Việc này đang trễ – hôm nay hãy làm phiên bản gọn nhất. Duy trì nhịp quan trọng hơn làm hết."
+                        : `Việc quan trọng hôm nay thuộc nhóm việc lặp lại “${firstPriorityTask.leadIndicatorName}”. Xong việc này là bạn đã giữ đúng tiến độ.`}
+                    </p>
+
+                    {isFirstWeek ? (
+                      <p data-testid="today-first-week-encouragement" className="text-[14px] text-app-ink-muted">
+                        Tuần đầu tiên: Bắt đầu nhỏ để tạo đà và giữ thói quen lâu dài.
+                      </p>
+                    ) : null}
+
+                    {primaryTaskCommitmentQuote ? (
+                      <p className="rounded-[var(--app-radius-control)] bg-app-bg-subtle px-3.5 py-2.5 text-[14px] italic text-app-ink-muted">
+                        {primaryTaskCommitmentQuote}
+                      </p>
+                    ) : null}
+
+                    <div className="flex flex-wrap items-center gap-2.5">
+                      <Button
+                        data-testid="today-primary-mark-done"
+                        size="lg"
+                        className="w-full sm:w-auto"
+                        onClick={() => handleTaskCompletionChange(firstPriorityTask.id, true)}
                       >
-                        <div className="flex h-5.5 w-5.5 shrink-0 items-center justify-center rounded-lg bg-app-line/80 text-[10px] font-bold text-app-ink-soft">
-                          {index + 2}
-                        </div>
-                        <div className="min-w-0 flex-1">
-                          <p className="break-words text-xs font-semibold leading-snug text-app-ink">{task.title}</p>
-                          <p className="mt-0.5 break-words text-[10px] leading-snug text-app-ink-muted">
+                        <Check className="size-[18px]" aria-hidden="true" />
+                        Đánh dấu xong
+                      </Button>
+                      {primaryTaskOverdue && onRescheduleTaskWithinWeek ? (
+                        <Button
+                          variant="outline"
+                          size="lg"
+                          className="w-full sm:w-auto"
+                          onClick={() => onRescheduleTaskWithinWeek(firstPriorityTask.id)}
+                        >
+                          <CalendarClock className="size-[18px]" aria-hidden="true" />
+                          Dời sang ngày khác
+                        </Button>
+                      ) : null}
+                    </div>
+                  </div>
+
+                  {/* Mầm & bubble: horizontal on mobile, stacked on desktop */}
+                  <div className="flex items-center gap-2.5 lg:w-[210px] lg:shrink-0 lg:flex-col lg:items-center">
+                    <span className="lg:hidden">
+                      <MamArtwork width={56} />
+                    </span>
+                    <MamSpeechBubble message={mamBubbleMessage} tone="tinted" />
+                    <span className="hidden lg:block">
+                      <MamArtwork width={84} />
+                    </span>
+                  </div>
+                </>
+              )}
+            </div>
+          ) : null}
+
+          {!primaryTask ? (
+            <div
+              data-testid="today-next-action-panel"
+              data-state={nextActionState.key}
+              className="flex flex-col items-start gap-3 rounded-card border border-app-line bg-app-surface p-5 lg:p-6"
+            >
+              <h2 className="font-serif text-[20px] font-bold text-app-ink lg:text-[22px]">{nextActionState.title}</h2>
+              <p className="max-w-[60ch] text-[15px] text-app-ink-muted">{nextActionState.description}</p>
+              {nextActionState.onAction && nextActionState.actionLabel ? (
+                <Button onClick={nextActionState.onAction}>
+                  {nextActionState.actionLabel}
+                  <ArrowRight className="size-4" aria-hidden="true" />
+                </Button>
+              ) : null}
+            </div>
+          ) : null}
+
+          {missedTasks.length > 0 ? (
+            <div
+              data-testid="today-overdue-recovery"
+              className="flex flex-col gap-3 rounded-card border border-app-line bg-app-surface p-4 lg:p-5"
+            >
+              <div>
+                <p className="text-[16px] font-semibold text-app-ink">{missedTasks.length} việc trễ cần điều chỉnh</p>
+                <p className="mt-0.5 text-[14px] text-app-ink-muted">
+                  Duy trì nhịp quan trọng hơn làm hết mọi việc.
+                </p>
+              </div>
+              {hasSmartRescue && rescuePlanSummary ? (
+                <div className="flex flex-wrap items-center gap-2 rounded-[var(--app-radius-control)] bg-app-accent-soft px-3.5 py-2.5 text-[14px]">
+                  <Crown className="size-4 shrink-0 text-app-accent" aria-hidden="true" />
+                  <span className="flex-1">
+                    <strong className="font-semibold">Plus:</strong> {rescuePlanSummary.headline}
+                  </span>
+                  <Button variant="outline" size="sm" onClick={onApplyRecommendedReentry}>
+                    Áp dụng
+                  </Button>
+                </div>
+              ) : null}
+              <div className="flex flex-wrap items-center gap-2">
+                <Button size="sm" variant="outline" onClick={() => onReentry("push")}>
+                  Dời sang tuần sau
+                </Button>
+                <Button size="sm" variant="outline" onClick={() => onReentry("lighten")}>
+                  Giảm tải
+                </Button>
+                <Button size="sm" variant="ghost" onClick={() => onReentry("restart")}>
+                  Khởi động lại
+                </Button>
+                {!hasSmartRescue ? (
+                  <Button size="sm" variant="ghost" className="ml-auto" onClick={onOpenSmartRescue}>
+                    <Crown className="size-4" aria-hidden="true" />
+                    Plus
+                  </Button>
+                ) : null}
+              </div>
+            </div>
+          ) : null}
+
+          {/* Today queue list section */}
+          <section data-tour-id="system-today-queue" className="flex flex-col gap-3.5">
+            <div>
+              <h2 className="font-serif text-[20px] font-bold leading-snug tracking-[-0.01em] text-app-ink lg:text-[22px]">
+                Việc hôm nay
+              </h2>
+              <p className="mt-0.5 text-[15px] text-app-ink-muted">
+                Xong {todayCompletedCount} trên {checkInTotal}, tuần này {weekCompletion.completed} trên{" "}
+                {weekCompletion.total}
+              </p>
+            </div>
+
+            {todayQueue.length === 0 ? (
+              hasPlanTasks ? (
+                <EmptyState
+                  variant="dashed"
+                  testId="today-empty-state"
+                  illustration={<EmptyTaskIllustration className="w-full text-app-accent" />}
+                  icon={<Check className="h-5 w-5" />}
+                  title={reviewDueToday ? "Tuần đã sẵn sàng để chốt đánh giá tuần" : "Hết việc hôm nay"}
+                  description={
+                    reviewDueToday
+                      ? "Mở tab Tuần để chốt đánh giá tuần và khóa ưu tiên cho tuần sau."
+                      : "Lưu check-in ngắn ở bên cạnh, hoặc mở tab Tuần để chuẩn bị đánh giá tuần."
+                  }
+                  actions={
+                    onOpenWeekTab && !reviewDueToday ? (
+                      <Button variant="outline" onClick={onOpenWeekTab}>
+                        Mở tab Tuần
+                        <ArrowRight className="size-4" aria-hidden="true" />
+                      </Button>
+                    ) : undefined
+                  }
+                />
+              ) : (
+                <EmptyState
+                  variant="dashed"
+                  testId="today-empty-state"
+                  illustration={<ZenLeafIllustration className="w-full text-app-accent" />}
+                  title="Chưa có việc nào trong chu kỳ này"
+                  description={
+                    hasLeadMetrics
+                      ? "Chu kỳ đã có việc lặp lại, nhưng chưa có việc nào cho tuần này. Vào Cài đặt kế hoạch để tạo lại chu kỳ."
+                      : "Chu kỳ chưa có việc lặp lại. Vào Cài đặt kế hoạch để thêm 2-4 việc lặp lại trước."
+                  }
+                  actions={
+                    onNavigateToSetup ? (
+                      <Button variant="secondary" onClick={onNavigateToSetup}>
+                        {hasLeadMetrics ? "Mở Cài đặt kế hoạch" : "Cài đặt kế hoạch"}
+                        <ArrowRight className="size-4" aria-hidden="true" />
+                      </Button>
+                    ) : undefined
+                  }
+                />
+              )
+            ) : (
+              <div className="overflow-hidden rounded-card border border-app-line bg-app-surface divide-y divide-app-line">
+                {listTasks.map((task) => {
+                  const taskCompleted = optimisticTaskCompletionById[task.id] ?? task.completed;
+                  const isOverdue = !taskCompleted && task.scheduledDate < todayDateKey;
+                  const taskCommitmentQuote = getTaskCommitmentQuote(system, task);
+
+                  return (
+                    <div
+                      key={task.id}
+                      className="flex min-h-[56px] items-start gap-3 px-4 py-3.5 lg:px-5 lg:py-[15px]"
+                    >
+                      <Checkbox
+                        aria-label={`Hoàn thành việc: ${task.title}`}
+                        checked={taskCompleted}
+                        className="-ml-2 -mt-2"
+                        onCheckedChange={(checked) => handleTaskCompletionChange(task.id, checked === true)}
+                      />
+
+                      <div className="min-w-0 flex-1">
+                        <p
+                          className={`break-words text-[16px] leading-normal ${
+                            taskCompleted
+                              ? "font-medium text-app-ink-muted line-through"
+                              : "font-semibold text-app-ink"
+                          }`}
+                        >
+                          {task.title}
+                        </p>
+                        {!taskCompleted ? (
+                          <p className="mt-0.5 text-[14px] text-app-ink-muted">
+                            {task.isCore ? "Việc cốt lõi" : "Việc tùy chọn"}
+                            {isOverdue ? " · Đang trễ" : ""}
+                          </p>
+                        ) : null}
+                        {taskCommitmentQuote ? (
+                          <p className="mt-1 text-[13px] italic text-app-ink-muted">{taskCommitmentQuote}</p>
+                        ) : null}
+
+                        {isOverdue && canUseOverdueTaskActions ? (
+                          <div data-testid={`overdue-actions-${task.id}`} className="mt-2.5 space-y-1.5">
+                            <div className="flex flex-wrap gap-2">
+                              {onRescheduleTaskWithinWeek ? (
+                                <Button
+                                  size="sm"
+                                  variant="outline"
+                                  className="min-h-11"
+                                  onClick={() => onRescheduleTaskWithinWeek(task.id)}
+                                  data-action="reschedule-within-week"
+                                  aria-label={`Đẩy ${task.title} sang ngày mai`}
+                                >
+                                  <CalendarClock className="size-4" aria-hidden="true" />
+                                  Đẩy sang ngày mai
+                                </Button>
+                              ) : null}
+                              {onRescheduleTaskToNextWeek || (onSkipNonCoreTask && !task.isCore) ? (
+                                <details className="group rounded-[10px] border border-app-line bg-app-bg-subtle px-3">
+                                  <summary className="flex min-h-11 cursor-pointer list-none items-center gap-1 text-[13px] font-medium text-app-ink-muted">
+                                    Khác
+                                    <ChevronDown className="size-3.5 transition-transform group-open:rotate-180" />
+                                  </summary>
+                                  <div className="mt-1 flex flex-wrap gap-1.5 pb-2">
+                                    {onRescheduleTaskToNextWeek ? (
+                                      <Button
+                                        size="sm"
+                                        variant="ghost"
+                                        className="min-h-11"
+                                        onClick={() => onRescheduleTaskToNextWeek(task.id)}
+                                        data-action="reschedule-next-week"
+                                        aria-label={`Dời ${task.title} sang tuần sau`}
+                                      >
+                                        <CalendarPlus className="size-3.5" aria-hidden="true" />
+                                        Sang tuần sau
+                                      </Button>
+                                    ) : null}
+                                    {onSkipNonCoreTask && !task.isCore ? (
+                                      <Button
+                                        size="sm"
+                                        variant="ghost"
+                                        className="min-h-11"
+                                        onClick={() => onSkipNonCoreTask(task.id)}
+                                        data-action="skip-non-core"
+                                        aria-label={`Bỏ qua việc tùy chọn ${task.title}`}
+                                      >
+                                        <X className="size-3.5" aria-hidden="true" />
+                                        Bỏ qua
+                                      </Button>
+                                    ) : null}
+                                  </div>
+                                </details>
+                              ) : null}
+                            </div>
+                            {task.isCore && (onRescheduleTaskWithinWeek || onRescheduleTaskToNextWeek) ? (
+                              <span
+                                data-testid={`overdue-core-note-${task.id}`}
+                                className="block text-[13px] text-app-ink-muted"
+                              >
+                                Việc cốt lõi không thể bỏ — chỉ dời lịch.
+                              </span>
+                            ) : null}
+                          </div>
+                        ) : null}
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+
+            {extraSecondaryTasks.length > 0 ? (
+              <div className="overflow-hidden rounded-card border border-app-line bg-app-surface divide-y divide-app-line">
+                {extraSecondaryTasks.map((task) => {
+                  const taskCompleted = optimisticTaskCompletionById[task.id] ?? task.completed;
+                  return (
+                    <div
+                      key={task.id}
+                      className="flex min-h-[52px] items-start gap-3 px-4 py-3 lg:px-5"
+                    >
+                      <Checkbox
+                        aria-label={`Hoàn thành việc: ${task.title}`}
+                        checked={taskCompleted}
+                        className="-ml-2 -mt-2"
+                        onCheckedChange={(checked) => handleTaskCompletionChange(task.id, checked === true)}
+                      />
+                      <div className="min-w-0 flex-1">
+                        <p
+                          className={`break-words whitespace-normal text-[15px] leading-normal ${
+                            taskCompleted
+                              ? "font-medium text-app-ink-muted line-through"
+                              : "font-medium text-app-ink"
+                          }`}
+                        >
+                          {task.title}
+                        </p>
+                        {task.leadIndicatorName ? (
+                          <p className="mt-0.5 break-words text-[13px] text-app-ink-muted">
                             {task.leadIndicatorName}
                           </p>
-                        </div>
-                        <Badge
-                          variant={task.isCore ? "success" : "warning"}
-                          className="text-[10px] px-1.5 py-0 shadow-none rounded-md"
-                        >
-                          {task.isCore ? "Cốt lõi" : "Tùy chọn"}
-                        </Badge>
+                        ) : null}
                       </div>
-                    ))}
-                  </div>
-                  {remainingSecondaryTasks > 0 && (
-                    <p className="mt-2.5 text-xs text-app-ink-muted italic pl-1">
-                      + {remainingSecondaryTasks} việc phụ khác đang được xếp hàng phía sau...
-                    </p>
-                  )}
-                </details>
-              )}
-              {primaryTaskCompletedToday && (
-                <p
-                  data-testid="today-primary-done-nudge"
-                  className="rounded-card border border-app-accent/20 bg-app-accent-soft/40 px-4 py-3 text-xs leading-relaxed text-app-accent font-medium"
-                >
-                  Việc quan trọng nhất đã chốt xong – hãy lưu check-in ngắn để khép lại hôm nay.
-                </p>
-              )}
-            </CardContent>
-          </Card>
+                    </div>
+                  );
+                })}
+              </div>
+            ) : null}
+
+            {primaryTaskCompletedToday ? (
+              <p
+                data-testid="today-primary-done-nudge"
+                className="rounded-[var(--app-radius-control)] bg-app-accent-soft px-4 py-3 text-[14px] font-medium text-app-accent"
+              >
+                Việc quan trọng nhất đã chốt xong – hãy lưu check-in ngắn để khép lại hôm nay.
+              </p>
+            ) : null}
+          </section>
         </div>
+
+        {/* RIGHT COLUMN: Daily Check-in + Cú quick help card */}
         <div
           ref={checkInCardRef}
           data-testid="today-check-in-column"
           data-twelve-week-checkin-card
-          className={`min-w-0 lg:sticky lg:top-28 ${fadeInClassName}`}
-          style={{ animationDelay: "0.06s" }}
+          className="flex min-w-0 flex-col gap-6 lg:sticky lg:top-6"
         >
-          <Card className="scroll-mt-24 min-w-0 overflow-hidden rounded-card-lg border border-app-line/70 bg-app-surface p-4 shadow-[var(--app-shadow-card)] dark:border-app-line dark:bg-app-surface sm:p-6 lg:h-full">
-            <div className="min-w-0">
-              <div className="flex min-w-0 items-start justify-between gap-3">
-                <div className="min-w-0">
-                  <h2 className="flex items-center gap-[9px] break-words text-app-ink text-[18px] font-bold m-0 mb-1">
-                    <span className="flex h-[26px] w-[26px] shrink-0 items-center justify-center rounded-lg bg-app-accent-subtle text-app-accent">
-                      <Gauge className="h-3.5 w-3.5" />
-                    </span>
-                    Check-in hôm nay
-                  </h2>
-                  <p className="text-[12.5px] text-app-ink-muted m-0 mb-5">
-                    30 giây · Lắng nghe bản thân
-                  </p>
-                </div>
-                {todayCheckIn && (
-                  <span className="shrink-0 inline-flex items-center gap-1 text-[10px] font-bold text-app-status-success uppercase tracking-[0.1em]">
-                    <CheckCircle2 className="h-3 w-3" />
-                    Đã lưu
-                  </span>
-                )}
-              </div>
+          {/* Check-in panel */}
+          <div className="flex flex-col gap-4 rounded-card border border-app-line bg-app-surface p-[18px] lg:p-6">
+            <div>
+              <h2 className="font-serif text-[20px] font-bold leading-snug tracking-[-0.01em] text-app-ink lg:text-[22px]">
+                Hôm nay bạn thế nào?
+              </h2>
+              <p className="mt-0.5 text-[14px] text-app-ink-muted">Năng lượng của bạn lúc này</p>
             </div>
-            <div className="min-w-0">
-              {todayCheckIn && (
-                <div
-                  data-testid="today-check-in-saved"
-                  className="flex items-center gap-2 rounded-lg border border-app-status-success/15 bg-app-status-success/8 px-3 py-2 text-[11px] text-app-status-success font-medium mb-4"
-                >
-                  <CheckCircle2 className="h-3.5 w-3.5 shrink-0" />
-                  <div className="flex-1">
-                    <span className="font-semibold">Đã lưu:</span>{" "}
-                    <span className="font-bold">
-                      {getMoodLabel((todayCheckIn.mood as DailyMood | undefined) ?? "steady")}
-                    </span>
-                    <span className="sr-only">{todayCheckIn.date}</span>
-                  </div>
-                </div>
-              )}
-              <div>
-                <div className="text-[10px] font-bold uppercase tracking-[0.12em] text-app-ink-muted mb-2.5">
-                  Năng lượng
-                </div>
-                <div role="radiogroup" aria-label="Năng lượng" className="grid grid-cols-3 gap-2 mb-5">
-                  {MOOD_OPTIONS.map((option) => {
-                    const isActive = dailyMood === option.value;
-                    const moodStyle = getMoodOptionStyle(option.value, isActive);
-                    const emoji = option.value === "low" ? "🌙" : option.value === "high" ? "🔥" : "🌿";
 
-                    return (
-                      <Button
-                        key={option.value}
-                        type="button"
-                        role="radio"
-                        aria-checked={isActive}
-                        aria-label={`${option.label}: ${option.hint}`}
-                        variant="outline"
-                        className={`h-auto min-w-0 justify-center flex-col gap-[7px] px-[6px] py-[14px] border-[1.5px] text-[10px] font-extrabold uppercase tracking-[0.08em] transition-[background-color,color,border-color,box-shadow,opacity,transform] duration-200 ${moodStyle}`}
-                        onClick={() => onDailyMoodChange(option.value)}
-                      >
-                        <span className="text-lg shrink-0">{emoji}</span>
-                        <span>{option.label}</span>
-                      </Button>
-                    );
-                  })}
-                </div>
-              </div>
-              <div>
-                <label
-                  htmlFor="daily-note"
-                  className="block text-[10px] font-bold uppercase tracking-[0.12em] text-app-ink-muted mb-2.5"
-                >
-                  Ghi chú nhanh
-                </label>
-                <Textarea
-                  id="daily-note"
-                  rows={2}
-                  value={dailyNote}
-                  onChange={(event) => onDailyNoteChange(event.target.value)}
-                  placeholder="Bài học nhỏ hay cảm nhận hôm nay..."
-                  className="border-app-line dark:border-app-line bg-app-bg-subtle text-app-ink placeholder:text-app-ink-muted/50 focus:border-app-accent/30 focus:ring-1 focus:ring-app-accent/10 rounded-control shadow-none text-base sm:text-sm transition-[background-color,color,border-color,box-shadow,opacity,transform] duration-150 p-[12px_14px] h-[84px] mb-4"
-                />
-              </div>
-              <Button
-                variant="default"
-                className="w-full bg-app-accent hover:bg-app-accent-hover text-white font-bold text-[13.5px] py-[13px] rounded-control mb-[14px] transition-[background-color,color,border-color,box-shadow,opacity,transform] active:scale-[0.98]"
-                onClick={handleSaveCheckInClick}
-                disabled={isSavingCheckIn}
-                aria-busy={isSavingCheckIn}
-                aria-label={hasSavedTodayCheckIn ? "Cập nhật check-in hôm nay" : "Lưu check-in hôm nay"}
+            {todayCheckIn ? (
+              <div
+                data-testid="today-check-in-saved"
+                className="flex items-center gap-2 rounded-[10px] bg-app-accent-soft px-3 py-2 text-[13px] font-medium text-app-accent"
               >
-                {isSavingCheckIn ? (
-                  <>
-                    <Loader2 className={loadingIconClassName} aria-hidden="true" />
-                    Đang lưu...
-                  </>
-                ) : hasSavedTodayCheckIn ? (
-                  "Cập nhật"
-                ) : (
-                  "Lưu check-in hôm nay"
-                )}
-              </Button>
-              {onOpenWeekTab && (
-                <Button
-                  data-testid="today-check-in-open-week"
-                  variant="ghost"
-                  className="w-full justify-center text-app-accent hover:text-app-accent/80 text-[12.5px] font-bold h-auto py-1 transition-colors mb-4"
-                  onClick={onOpenWeekTab}
-                >
-                  Xem đánh giá tuần
-                  <ArrowRight className="ml-2 h-3.5 w-3.5" />
-                </Button>
-              )}
-              {upcomingStrategicBlock && (
-                <div className="mt-5 pt-4 border-t border-app-line/20">
-                  <p className="text-[10px] font-bold uppercase tracking-[0.12em] text-app-accent mb-1">
-                    Khung giờ chiến lược
-                  </p>
-                  <p className="text-xs font-semibold text-app-ink">
-                    {upcomingStrategicBlock.startTime} · {upcomingStrategicBlock.durationMinutes} phút
-                  </p>
-                  <p className="text-[11px] text-app-ink-muted mt-0.5">
-                    Dành thời gian không xao nhãng cho việc quan trọng nhất.
-                  </p>
-                </div>
-              )}
-              <SecondaryPanel title="Lịch sử check-in" collapsible defaultOpen={false} className="mt-4">
-                {latestCheckIn && (
-                  <div
-                    aria-live="polite"
-                    className="rounded-control border border-app-line/60 dark:border-app-line bg-app-bg-subtle p-[13px_16px] text-[11px] text-app-ink-muted leading-relaxed"
-                  >
-                    Gần nhất: {formatCalendarDate(latestCheckIn.date)} ·{" "}
-                    <span className="font-semibold text-app-ink">
-                      {getMoodLabel((latestCheckIn.mood as DailyMood | undefined) ?? "steady")}
-                    </span>
-                  </div>
-                )}
-              </SecondaryPanel>
-            </div>
-          </Card>
-        </div>
-      </div>
-      {rescueStatus && rescueStatus.severity !== "none" && (
-        <div className="min-w-0">
-          <TwelveWeekRescueNudge
-            status={rescueStatus}
-            variant="today"
-            onPickTinyTask={onPickTinyTask}
-            onQuickCheckIn={onSaveCheckIn}
-            onOpenWeekTab={onOpenWeekTab}
-            onReviewPlan={onReviewPlan ?? onNavigateToSetup}
-          />
-        </div>
-      )}
+                <CheckCircle2 className="size-4 shrink-0" aria-hidden="true" />
+                <span>
+                  Đã lưu: <strong>{getMoodLabel((todayCheckIn.mood as DailyMood | undefined) ?? "steady")}</strong>
+                  <span className="sr-only"> {todayCheckIn.date}</span>
+                </span>
+              </div>
+            ) : null}
 
-      {showMobileStickyCheckIn ? (
-        <div
-          data-twelve-week-today-mobile-checkin-bar
-          className="above-mobile-nav fixed bottom-[calc(5rem+env(safe-area-inset-bottom))] left-0 right-0 z-40 border-t border-app-line/80 bg-app-surface px-4 pb-4 pt-3 shadow-[0_-18px_40px_-30px_rgba(23,21,15,0.45)] sm:hidden"
-        >
-          <div className="mx-auto flex w-full max-w-[42rem] flex-col gap-2.5">
-            <p className="flex items-center justify-between gap-3 text-[11px] font-semibold text-app-ink-muted">
-              <span className="min-w-0 leading-relaxed">
-                Check-in hôm nay có thay đổi chưa lưu. Lưu trước khi rời tab này.
-              </span>
-              <span className="shrink-0 rounded-full border border-app-warm-border/30 bg-app-warm-soft/30 px-2 py-0.5 text-[10px] font-bold uppercase tracking-[0.08em] text-app-warm-strong">
-                Chưa lưu
-              </span>
-            </p>
+            <fieldset className="m-0 flex gap-2.5 border-0 p-0">
+              <legend className="sr-only">Năng lượng</legend>
+              {MOOD_OPTIONS.map((option) => {
+                const isActive = dailyMood === option.value;
+                const Icon = getMoodBatteryIcon(option.value);
+
+                return (
+                  <button
+                    key={option.value}
+                    type="button"
+                    aria-pressed={isActive}
+                    aria-label={`${option.label}: ${option.hint}`}
+                    onClick={() => onDailyMoodChange(option.value)}
+                    className={`flex flex-1 flex-col items-center justify-center gap-1.5 rounded-[14px] px-1 py-3 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-app-accent/40 ${
+                      isActive
+                        ? "border-2 border-app-accent bg-app-surface text-app-ink"
+                        : "border border-app-line bg-app-surface text-app-ink hover:bg-app-bg-subtle"
+                    }`}
+                  >
+                    <Icon className="size-6" strokeWidth={1.8} aria-hidden="true" />
+                    <span className="whitespace-nowrap text-[15px] font-semibold">{option.label}</span>
+                  </button>
+                );
+              })}
+            </fieldset>
+
+            <div className="flex flex-col gap-1.5">
+              <label htmlFor="daily-note" className="text-[15px] font-semibold text-app-ink">
+                Ghi chú <span className="font-normal text-app-ink-muted">(không bắt buộc)</span>
+              </label>
+              <Textarea
+                id="daily-note"
+                rows={3}
+                value={dailyNote}
+                onChange={(event) => onDailyNoteChange(event.target.value)}
+                placeholder="Bài học nhỏ hay cảm nhận hôm nay"
+                className="min-h-[108px]"
+              />
+            </div>
+
             <Button
               size="lg"
-              variant="default"
-              className="min-h-12 w-full rounded-xl bg-app-accent px-4 py-3 text-sm font-bold text-white shadow-app-sm transition-[background-color,color,border-color,box-shadow,opacity,transform] duration-150 hover:bg-app-accent-hover active:scale-[0.98]"
+              className="w-full"
               onClick={handleSaveCheckInClick}
               disabled={isSavingCheckIn}
               aria-busy={isSavingCheckIn}
-              aria-label="Lưu check-in hôm nay"
+              aria-label={hasSavedTodayCheckIn ? "Cập nhật check-in hôm nay" : "Lưu check-in hôm nay"}
             >
               {isSavingCheckIn ? (
                 <>
                   <Loader2 className={loadingIconClassName} aria-hidden="true" />
-                  Đang lưu check-in...
+                  Đang lưu...
                 </>
+              ) : hasSavedTodayCheckIn ? (
+                "Cập nhật"
               ) : (
-                "Lưu check-in hôm nay"
+                "Lưu check-in"
               )}
             </Button>
+
+            <div className="flex flex-col items-center gap-2 text-center">
+              <button
+                type="button"
+                onClick={() => setShowCheckInHistory((open) => !open)}
+                className="text-[15px] font-semibold text-app-accent hover:underline"
+              >
+                Lịch sử check-in
+              </button>
+
+              {showCheckInHistory ? (
+                <div
+                  aria-live="polite"
+                  className="w-full rounded-[var(--app-radius-control)] border border-app-line bg-app-bg-subtle px-3.5 py-2.5 text-left text-[14px] text-app-ink-muted"
+                >
+                  {latestCheckIn ? (
+                    <>
+                      Gần nhất: {formatCalendarDate(latestCheckIn.date)} ·{" "}
+                      <strong className="text-app-ink">
+                        {getMoodLabel((latestCheckIn.mood as DailyMood | undefined) ?? "steady")}
+                      </strong>
+                    </>
+                  ) : (
+                    "Chưa có lịch sử check-in."
+                  )}
+                </div>
+              ) : null}
+
+              {onOpenWeekTab && reviewDueToday ? (
+                <button
+                  type="button"
+                  data-testid="today-check-in-open-week"
+                  onClick={onOpenWeekTab}
+                  className="text-[14px] font-semibold text-app-accent hover:underline"
+                >
+                  Xem đánh giá tuần →
+                </button>
+              ) : null}
+            </div>
+
+            {upcomingStrategicBlock ? (
+              <div className="border-t border-app-line pt-4">
+                <p className="text-[13px] font-semibold text-app-accent">Khung giờ chiến lược</p>
+                <p className="mt-0.5 text-[15px] font-semibold text-app-ink">
+                  {upcomingStrategicBlock.startTime} · {upcomingStrategicBlock.durationMinutes} phút
+                </p>
+                <p className="mt-0.5 text-[14px] text-app-ink-muted">
+                  Dành thời gian không xao nhãng cho việc quan trọng nhất.
+                </p>
+              </div>
+            ) : null}
           </div>
+
+          {/* Cú reschedule helper card */}
+          <div className="flex flex-col gap-4 rounded-card border border-app-line bg-app-surface p-[18px] lg:p-6">
+            <div className="flex items-start gap-3.5">
+              <OwlBadge size={48} title="Cú" />
+              <div className="min-w-0 flex-1">
+                <h3 className="text-[16px] font-semibold text-app-ink">Cần đổi lịch?</h3>
+                <p className="mt-0.5 text-[15px] leading-normal text-app-ink-muted">
+                  Nhắn Cú, ví dụ “dời việc nộp đơn 2 sang ngày mai”. Cú luôn hỏi lại trước khi đổi.
+                </p>
+              </div>
+            </div>
+            <Button variant="outline" size="sm" className="w-full" onClick={dispatchOpenAssistant}>
+              Nhắn Cú
+            </Button>
+          </div>
+        </div>
+      </div>
+
+      {/* Bottom full-width gentle rescue nudge */}
+      {rescueStatus && rescueStatus.severity !== "none" ? (
+        <TwelveWeekRescueNudge
+          status={rescueStatus}
+          variant="today"
+          onPickTinyTask={onPickTinyTask}
+          onQuickCheckIn={onSaveCheckIn}
+          onOpenWeekTab={onOpenWeekTab}
+          onReviewPlan={onReviewPlan ?? onNavigateToSetup}
+        />
+      ) : null}
+
+      {/* Mobile sticky unsaved check-in bar */}
+      {showMobileStickyCheckIn ? (
+        <div
+          data-twelve-week-today-mobile-checkin-bar
+          className="fixed bottom-[calc(71px+env(safe-area-inset-bottom))] left-0 right-0 z-40 border-t border-app-line bg-app-surface px-5 py-3 sm:hidden"
+        >
+          <div className="mb-1.5 flex items-center justify-between text-[13px] font-medium text-app-ink-muted">
+            <span>Check-in hôm nay</span>
+            <span>Chưa lưu</span>
+          </div>
+          <Button
+            size="lg"
+            className="w-full"
+            onClick={handleSaveCheckInClick}
+            disabled={isSavingCheckIn}
+            aria-busy={isSavingCheckIn}
+            aria-label="Lưu check-in hôm nay"
+          >
+            {isSavingCheckIn ? (
+              <>
+                <Loader2 className={loadingIconClassName} aria-hidden="true" />
+                Đang lưu check-in...
+              </>
+            ) : (
+              "Lưu check-in hôm nay"
+            )}
+          </Button>
         </div>
       ) : null}
     </div>

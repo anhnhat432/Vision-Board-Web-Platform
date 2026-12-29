@@ -45,7 +45,7 @@ const SUMMARY_ITEMS: Array<{ key: keyof LocalDataImportSummary; label: string }>
   { key: "twelveWeekSystemCount", label: "Chu kỳ 12 tuần" },
   { key: "taskCount", label: "Việc" },
   { key: "dailyCheckInCount", label: "Check-in ngày" },
-  { key: "weeklyReviewCount", label: "Review tuần" },
+  { key: "weeklyReviewCount", label: "Đánh giá tuần" },
   { key: "wheelRecordCount", label: "Bản cân bằng cuộc sống" },
   { key: "reflectionCount", label: "Ghi chú nhìn lại" },
   { key: "visionBoardCount", label: "Vision board" },

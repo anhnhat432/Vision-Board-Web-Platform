@@ -265,7 +265,7 @@ describe("AdminSalesReportPage", () => {
     renderPage("/admin/reports/sales?range=7d&page=2");
 
     await screen.findByText("Giao dịch thành công");
-    await user.selectOptions(screen.getByLabelText("Provider"), "payos");
+    await user.selectOptions(screen.getByLabelText("Cổng thanh toán"), "payos");
     await waitFor(() => {
       expect(adminServiceMock.adminGetSalesReport).toHaveBeenLastCalledWith(expect.objectContaining({
         provider: "payos",
@@ -302,7 +302,7 @@ describe("AdminSalesReportPage", () => {
     renderPage("/admin/reports/sales?range=7d&provider=payos");
 
     expect(await screen.findByRole("alert")).toHaveTextContent("Hết thời gian chờ");
-    expect(screen.getByLabelText("Provider")).toHaveValue("payos");
+    expect(screen.getByLabelText("Cổng thanh toán")).toHaveValue("payos");
     await user.click(screen.getByRole("button", { name: "Thử lại" }));
     await waitFor(() => expect(adminServiceMock.adminGetSalesReport).toHaveBeenCalledTimes(2));
   });
@@ -318,7 +318,7 @@ describe("AdminSalesReportPage", () => {
     renderPage("/admin/reports/sales?range=7d");
     await waitFor(() => expect(adminServiceMock.adminGetSalesReport).toHaveBeenCalledTimes(1));
 
-    await user.selectOptions(screen.getByLabelText("Provider"), "payos");
+    await user.selectOptions(screen.getByLabelText("Cổng thanh toán"), "payos");
     await waitFor(() => expect(adminServiceMock.adminGetSalesReport).toHaveBeenCalledTimes(2));
 
     await act(async () => {
@@ -350,9 +350,9 @@ describe("AdminSalesReportPage", () => {
     renderPage("/admin/reports/sales?range=7d");
     expect(await screen.findAllByText("N*** A***")).toHaveLength(2);
 
-    await user.selectOptions(screen.getByLabelText("Provider"), "payos");
+    await user.selectOptions(screen.getByLabelText("Cổng thanh toán"), "payos");
     expect(await screen.findByRole("alert")).toHaveTextContent("Không thể tải provider PayOS");
-    expect(screen.getByLabelText("Provider")).toHaveValue("payos");
+    expect(screen.getByLabelText("Cổng thanh toán")).toHaveValue("payos");
     expect(screen.queryAllByText("N*** A***")).toHaveLength(0);
     expect(screen.queryByTestId("sales-report-desktop-table")).not.toBeInTheDocument();
   });

@@ -1,10 +1,8 @@
-import { CalendarClock, Clock3, Pencil, Sparkles } from "lucide-react";
+import { Coffee, Focus, Inbox, Pencil } from "lucide-react";
 import { useMemo, useState } from "react";
 import type { TimeBlock, TimeBlockDayOfWeek, TimeBlockType } from "@/app/utils/storage-types";
 import { getDefaultTimeBlocks, TIME_BLOCK_DAYS, validateTimeBlocks } from "@/features/plan12week/logic/timeBlocks";
-import { Badge } from "../ui/badge";
 import { Button } from "../ui/button";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "../ui/card";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "../ui/dialog";
 import { Input } from "../ui/input";
 import { Label } from "../ui/label";
@@ -18,6 +16,7 @@ interface WeeklyTimeBlocksPanelProps {
 
 interface TimeBlockDraft {
   id: string;
+  isNew: boolean;
   type: TimeBlockType;
   dayOfWeek: TimeBlockDayOfWeek;
   startTime: string;
@@ -25,32 +24,31 @@ interface TimeBlockDraft {
   note: string;
 }
 
-const TYPE_LABELS: Record<TimeBlockType, string> = {
-  strategic: "Khung chiến lược",
-  buffer: "Khung dự phòng",
-  breakout: "Khung đột phá",
-};
-
-const TYPE_DESCRIPTIONS: Record<TimeBlockType, string> = {
-  strategic: "3 giờ làm sâu, tập trung hoàn thành các tactic cốt lõi quan trọng nhất.",
-  buffer: "30-60 phút xử lý nhanh email, công việc hành chính nhỏ, việc rời rạc.",
-  breakout: "3 giờ nghỉ ngơi chủ động hoàn toàn để tái tạo lại sức lao động sáng tạo.",
-};
-
-const TYPE_CHIP_CLASS: Record<TimeBlockType, string> = {
-  strategic:
-    "border-app-accent/30 bg-gradient-to-br from-app-accent-soft/60 via-app-accent-soft/30 to-transparent text-app-accent dark:from-app-accent/20 dark:to-transparent dark:text-app-accent font-bold",
-  buffer:
-    "border-app-status-info/30 bg-gradient-to-br from-app-status-info/10 via-app-status-info/5 to-transparent text-app-status-info dark:from-app-status-info/15 dark:to-transparent dark:text-app-status-info font-bold",
-  breakout:
-    "border-app-status-warning/30 bg-gradient-to-br from-app-status-warning/10 via-app-status-warning/5 to-transparent text-app-status-warning dark:from-app-status-warning/15 dark:to-transparent dark:text-app-status-warning font-bold",
-};
-
-const TYPE_CARD_CLASS: Record<TimeBlockType, string> = {
-  strategic: "border-app-accent/30 bg-app-accent-soft/20 dark:border-app-accent/20 dark:bg-app-accent/10",
-  buffer: "border-app-status-info/30 bg-app-status-info/5 dark:border-app-status-info/20 dark:bg-app-status-info/5",
-  breakout:
-    "border-app-status-warning/30 bg-app-status-warning/5 dark:border-app-status-warning/20 dark:bg-app-status-warning/5",
+const TYPE_META: Record<
+  TimeBlockType,
+  { label: string; description: string; defaultDuration: number; defaultStart: string; icon: typeof Focus }
+> = {
+  strategic: {
+    label: "Khung chiến lược",
+    description: "3 giờ làm sâu cho việc cốt lõi",
+    defaultDuration: 180,
+    defaultStart: "09:00",
+    icon: Focus,
+  },
+  buffer: {
+    label: "Khung dự phòng",
+    description: "30 đến 60 phút cho email, việc vặt",
+    defaultDuration: 45,
+    defaultStart: "14:00",
+    icon: Inbox,
+  },
+  breakout: {
+    label: "Khung đột phá",
+    description: "3 giờ nghỉ ngơi chủ động",
+    defaultDuration: 180,
+    defaultStart: "15:00",
+    icon: Coffee,
+  },
 };
 
 const DAY_LABELS: Record<TimeBlockDayOfWeek, string> = {
@@ -63,14 +61,38 @@ const DAY_LABELS: Record<TimeBlockDayOfWeek, string> = {
   Sunday: "Chủ nhật",
 };
 
-function createDraft(block: TimeBlock): TimeBlockDraft {
+const DAY_SHORT: Record<TimeBlockDayOfWeek, string> = {
+  Monday: "T2",
+  Tuesday: "T3",
+  Wednesday: "T4",
+  Thursday: "T5",
+  Friday: "T6",
+  Saturday: "T7",
+  Sunday: "CN",
+};
+
+function createDraftFromBlock(block: TimeBlock): TimeBlockDraft {
   return {
     id: block.id,
+    isNew: false,
     type: block.type,
     dayOfWeek: block.dayOfWeek,
     startTime: block.startTime,
     durationMinutes: String(block.durationMinutes),
     note: block.note ?? "",
+  };
+}
+
+function createNewDraftForType(type: TimeBlockType): TimeBlockDraft {
+  const meta = TYPE_META[type];
+  return {
+    id: `tb_${type}_${Date.now()}`,
+    isNew: true,
+    type,
+    dayOfWeek: type === "breakout" ? "Saturday" : "Monday",
+    startTime: meta.defaultStart,
+    durationMinutes: String(meta.defaultDuration),
+    note: "",
   };
 }
 
@@ -86,10 +108,10 @@ function createBlock(draft: TimeBlockDraft): TimeBlock {
 }
 
 function formatDuration(minutes: number): string {
-  if (minutes < 60) return `${minutes}m`;
+  if (minutes < 60) return `${minutes} phút`;
   const hours = Math.floor(minutes / 60);
   const remaining = minutes % 60;
-  return remaining > 0 ? `${hours}h ${remaining}m` : `${hours}h`;
+  return remaining > 0 ? `${hours}g ${remaining}p` : `${hours} giờ`;
 }
 
 function sortBlocks(blocks: readonly TimeBlock[]): TimeBlock[] {
@@ -104,14 +126,6 @@ export function WeeklyTimeBlocksPanel({ value = [], onChange, disabled = false }
   const [editingDraft, setEditingDraft] = useState<TimeBlockDraft | null>(null);
   const [error, setError] = useState<string | null>(null);
   const sortedBlocks = useMemo(() => sortBlocks(value), [value]);
-  const blocksByDay = useMemo(
-    () =>
-      TIME_BLOCK_DAYS.map((day) => ({
-        day,
-        blocks: sortedBlocks.filter((block) => block.dayOfWeek === day),
-      })),
-    [sortedBlocks],
-  );
 
   const handleUseDefaults = () => {
     setError(null);
@@ -121,10 +135,12 @@ export function WeeklyTimeBlocksPanel({ value = [], onChange, disabled = false }
   const handleSaveDraft = () => {
     if (!editingDraft) return;
     const nextBlock = createBlock(editingDraft);
-    const nextBlocks = sortedBlocks.map((block) => (block.id === nextBlock.id ? nextBlock : block));
+    const nextBlocks = editingDraft.isNew
+      ? [...sortedBlocks, nextBlock]
+      : sortedBlocks.map((block) => (block.id === nextBlock.id ? nextBlock : block));
     const validation = validateTimeBlocks(nextBlocks);
     if (!validation.isValid) {
-      setError(validation.errors[0] ?? "Block chưa hợp lệ.");
+      setError(validation.errors[0] ?? "Khung giờ chưa hợp lệ.");
       return;
     }
     setError(null);
@@ -133,115 +149,115 @@ export function WeeklyTimeBlocksPanel({ value = [], onChange, disabled = false }
   };
 
   return (
-    <Card className="border border-app-line bg-app-surface shadow-app-lg hover:shadow-xl transition-all duration-300">
-      <CardHeader>
-        <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
-          <div>
-            <CardTitle className="flex items-center gap-2 text-app-ink text-xl font-bold">
-              <CalendarClock className="h-5 w-5 text-app-accent animate-pulse" />
-              Performance Time Blocking
-            </CardTitle>
-            <CardDescription className="mt-2 text-app-ink-soft text-sm leading-relaxed">
-              Gợi ý nhịp tuần theo 12 Week Year: Khung chiến lược, Khung dự phòng và Khung đột phá. Lịch này chỉ lưu
-              trên thiết bị, không đồng bộ lịch.
-            </CardDescription>
-          </div>
-          {sortedBlocks.length === 0 && (
-            <Button
-              type="button"
-              onClick={handleUseDefaults}
-              disabled={disabled}
-              className="border-app-accent bg-app-accent-soft text-app-accent hover:bg-app-accent hover:text-white transition-all duration-200 shadow-app-sm rounded-lg"
-            >
-              <Sparkles className="h-4 w-4" />
-              Dùng gợi ý mặc định
-            </Button>
-          )}
-        </div>
-      </CardHeader>
-      <CardContent className="stack-stack space-y-6">
-        {/* 7 Days Glassmorphism Grid V2 */}
-        <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-7">
-          {blocksByDay.map(({ day, blocks }) => (
-            <div
-              key={day}
-              className="min-h-40 rounded-card border border-app-line/60 bg-app-bg-subtle/40 p-4 transition-all duration-300 hover:bg-app-bg-subtle/60 hover:shadow-app-sm"
-            >
-              <p className="text-sm font-bold text-app-ink tracking-wide border-b border-app-line/50 pb-2 mb-3">
-                {DAY_LABELS[day]}
-              </p>
-              <div className="space-y-3">
-                {blocks.length === 0 ? (
-                  <p className="text-xs italic text-app-ink-muted py-1">Chưa có khung.</p>
+    <section aria-labelledby="weekly-time-blocks-heading" className="min-w-0 space-y-3">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h3 id="weekly-time-blocks-heading" className="font-serif text-[20px] font-bold text-app-ink">
+          Khung giờ trong tuần
+        </h3>
+        <button
+          type="button"
+          onClick={handleUseDefaults}
+          disabled={disabled}
+          className="text-[14px] font-semibold text-app-accent transition-colors hover:underline disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-app-accent/40 rounded"
+        >
+          Dùng gợi ý mặc định
+        </button>
+      </div>
+
+      <div className="divide-y divide-app-line rounded-card border border-app-line bg-app-surface">
+        {(["strategic", "buffer", "breakout"] as const).map((type) => {
+          const meta = TYPE_META[type];
+          const Icon = meta.icon;
+          const matchingBlocks = sortedBlocks.filter((block) => block.type === type);
+
+          return (
+            <div key={type} className="space-y-2.5 px-4 py-4 sm:px-5">
+              <div className="flex items-center justify-between gap-3">
+                <div className="flex min-w-0 items-center gap-3.5">
+                  <Icon className="size-5 shrink-0 text-app-ink-muted" aria-hidden="true" />
+                  <div className="min-w-0">
+                    <p className="text-[15px] font-semibold text-app-ink">{meta.label}</p>
+                    <p className="mt-0.5 text-[13px] text-app-ink-muted">{meta.description}</p>
+                  </div>
+                </div>
+
+                {matchingBlocks.length === 0 ? (
+                  <button
+                    type="button"
+                    disabled={disabled}
+                    onClick={() => {
+                      setError(null);
+                      setEditingDraft(createNewDraftForType(type));
+                    }}
+                    className="min-h-10 shrink-0 rounded px-2 text-[14px] font-semibold text-app-accent transition-colors hover:underline disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-app-accent/40"
+                  >
+                    Chọn giờ
+                  </button>
                 ) : (
-                  blocks.map((block) => (
+                  <button
+                    type="button"
+                    disabled={disabled}
+                    onClick={() => {
+                      setError(null);
+                      setEditingDraft(createNewDraftForType(type));
+                    }}
+                    className="min-h-10 shrink-0 rounded px-2 text-[13px] font-semibold text-app-accent transition-colors hover:underline disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-app-accent/40"
+                  >
+                    Thêm khung
+                  </button>
+                )}
+              </div>
+
+              {matchingBlocks.length > 0 ? (
+                <div className="flex flex-wrap gap-2 pl-8">
+                  {matchingBlocks.map((block) => (
                     <div
                       key={block.id}
                       data-testid="weekly-time-block-chip"
-                      className={`rounded-card border p-3.5 text-xs shadow-app-sm hover:scale-[1.02] hover:shadow-app-md transition-all duration-200 ${TYPE_CHIP_CLASS[block.type]}`}
+                      className="inline-flex items-center gap-2 rounded-control border border-app-line bg-app-bg-subtle px-3 py-1.5 text-[13px] text-app-ink"
                     >
-                      <p className="font-bold tracking-wide text-app-ink dark:text-inherit">
-                        {TYPE_LABELS[block.type]}
-                      </p>
-                      <p className="mt-1.5 flex items-center gap-1.5 font-medium text-app-ink-soft dark:text-inherit/90">
-                        <Clock3 className="h-3.5 w-3.5" />
-                        {block.startTime} · {formatDuration(block.durationMinutes)}
-                      </p>
+                      <span className="font-semibold">
+                        {DAY_SHORT[block.dayOfWeek]} {block.startTime}
+                      </span>
+                      <span className="text-app-ink-muted">· {formatDuration(block.durationMinutes)}</span>
                       <Button
                         type="button"
                         size="sm"
                         variant="ghost"
-                        className="mt-3.5 min-h-11 w-full rounded-lg border border-current/20 px-3 text-xs font-bold transition-all duration-200 hover:bg-current/10 sm:min-h-8"
+                        className="min-h-11 px-2 text-[12px] font-semibold text-app-accent hover:bg-app-accent-soft sm:min-h-8"
                         disabled={disabled}
                         onClick={() => {
                           setError(null);
-                          setEditingDraft(createDraft(block));
+                          setEditingDraft(createDraftFromBlock(block));
                         }}
                       >
-                        <Pencil className="h-3 w-3 mr-1" />
+                        <Pencil className="mr-1 size-3" aria-hidden="true" />
                         Sửa khung
                       </Button>
                     </div>
-                  ))
-                )}
-              </div>
+                  ))}
+                </div>
+              ) : null}
             </div>
-          ))}
-        </div>
-
-        {/* Explain Cards V2 */}
-        <div className="grid gap-4 md:grid-cols-3">
-          {(["strategic", "buffer", "breakout"] as const).map((type) => (
-            <div
-              key={type}
-              className={`rounded-card border p-5 shadow-app-sm hover:shadow-app-md transition-all duration-300 ${TYPE_CARD_CLASS[type]}`}
-            >
-              <Badge
-                variant="outline"
-                className={`${TYPE_CHIP_CLASS[type]} px-2.5 py-0.5 rounded-full text-xs shadow-app-sm`}
-              >
-                {TYPE_LABELS[type]}
-              </Badge>
-              <p className="mt-3 text-sm leading-relaxed font-medium text-app-ink-soft dark:text-app-ink-soft">
-                {TYPE_DESCRIPTIONS[type]}
-              </p>
-            </div>
-          ))}
-        </div>
-      </CardContent>
+          );
+        })}
+      </div>
 
       <Dialog open={Boolean(editingDraft)} onOpenChange={(open) => !open && setEditingDraft(null)}>
-        <DialogContent className="sm:max-w-lg rounded-card-lg">
+        <DialogContent className="rounded-card sm:max-w-lg">
           <DialogHeader>
-            <DialogTitle className="text-lg font-bold text-app-ink">Sửa khung thời gian</DialogTitle>
-            <DialogDescription className="text-sm text-app-ink-soft mt-1">
-              Chỉnh ngày, giờ bắt đầu và thời lượng. Hệ thống tự động ngăn chặn trùng lặp khung giờ trong ngày.
+            <DialogTitle className="font-serif text-[20px] font-bold text-app-ink">
+              {editingDraft?.isNew ? "Chọn khung giờ" : "Sửa khung thời gian"}
+            </DialogTitle>
+            <DialogDescription className="mt-1 text-[14px] text-app-ink-muted">
+              Chỉnh ngày, giờ bắt đầu và thời lượng. Lịch này lưu trên thiết bị và tránh trùng khung giờ trong ngày.
             </DialogDescription>
           </DialogHeader>
+
           {editingDraft ? (
-            <div className="stack-stack space-y-4 pt-2">
+            <div className="space-y-4 pt-2">
               <div className="space-y-2">
-                <Label htmlFor="time-block-day" className="text-sm font-bold text-app-ink">
+                <Label htmlFor="time-block-day" className="text-[14px] font-semibold text-app-ink">
                   Ngày trong tuần
                 </Label>
                 <Select
@@ -250,7 +266,7 @@ export function WeeklyTimeBlocksPanel({ value = [], onChange, disabled = false }
                     setEditingDraft((draft) => (draft ? { ...draft, dayOfWeek: day as TimeBlockDayOfWeek } : draft))
                   }
                 >
-                  <SelectTrigger id="time-block-day" className="rounded-card border-app-line">
+                  <SelectTrigger id="time-block-day" className="min-h-11 rounded-control border-app-line">
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
@@ -265,7 +281,7 @@ export function WeeklyTimeBlocksPanel({ value = [], onChange, disabled = false }
 
               <div className="grid gap-3 sm:grid-cols-2">
                 <div className="space-y-2">
-                  <Label htmlFor="time-block-start" className="text-sm font-bold text-app-ink">
+                  <Label htmlFor="time-block-start" className="text-[14px] font-semibold text-app-ink">
                     Giờ bắt đầu
                   </Label>
                   <Input
@@ -275,11 +291,11 @@ export function WeeklyTimeBlocksPanel({ value = [], onChange, disabled = false }
                     onChange={(event) =>
                       setEditingDraft((draft) => (draft ? { ...draft, startTime: event.target.value } : draft))
                     }
-                    className="rounded-card border-app-line"
+                    className="min-h-11 rounded-control border-app-line"
                   />
                 </div>
                 <div className="space-y-2">
-                  <Label htmlFor="time-block-duration" className="text-sm font-bold text-app-ink">
+                  <Label htmlFor="time-block-duration" className="text-[14px] font-semibold text-app-ink">
                     Thời lượng (phút)
                   </Label>
                   <Input
@@ -292,13 +308,13 @@ export function WeeklyTimeBlocksPanel({ value = [], onChange, disabled = false }
                     onChange={(event) =>
                       setEditingDraft((draft) => (draft ? { ...draft, durationMinutes: event.target.value } : draft))
                     }
-                    className="rounded-card border-app-line"
+                    className="min-h-11 rounded-control border-app-line"
                   />
                 </div>
               </div>
 
               <div className="space-y-2">
-                <Label htmlFor="time-block-note" className="text-sm font-bold text-app-ink">
+                <Label htmlFor="time-block-note" className="text-[14px] font-semibold text-app-ink">
                   Ghi chú
                 </Label>
                 <Input
@@ -307,25 +323,25 @@ export function WeeklyTimeBlocksPanel({ value = [], onChange, disabled = false }
                   onChange={(event) =>
                     setEditingDraft((draft) => (draft ? { ...draft, note: event.target.value } : draft))
                   }
-                  className="rounded-card border-app-line"
-                  placeholder="Thêm mục tiêu, công việc phụ..."
+                  className="min-h-11 rounded-control border-app-line"
+                  placeholder="Thêm việc ưu tiên trong khung giờ này..."
                 />
               </div>
 
               {error ? (
-                <p role="alert" className="text-sm font-bold text-app-status-error animate-bounce">
-                  ⚠️ {error}
+                <p role="alert" className="text-[13px] font-semibold text-app-status-error">
+                  {error}
                 </p>
               ) : null}
 
-              <div className="flex flex-col gap-2 sm:flex-row sm:justify-end pt-3">
-                <Button type="button" variant="outline" onClick={() => setEditingDraft(null)} className="rounded-card">
-                  Huỷ
+              <div className="flex flex-col gap-2 pt-2 sm:flex-row sm:justify-end">
+                <Button type="button" variant="outline" onClick={() => setEditingDraft(null)}>
+                  Hủy
                 </Button>
                 <Button
                   type="button"
                   onClick={handleSaveDraft}
-                  className="bg-app-accent hover:bg-app-accent/90 text-white rounded-card font-bold px-5"
+                  className="bg-app-accent text-[var(--app-ink-on-accent)] hover:bg-app-accent-hover"
                 >
                   Lưu khung
                 </Button>
@@ -334,6 +350,6 @@ export function WeeklyTimeBlocksPanel({ value = [], onChange, disabled = false }
           ) : null}
         </DialogContent>
       </Dialog>
-    </Card>
+    </section>
   );
 }

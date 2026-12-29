@@ -14,10 +14,7 @@ export function AdminToolbar({ label, children, meta, actions, className }: Admi
   return (
     <section
       aria-label={label}
-      className={cn(
-        "flex flex-col gap-3 rounded-[var(--r-card)] border border-app-line bg-app-surface p-3 sm:p-4 lg:flex-row lg:items-center lg:justify-between",
-        className,
-      )}
+      className={cn("flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between", className)}
     >
       <div className="flex min-w-0 flex-1 flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center">
         {children}

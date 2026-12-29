@@ -50,7 +50,7 @@ export const ARCHETYPE_TACTIC_SUGGESTIONS: Record<string, Array<{ name: string; 
   ],
   project_completion: [
     { name: "Làm việc trên [dự án] với focus block", target: 4, unit: "buổi" },
-    { name: "Plan và review tiến độ dự án", target: 2, unit: "lần" },
+    { name: "Lập kế hoạch và rà soát tiến độ dự án", target: 2, unit: "lần" },
     { name: "Giao tiếp với stakeholder/team", target: 2, unit: "lần" },
     { name: "Test và iterate trên deliverable", target: 3, unit: "lần" },
   ],
@@ -58,12 +58,12 @@ export const ARCHETYPE_TACTIC_SUGGESTIONS: Record<string, Array<{ name: string; 
     { name: "Đọc và tóm tắt chương sách", target: 2, unit: "chương" },
     { name: "Làm bài tập/luyện đề", target: 4, unit: "bài" },
     { name: "Ghi nhớ từ vựng/key concepts", target: 3, unit: "lần" },
-    { name: "Review lại những phần khó", target: 2, unit: "lần" },
+    { name: "Ôn lại những phần khó", target: 2, unit: "lần" },
   ],
   habit_building: [
     { name: "Thực hành thói quen mới [thói quen]", target: 5, unit: "lần" },
     { name: "Theo dõi và ghi nhật ký tiến độ", target: 1, unit: "lần" },
-    { name: "Review và điều chỉnh cách làm", target: 1, unit: "lần" },
+    { name: "Rà soát và điều chỉnh cách làm", target: 1, unit: "lần" },
   ],
   business_growth: [
     { name: "Call/email khách hàng tiềm năng", target: 3, unit: "lần" },
@@ -75,7 +75,7 @@ export const ARCHETYPE_TACTIC_SUGGESTIONS: Record<string, Array<{ name: string; 
     { name: "Kết nối với đồng nghiệp/mentor", target: 2, unit: "lần" },
     { name: "Học skill liên quan đến promotion", target: 3, unit: "buổi" },
     { name: "Document achievements", target: 1, unit: "lần" },
-    { name: "Chuẩn bị cho review meeting", target: 1, unit: "lần" },
+    { name: "Chuẩn bị cho buổi rà soát tiến độ", target: 1, unit: "lần" },
   ],
   creative_pursuits: [
     { name: "Thực hành skill sáng tạo [skill]", target: 5, unit: "buổi" },
@@ -90,7 +90,7 @@ export const ARCHETYPE_TACTIC_SUGGESTIONS: Record<string, Array<{ name: string; 
   ],
   financial_goal: [
     { name: "Theo dõi chi tiêu hằng ngày", target: 7, unit: "ngày" },
-    { name: "Review budget và điều chỉnh", target: 1, unit: "lần" },
+    { name: "Rà soát ngân sách và điều chỉnh", target: 1, unit: "lần" },
     { name: "Học về đầu tư/tài chính", target: 2, unit: "buổi" },
   ],
 };
@@ -100,7 +100,7 @@ export const ARCHETYPE_TACTIC_SUGGESTIONS: Record<string, Array<{ name: string; 
  */
 const DEFAULT_SUGGESTIONS = [
   { name: "Làm việc trên mục tiêu chính", target: 4, unit: "lần" },
-  { name: "Theo dõi và review tiến độ", target: 2, unit: "lần" },
+  { name: "Theo dõi và rà soát tiến độ", target: 2, unit: "lần" },
   { name: "Học hỏi và cải thiện", target: 3, unit: "buổi" },
 ];
 

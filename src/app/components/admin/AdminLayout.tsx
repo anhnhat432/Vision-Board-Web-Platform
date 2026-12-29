@@ -208,14 +208,14 @@ function AdminLayoutShell({
   return (
     <div className="min-h-screen bg-app-bg text-app-ink">
       <div className="flex min-h-screen">
-        <div className="hidden w-64 shrink-0 border-r border-app-line lg:block">
+        <div className="hidden w-[248px] shrink-0 border-r border-app-line bg-app-surface lg:block">
           <div className="sticky top-0 h-screen">
             <AdminSidebar email={email} onLogout={onLogout} pendingCounts={pendingCounts} />
           </div>
         </div>
 
         <Sheet open={mobileOpen} onOpenChange={onMobileOpenChange}>
-          <SheetContent side="left" className="w-72 border-r border-app-line bg-app-bg p-0 text-app-ink">
+          <SheetContent side="left" className="w-[272px] border-r border-app-line bg-app-surface p-0 text-app-ink">
             <AdminSidebar
               email={email}
               onLogout={onLogout}
@@ -226,8 +226,8 @@ function AdminLayoutShell({
         </Sheet>
 
         <div className="flex min-w-0 flex-1 flex-col">
-          <AdminTopbar onOpenSidebar={() => onMobileOpenChange(true)} />
-          <main className="mx-auto w-full max-w-[1600px] flex-1 px-4 py-6 sm:px-6 lg:px-8 lg:py-8">
+          <AdminTopbar onOpenSidebar={() => onMobileOpenChange(true)} userEmail={email} />
+          <main className="w-full max-w-[1192px] flex-1 px-5 pb-12 pt-5 sm:px-6 lg:px-12 lg:pb-16 lg:pt-6">
             <Outlet />
           </main>
         </div>

@@ -1,21 +1,14 @@
 import { type ComponentType, type LazyExoticComponent, lazy, Suspense, useEffect } from "react";
-import { isRouteErrorResponse, useNavigate, useRouteError } from "react-router";
+import { isRouteErrorResponse, Link, useNavigate, useRouteError } from "react-router";
 
 import { captureFrontendException } from "@/lib/monitoring/sentry";
-import { CelebrationBurst } from "./illustrations";
+import { BrandLogo, MamArtwork } from "./shared/MascotArtwork";
 
 type DeferredIconProps = {
   className?: string;
 };
 
 type DeferredIconComponent = LazyExoticComponent<ComponentType<DeferredIconProps>>;
-
-const AlertTriangleIcon = lazy(async (): Promise<{ default: ComponentType<DeferredIconProps> }> => {
-  const { AlertTriangle } = await import("lucide-react");
-  return {
-    default: ({ className }) => <AlertTriangle aria-hidden="true" className={className} />,
-  };
-});
 
 const HomeIcon = lazy(async (): Promise<{ default: ComponentType<DeferredIconProps> }> => {
   const { Home } = await import("lucide-react");
@@ -31,13 +24,6 @@ const RefreshCwIcon = lazy(async (): Promise<{ default: ComponentType<DeferredIc
   };
 });
 
-const SparklesIcon = lazy(async (): Promise<{ default: ComponentType<DeferredIconProps> }> => {
-  const { Sparkles } = await import("lucide-react");
-  return {
-    default: ({ className }) => <Sparkles aria-hidden="true" className={className} />,
-  };
-});
-
 function DeferredIcon({ icon: Icon, className }: { icon: DeferredIconComponent; className: string }) {
   return (
     <Suspense fallback={<span aria-hidden="true" className={`inline-block ${className}`} />}>
@@ -49,7 +35,7 @@ function DeferredIcon({ icon: Icon, className }: { icon: DeferredIconComponent; 
 function getErrorMessage(error: unknown): string {
   if (isRouteErrorResponse(error)) {
     if (error.status === 404) {
-      return "Không tìm thấy trang này. Kiểm tra lại đường dẫn hoặc quay về Trang chính để tiếp tục.";
+      return "Đường dẫn có thể đã đổi hoặc gõ thiếu. Kế hoạch của bạn vẫn còn nguyên.";
     }
 
     if (error.status === 401) {
@@ -67,10 +53,6 @@ function getErrorMessage(error: unknown): string {
     return "Yêu cầu này chưa thể hoàn tất. Hãy kiểm tra lại thao tác hoặc quay về Trang chính để tiếp tục.";
   }
 
-  if (error instanceof Error) {
-    return "Trang đang gặp sự cố tạm thời. Hãy tải lại trang hoặc quay về Trang chính để tiếp tục.";
-  }
-
   return "Trang đang gặp sự cố tạm thời. Hãy tải lại trang hoặc quay về Trang chính để tiếp tục.";
 }
 
@@ -84,6 +66,7 @@ export function AppErrorBoundary() {
   const error = useRouteError();
   const errorCode = getErrorCode(error);
   const errorMessage = getErrorMessage(error);
+  const isNotFound = errorCode === "404";
 
   useEffect(() => {
     if (isRouteErrorResponse(error) && error.status < 500) return;
@@ -96,81 +79,110 @@ export function AppErrorBoundary() {
   }, [error, errorCode]);
 
   return (
-    <div className="min-h-screen bg-app-bg">
-      <main className="relative mx-auto flex min-h-screen max-w-5xl items-center px-4 py-12 sm:px-6 lg:px-8">
-        <section className="w-full overflow-hidden rounded-card border border-app-line bg-app-surface shadow-app-sm">
-          <div className="relative p-8 lg:p-10">
-            <div className="relative grid gap-8 lg:grid-cols-[minmax(0,1.1fr)_320px]">
-              <div className="space-y-6">
-                <div className="inline-flex items-center gap-2 rounded-full border border-app-line bg-app-accent-soft px-4 py-1.5 text-sm text-app-accent">
-                  <DeferredIcon icon={SparklesIcon} className="h-4 w-4 text-app-accent" />
-                  Dear Our Future
-                </div>
+    <div className="flex min-h-screen flex-col bg-app-bg">
+      {/* Top public bar */}
+      <header className="flex h-16 items-center justify-between gap-2 border-b border-app-line bg-app-surface px-4 sm:px-5 lg:h-[76px] lg:px-12">
+        <Link
+          to="/"
+          aria-label="Về trang chủ Dear Our Future"
+          className="inline-flex shrink-0 items-center rounded-[10px] py-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-app-accent/40"
+        >
+          <BrandLogo compact />
+        </Link>
 
-                <div className="space-y-4">
-                  <h1 className="max-w-3xl text-3xl font-bold tracking-tight text-app-ink sm:text-4xl lg:text-5xl">
-                    Trang này vừa gặp lỗi, nhưng mình vẫn có thể{" "}
-                    <span className="text-app-accent">quay lại flow chính</span> ngay.
-                  </h1>
-                  <p className="max-w-2xl text-base leading-7 text-app-ink-soft">
-                    Mình đã chặn màn lỗi mặc định để trải nghiệm đỡ gắt hơn. Bạn có thể tải lại trang hoặc quay về Trang
-                    chính rồi tiếp tục từ đó.
-                  </p>
-                </div>
+        <nav className="hidden items-center gap-7 text-[15px] font-semibold text-app-ink-soft lg:flex" aria-label="Điều hướng nhanh">
+          <Link to="/" className="transition-colors hover:text-app-ink">
+            Cách hoạt động
+          </Link>
+          <Link to="/billing/plan" className="transition-colors hover:text-app-ink">
+            Gói Plus
+          </Link>
+          <Link to="/help" className="transition-colors hover:text-app-ink">
+            Trợ giúp
+          </Link>
+        </nav>
 
-                <div className="flex flex-wrap gap-3">
-                  <button
-                    type="button"
-                    className="inline-flex items-center justify-center gap-2 rounded-[var(--r-control)] bg-app-accent px-4 py-2 text-sm font-semibold text-white transition-colors hover:bg-app-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-app-accent/40"
-                    onClick={() => navigate("/")}
-                  >
-                    <DeferredIcon icon={HomeIcon} className="h-4 w-4" />
-                    Về Trang chính
-                  </button>
-                  <button
-                    type="button"
-                    className="inline-flex items-center justify-center gap-2 rounded-[var(--r-control)] border border-app-line bg-transparent px-4 py-2 text-sm font-semibold text-app-ink transition-colors hover:bg-app-bg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-app-accent/40"
-                    onClick={() => window.location.reload()}
-                  >
-                    <DeferredIcon icon={RefreshCwIcon} className="h-4 w-4" />
-                    Tải lại trang
-                  </button>
-                </div>
+        <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
+          <Link
+            to="/login"
+            className="inline-flex h-10 shrink-0 items-center justify-center whitespace-nowrap rounded-[var(--app-radius-control)] border border-app-line bg-app-surface px-2.5 text-[13px] font-semibold text-app-accent transition-colors hover:bg-app-bg-subtle focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-app-accent/40 sm:px-3.5 sm:text-[14px]"
+          >
+            Đăng nhập
+          </Link>
+          <Link
+            to="/login?mode=signup"
+            className="inline-flex h-10 shrink-0 items-center justify-center whitespace-nowrap rounded-[var(--app-radius-control)] bg-app-accent px-3 text-[13px] font-semibold text-[var(--app-ink-on-accent)] transition-colors hover:bg-app-accent-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-app-accent/40 sm:px-4 sm:text-[14px]"
+          >
+            Bắt đầu
+          </Link>
+        </div>
+      </header>
+
+      <main className="mx-auto flex w-full max-w-[1192px] flex-1 flex-col justify-center px-5 py-12 lg:px-28">
+        <div className="max-w-[620px] space-y-6">
+          {/* Signature 12-week bar with Mầm standing over missing block 9 */}
+          <div className="w-full" aria-hidden="true">
+            <div className="flex items-end">
+              <div style={{ flex: "8.5 1 0" }} />
+              <div className="flex w-0 justify-center">
+                <MamArtwork width={72} className="shrink-0 sm:w-[84px]" />
               </div>
-
-              <div className="rounded-card border border-app-line bg-app-surface p-6 shadow-app-sm">
-                <CelebrationBurst className="mx-auto mb-4 w-32 text-app-accent opacity-60" />
-                <div className="flex items-center gap-3">
-                  <div className="flex h-11 w-11 items-center justify-center rounded-[var(--r-tile)] bg-[color:var(--color-warning-bg)] text-[color:var(--color-warning-fg)]">
-                    <DeferredIcon icon={AlertTriangleIcon} className="h-5 w-5" />
-                  </div>
-                  <div>
-                    <p className="text-xs font-semibold uppercase tracking-[0.16em] text-muted-foreground">
-                      Trạng thái
-                    </p>
-                    <p className="text-lg font-semibold text-foreground">
-                      {errorCode ? `Lỗi ${errorCode}` : "Trang gặp lỗi ngoài dự kiến"}
-                    </p>
-                  </div>
-                </div>
-
-                <div className="mt-6 rounded-card border border-app-line bg-app-bg p-4">
-                  <p className="text-xs font-semibold uppercase tracking-[0.16em] text-app-ink-muted">Mô tả</p>
-                  <p className="mt-2 text-sm leading-7 text-app-ink">{errorMessage}</p>
-                </div>
-
-                {import.meta.env.DEV && error instanceof Error ? (
-                  <div className="mt-4 rounded-card border border-app-line bg-app-bg p-4">
-                    <p className="text-xs font-semibold uppercase tracking-[0.16em] text-app-ink-muted">Chi tiết dev</p>
-                    <pre className="mt-2 overflow-x-auto whitespace-pre-wrap text-xs leading-6 text-app-ink-soft">
-                      {error.stack || error.message}
-                    </pre>
-                  </div>
-                ) : null}
-              </div>
+              <div style={{ flex: "3.5 1 0" }} />
+            </div>
+            <div className="mt-1 grid grid-cols-12 gap-1.5 sm:gap-2">
+              {[1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12].map((weekNum) => (
+                <div
+                  key={`err-wk-${weekNum}`}
+                  className={
+                    weekNum === 9
+                      ? "h-12 rounded-[10px] border-2 border-dashed border-app-ink-muted bg-transparent sm:h-16"
+                      : "h-12 rounded-[10px] bg-app-accent-soft sm:h-16"
+                  }
+                />
+              ))}
             </div>
           </div>
-        </section>
+
+          <div className="space-y-2.5">
+            {errorCode ? (
+              <p className="text-[13px] font-semibold uppercase tracking-[0.06em] text-app-ink-muted">
+                Lỗi {errorCode}
+              </p>
+            ) : null}
+            <h1 className="font-serif text-[32px] font-bold leading-[1.12] tracking-[-0.025em] text-app-ink lg:text-[40px]">
+              {isNotFound ? "Không tìm thấy trang này" : "Trang này vừa gặp sự cố"}
+            </h1>
+            <p className="text-[16px] leading-relaxed text-app-ink-muted">{errorMessage}</p>
+          </div>
+
+          <div className="flex flex-col gap-3 sm:flex-row">
+            <button
+              type="button"
+              className="inline-flex h-12 items-center justify-center gap-2 rounded-[var(--app-radius-control)] bg-app-accent px-5 text-[15px] font-semibold text-[var(--app-ink-on-accent)] transition-colors hover:bg-app-accent-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-app-accent/40"
+              onClick={() => navigate("/")}
+            >
+              <DeferredIcon icon={HomeIcon} className="size-[18px]" />
+              Về Trang chính
+            </button>
+            <button
+              type="button"
+              className="inline-flex h-12 items-center justify-center gap-2 rounded-[var(--app-radius-control)] border border-app-line bg-app-surface px-5 text-[15px] font-semibold text-app-ink transition-colors hover:bg-app-bg-subtle focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-app-accent/40"
+              onClick={() => window.location.reload()}
+            >
+              <DeferredIcon icon={RefreshCwIcon} className="size-[18px]" />
+              Tải lại trang
+            </button>
+          </div>
+
+          {import.meta.env.DEV && error instanceof Error ? (
+            <div className="rounded-card border border-app-line bg-app-surface p-4">
+              <p className="text-[12px] font-semibold uppercase tracking-[0.08em] text-app-ink-muted">Chi tiết dev</p>
+              <pre className="mt-2 overflow-x-auto whitespace-pre-wrap text-[12px] leading-6 text-app-ink-soft">
+                {error.stack || error.message}
+              </pre>
+            </div>
+          ) : null}
+        </div>
       </main>
     </div>
   );

@@ -1,15 +1,15 @@
-import { CheckCircle2, CreditCard, Loader2, LockKeyhole, Mail, ReceiptText, ShieldCheck } from "lucide-react";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { ArrowLeft, CheckCircle2, Loader2, LockKeyhole, QrCode } from "lucide-react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link, useNavigate } from "react-router";
 import { toast } from "sonner";
 import { apiClient, toAppError } from "@/lib/api/apiClient";
 import { useAuthContext } from "@/lib/auth/AuthContext";
-import { BillingTrustSignals } from "../components/BillingTrustSignals";
-import { BillingPlusIllustration } from "../components/illustrations";
+import { Button } from "../components/ui/button";
 import { isPaidCheckoutDisabled } from "../utils/app-mode";
-import { formatVndAmount, PLUS_MONTHLY_PRICE_VND, PLUS_PRICE_CYCLE_LABEL } from "../utils/billing-pricing";
+import { PLUS_MONTHLY_PRICE_VND, PLUS_PRICE_CYCLE_LABEL } from "../utils/billing-pricing";
 import { getEmailVerificationRequiredMessage } from "../utils/email-verification-guard";
 import { getBillingProvider, getBillingProviderStatus } from "../utils/production/billingProvider";
+import { REFUND_POLICY_CONFIG } from "../utils/refund-policy-config";
 import { getUserData } from "../utils/storage";
 
 interface CheckoutInfoResponse {
@@ -29,8 +29,8 @@ interface CheckoutSessionResponse {
 type CheckoutRedirectTarget = { kind: "internal"; path: string } | { kind: "external"; url: string };
 
 const BILLING_SUPPORT_EMAIL = import.meta.env.VITE_BILLING_SUPPORT_EMAIL?.trim() || "support@dearourfuture.com";
-const GENERIC_CHECKOUT_ERROR_MESSAGE =
-  `Không thể tạo phiên thanh toán lúc này. Vui lòng thử lại sau hoặc liên hệ ${BILLING_SUPPORT_EMAIL}.`;
+const GENERIC_CHECKOUT_ERROR_MESSAGE = `Không thể tạo phiên thanh toán lúc này. Vui lòng thử lại sau hoặc liên hệ ${BILLING_SUPPORT_EMAIL}.`;
+const { refundWindowDays, refundMaxUsedPercent } = REFUND_POLICY_CONFIG;
 
 type CheckoutAppError = ReturnType<typeof toAppError> & {
   errorCode?: string;
@@ -42,10 +42,15 @@ function isValidEmail(value: string): boolean {
   return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value.trim());
 }
 
+function formatCompactVnd(amount: number): string {
+  return `${new Intl.NumberFormat("vi-VN").format(amount)}đ`;
+}
+
 function getPlanName(billingCycle: string): string {
-  if (billingCycle === "yearly") return "Plus yearly";
-  if (billingCycle === "monthly") return "Plus monthly";
-  return `Plus ${PLUS_PRICE_CYCLE_LABEL}`;
+  if (billingCycle === "yearly") return "Plus theo năm";
+  if (billingCycle === "monthly") return "Plus theo tháng";
+  if (billingCycle === "twelve_week") return "Plus theo chu kỳ 12 tuần";
+  return `Plus theo ${PLUS_PRICE_CYCLE_LABEL}`;
 }
 
 function getAmount(info: CheckoutInfoResponse | null): number {
@@ -140,6 +145,7 @@ export function BillingConfirm() {
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [saleEvent, setSaleEvent] = useState<SaleEventInfo | null>(null);
+  const submittingRef = useRef(false);
 
   const paidCheckoutDisabled = isPaidCheckoutDisabled();
   const billingProviderMode = getBillingProviderStatus().mode;
@@ -149,20 +155,21 @@ export function BillingConfirm() {
   const emailVerified = user?.emailVerified === true;
   const canEditEmail = !user || !emailVerified;
   const baseAmount = getAmount(checkoutInfo);
-  const saleFinalAmount = saleEvent?.finalAmount ?? (saleEvent?.discountPercent
-    ? Math.round(baseAmount * (100 - saleEvent.discountPercent) / 100)
-    : saleEvent?.discountValue
-      ? Math.max(baseAmount - saleEvent.discountValue, 1000)
-      : undefined);
+  const saleFinalAmount =
+    saleEvent?.finalAmount ??
+    (saleEvent?.discountPercent
+      ? Math.round((baseAmount * (100 - saleEvent.discountPercent)) / 100)
+      : saleEvent?.discountValue
+        ? Math.max(baseAmount - saleEvent.discountValue, 1000)
+        : undefined);
   const amount = saleFinalAmount ?? baseAmount;
   const hasActiveSale = saleEvent !== null && saleFinalAmount !== undefined && saleFinalAmount < baseAmount;
+  const discountDelta = hasActiveSale ? baseAmount - amount : 0;
   const planName = getPlanName(checkoutInfo?.billingCycle ?? "monthly");
   const emailInvalid = receiptEmail.trim().length > 0 && !isValidEmail(receiptEmail);
   const receiptEmailHelpId = "receipt-email-help";
   const receiptEmailErrorId = "receipt-email-error";
-  const receiptEmailDescription = emailInvalid
-    ? `${receiptEmailHelpId} ${receiptEmailErrorId}`
-    : receiptEmailHelpId;
+  const receiptEmailDescription = emailInvalid ? `${receiptEmailHelpId} ${receiptEmailErrorId}` : receiptEmailHelpId;
   const canSubmit =
     !paidCheckoutDisabled &&
     agreed &&
@@ -214,13 +221,15 @@ export function BillingConfirm() {
       amount: String(PLUS_MONTHLY_PRICE_VND),
     });
 
-    apiClient.get<{ active: boolean } & Record<string, unknown>>(`/billing/active-sale-event?${params.toString()}`)
+    apiClient
+      .get<{ active: boolean } & Record<string, unknown>>(`/billing/active-sale-event?${params.toString()}`)
       .then((data) => {
         if (cancelled) return;
         if (data?.active) {
-          const discountType = data.discountType === "percentage" || data.discountType === "fixed" ? data.discountType : undefined;
+          const discountType =
+            data.discountType === "percentage" || data.discountType === "fixed" ? data.discountType : undefined;
           setSaleEvent({
-            name: typeof data.name === "string" && data.name.trim() ? data.name : "Đang giảm giá",
+            name: typeof data.name === "string" && data.name.trim() ? data.name : "Ưu đãi đang áp dụng",
             discountPercent: discountType === "percentage" ? getNumberField(data.discountValue) : undefined,
             discountValue: discountType === "fixed" ? getNumberField(data.discountValue) : undefined,
             discountType,
@@ -229,28 +238,31 @@ export function BillingConfirm() {
           });
         }
       })
-      .catch(() => { /* sale event is optional */ });
+      .catch(() => {
+        /* sale event is optional */
+      });
 
-    return () => { cancelled = true; };
+    return () => {
+      cancelled = true;
+    };
   }, [paidCheckoutDisabled]);
+
+  const disabledReason = useMemo(() => {
+    if (paidCheckoutDisabled || submitting) return null;
+    if (requiresCheckoutInfo && loadingInfo) return null;
+    if (requiresCheckoutInfo && !checkoutInfo) return "Chưa tải được thông tin thanh toán";
+    if (!isValidEmail(receiptEmail)) return "Nhập email nhận biên nhận";
+    if (!agreed) return "Cần đồng ý điều khoản trước";
+    return null;
+  }, [agreed, checkoutInfo, loadingInfo, paidCheckoutDisabled, receiptEmail, requiresCheckoutInfo, submitting]);
 
   const submitLabel = useMemo(() => {
     if (paidCheckoutDisabled) return "Tạm khóa thanh toán";
     if (submitting) return "Đang tạo thanh toán...";
     if (requiresCheckoutInfo && loadingInfo) return "Đang tải thông tin thanh toán";
     if (requiresCheckoutInfo && !checkoutInfo) return "Không thể tải thông tin thanh toán";
-    if (!agreed) return "Cần đồng ý điều khoản trước";
-    if (!isValidEmail(receiptEmail)) return "Nhập email nhận biên nhận";
-    return "Xác nhận và tạo thanh toán";
-  }, [
-    agreed,
-    checkoutInfo,
-    loadingInfo,
-    paidCheckoutDisabled,
-    receiptEmail,
-    requiresCheckoutInfo,
-    submitting,
-  ]);
+    return "Tới trang thanh toán";
+  }, [checkoutInfo, loadingInfo, paidCheckoutDisabled, requiresCheckoutInfo, submitting]);
 
   const handleConfirm = useCallback(async () => {
     if (paidCheckoutDisabled) {
@@ -260,8 +272,9 @@ export function BillingConfirm() {
       );
       return;
     }
-    if (!canSubmit) return;
+    if (!canSubmit || submittingRef.current) return;
 
+    submittingRef.current = true;
     setSubmitting(true);
     setError(null);
 
@@ -269,7 +282,9 @@ export function BillingConfirm() {
     try {
       couponCode = sessionStorage.getItem("billing:couponCode")?.trim() || undefined;
       if (couponCode) sessionStorage.removeItem("billing:couponCode");
-    } catch { /* non-critical */ }
+    } catch {
+      /* non-critical */
+    }
 
     const billingStatus = getBillingProviderStatus();
     const isNonContractMode = billingStatus.mode !== "api_contract";
@@ -292,7 +307,6 @@ export function BillingConfirm() {
         }
 
         if (checkoutResult.checkoutUrl) {
-          // Resolve redirect target (internal like /billing/mock-checkout or external)
           const redirectTarget = getCheckoutRedirectTarget(
             { checkoutSessionId: "", checkoutUrl: checkoutResult.checkoutUrl, provider: billingStatus.mode },
             window.location.origin,
@@ -305,7 +319,6 @@ export function BillingConfirm() {
             navigate(redirectTarget.path, { replace: true });
             return;
           }
-          // Fallback: navigate directly
           window.location.assign(checkoutResult.checkoutUrl);
           return;
         }
@@ -314,6 +327,7 @@ export function BillingConfirm() {
       } catch (err: unknown) {
         setError(getCheckoutErrorMessage(err));
       } finally {
+        submittingRef.current = false;
         setSubmitting(false);
       }
       return;
@@ -323,6 +337,8 @@ export function BillingConfirm() {
     // so we can pass receiptEmail, billingCycle, couponCode, and clientUserId.
     if (!checkoutInfo) {
       setError(GENERIC_CHECKOUT_ERROR_MESSAGE);
+      submittingRef.current = false;
+      setSubmitting(false);
       return;
     }
 
@@ -358,67 +374,32 @@ export function BillingConfirm() {
     } catch (err: unknown) {
       setError(getCheckoutErrorMessage(err));
     } finally {
+      submittingRef.current = false;
       setSubmitting(false);
     }
-  }, [
-    canSubmit,
-    checkoutInfo,
-    navigate,
-    paidCheckoutDisabled,
-    receiptEmail,
-    user,
-  ]);
+  }, [canSubmit, checkoutInfo, navigate, paidCheckoutDisabled, receiptEmail, user]);
 
   return (
-    <div className="mx-auto max-w-6xl px-4 py-10 sm:px-6 lg:px-8">
-      <div className="grid gap-6 lg:grid-cols-[1.1fr_0.9fr]">
-        <section className="surface-raised rounded-card-lg border border-app-line bg-app-surface p-5 sm:p-6">
-          <div className="flex items-start gap-4">
-            <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-[var(--r-pill)] bg-app-accent-soft text-app-accent">
-              <ReceiptText className="h-6 w-6" />
-            </div>
-            <div>
-              <p className="text-xs font-semibold uppercase tracking-[0.16em] text-app-accent">
-                Xác nhận trước khi thanh toán
-              </p>
-              <h1 className="mt-2 text-2xl font-semibold tracking-tight text-app-ink">Bạn đang mua gì?</h1>
-              <p className="mt-2 text-sm leading-6 text-app-ink-soft">
-                Vui lòng kiểm tra gói, số tiền và email nhận biên nhận trước khi tạo phiên thanh toán.
-              </p>
-            </div>
-          </div>
+    <div className="mx-auto w-full max-w-[1192px] px-5 pb-6 pt-5 lg:px-12 lg:pb-16 lg:pt-8">
+      <div className="space-y-2">
+        <Link
+          to="/billing/plan"
+          className="inline-flex items-center gap-1.5 text-[14px] font-medium text-app-ink-muted transition-colors hover:text-app-ink"
+        >
+          <ArrowLeft className="size-4" aria-hidden="true" />
+          Gói và thanh toán
+        </Link>
+        <h1 className="font-serif text-[29px] font-bold leading-[1.12] tracking-[-0.02em] text-app-ink lg:text-[38px]">
+          Xác nhận trước khi thanh toán
+        </h1>
+      </div>
 
-          <div className="mt-6 grid gap-4 rounded-card border border-app-line bg-app-bg p-4">
-            <ConfirmRow label="Tên gói" value={planName} />
-            {loadingInfo ? (
-              <ConfirmRow label="Số tiền" value="Đang tải..." highlight />
-            ) : hasActiveSale ? (
-              <div className="flex items-center justify-between gap-3 rounded-[var(--r-tile)] bg-app-accent-soft/40 px-4 py-3">
-                <span className="text-sm font-medium text-app-ink">Số tiền</span>
-                <div className="text-right">
-                  <span className="text-sm text-app-ink-muted line-through">{formatVndAmount(baseAmount)}</span>
-                  <span className="ml-2 text-lg font-bold text-app-accent">{formatVndAmount(amount)} {checkoutInfo?.currency ?? "VND"}</span>
-                  {saleEvent?.name && (
-                    <p className="mt-0.5 text-xs font-medium text-app-accent">{saleEvent.name}</p>
-                  )}
-                </div>
-              </div>
-            ) : (
-              <ConfirmRow
-                label="Số tiền"
-                value={`${formatVndAmount(amount)} ${checkoutInfo?.currency ?? "VND"}`}
-                highlight
-              />
-            )}
-            <ConfirmRow label="Phương thức" value="Thanh toán tự động qua nhà cung cấp thanh toán" />
-          </div>
-
-          <BillingTrustSignals className="mt-6" supportEmail={BILLING_SUPPORT_EMAIL} />
-
-          <div className="mt-6 rounded-card border border-app-line bg-app-bg p-4">
-            <label htmlFor="receipt-email" className="flex items-center gap-2 text-sm font-semibold text-app-ink">
-              <Mail className="h-4 w-4 text-app-accent" />
-              Email sẽ nhận biên nhận
+      <div className="mt-6 grid gap-6 lg:mt-8 lg:grid-cols-[minmax(0,1fr)_360px] lg:items-start lg:gap-8">
+        {/* Left column: receipt email, payment method, legal consent, actions */}
+        <section className="min-w-0 space-y-6">
+          <div className="space-y-2">
+            <label htmlFor="receipt-email" className="block text-[14px] font-semibold text-app-ink">
+              Gửi biên nhận tới
             </label>
             <input
               id="receipt-email"
@@ -431,41 +412,54 @@ export function BillingConfirm() {
               disabled={!canEditEmail}
               aria-invalid={emailInvalid}
               aria-describedby={receiptEmailDescription}
-              className="mt-3 w-full rounded-[var(--r-control)] border border-app-line bg-app-surface px-3 py-2 text-sm text-app-ink shadow-app-sm outline-none transition focus:border-app-accent focus:ring-2 focus:ring-app-accent/20 disabled:bg-app-bg disabled:text-app-ink-muted"
-              placeholder="you@example.com"
+              className="h-12 w-full rounded-control border border-app-line bg-app-surface px-4 text-[15px] text-app-ink outline-none transition focus:border-app-accent focus:ring-2 focus:ring-app-accent/25 disabled:bg-app-bg-subtle disabled:text-app-ink-muted"
+              placeholder="ban@example.com"
             />
-            <p id={receiptEmailHelpId} className="mt-2 text-xs leading-5 text-app-ink-soft">
+            <p id={receiptEmailHelpId} className="text-[13px] leading-relaxed text-app-ink-muted">
               {emailVerified
                 ? "Email tài khoản đã xác minh nên biên nhận sẽ gửi về địa chỉ này."
                 : "Nếu email tài khoản chưa xác minh hoặc bạn chưa đăng nhập, bạn có thể sửa email nhận biên nhận."}
             </p>
-            {emailInvalid && (
-              <p id={receiptEmailErrorId} role="alert" className="mt-2 text-xs font-medium text-[color:var(--color-danger-fg)]">
+            {emailInvalid ? (
+              <p id={receiptEmailErrorId} role="alert" className="text-[13px] font-medium text-app-status-error">
                 Email nhận biên nhận chưa đúng định dạng.
               </p>
-            )}
+            ) : null}
           </div>
 
-          <label className="mt-6 flex items-start gap-3 surface-raised rounded-card border border-app-line bg-app-surface p-4 text-sm leading-6 text-app-ink-soft">
+          <div className="space-y-3">
+            <h2 className="font-serif text-[20px] font-bold text-app-ink">Cách trả tiền</h2>
+            <div className="flex items-center gap-3.5 rounded-card border-2 border-app-accent bg-app-surface px-4 py-4">
+              <span
+                className="flex size-5 shrink-0 items-center justify-center rounded-full border-2 border-app-accent"
+                aria-hidden="true"
+              >
+                <span className="size-2.5 rounded-full bg-app-accent" />
+              </span>
+              <div className="min-w-0 flex-1">
+                <p className="text-[15px] font-semibold text-app-ink">Chuyển khoản bằng mã QR</p>
+                <p className="mt-0.5 text-[13px] text-app-ink-muted">
+                  Thanh toán tự động qua nhà cung cấp thanh toán
+                </p>
+              </div>
+              <QrCode className="size-6 shrink-0 text-app-ink-muted" aria-hidden="true" />
+            </div>
+          </div>
+
+          <label className="flex cursor-pointer items-start gap-3 text-[14px] leading-relaxed text-app-ink">
             <input
               type="checkbox"
               checked={agreed}
               onChange={(event) => setAgreed(event.target.checked)}
-              className="mt-1 h-4 w-4 rounded border-app-line text-app-accent focus:ring-app-accent/30"
+              className="mt-0.5 size-5 shrink-0 rounded-[5px] border border-app-line accent-[var(--app-accent)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-app-accent/35"
             />
             <span>
               Tôi đồng ý với{" "}
-              <Link
-                to="/terms"
-                className="font-semibold text-app-accent underline-offset-4 hover:text-app-ink hover:underline"
-              >
+              <Link to="/terms" className="font-semibold text-app-accent underline-offset-4 hover:underline">
                 Điều khoản
               </Link>{" "}
               và{" "}
-              <Link
-                to="/refund-policy"
-                className="font-semibold text-app-accent underline-offset-4 hover:text-app-ink hover:underline"
-              >
+              <Link to="/refund-policy" className="font-semibold text-app-accent underline-offset-4 hover:underline">
                 Chính sách hoàn tiền
               </Link>
               .
@@ -475,18 +469,18 @@ export function BillingConfirm() {
           {paidCheckoutDisabled ? (
             <div
               data-testid="paid-checkout-disabled-banner"
-              className="mt-4 rounded-card border border-app-warm-border bg-app-warm-soft p-4 text-sm text-app-warm-strong"
+              className="rounded-card border border-app-status-warning/40 bg-[var(--app-status-warning-soft)] p-4 text-[14px] text-app-ink"
             >
               <p className="flex items-center gap-2 font-semibold">
-                <LockKeyhole className="h-4 w-4 text-app-warm" />
+                <LockKeyhole className="size-4 shrink-0 text-app-status-warning" aria-hidden="true" />
                 Thanh toán đang tạm khóa.
               </p>
-              <p className="mt-2 leading-6 text-app-ink-soft">
+              <p className="mt-1.5 leading-relaxed text-app-ink-soft">
                 Đang hoàn tất tích hợp hệ thống thanh toán mới — sẵn sàng trong tuần tới. Quyền hiện có không bị ảnh
                 hưởng. Nếu bạn muốn nâng cấp ngay, liên hệ{" "}
                 <a
                   href={`mailto:${BILLING_SUPPORT_EMAIL}`}
-                  className="font-medium text-app-ink underline-offset-4 hover:underline"
+                  className="font-semibold text-app-accent underline-offset-4 hover:underline"
                 >
                   {BILLING_SUPPORT_EMAIL}
                 </a>{" "}
@@ -495,68 +489,121 @@ export function BillingConfirm() {
             </div>
           ) : null}
 
-          {error && (
+          {error ? (
             <div
               role="alert"
-              className="mt-4 rounded-card border border-[color:var(--color-danger-border)] bg-[color:var(--color-danger-bg)] p-3 text-sm text-[color:var(--color-danger-fg)]"
+              className="rounded-card border border-app-status-error/40 bg-[var(--app-status-error-soft)] px-4 py-3 text-[14px] font-medium text-app-status-error"
             >
               {error}
             </div>
-          )}
+          ) : null}
 
-          <div className="mt-6 flex flex-col gap-3 sm:flex-row sm:items-center">
-            <button
+          {/* Desktop actions */}
+          <div className="hidden flex-wrap items-center gap-3 pt-1 lg:flex">
+            <Button
               type="button"
+              size="lg"
               onClick={handleConfirm}
               disabled={!canSubmit}
-              className="inline-flex items-center justify-center gap-2 rounded-[var(--r-tile)] bg-app-accent px-5 py-3 text-sm font-semibold text-white shadow-app-sm transition hover:bg-app-ink disabled:cursor-not-allowed disabled:bg-app-line disabled:text-app-ink-muted disabled:shadow-none"
+              className="min-h-12 bg-app-accent px-6 text-[15px] font-semibold text-[var(--app-ink-on-accent)] hover:bg-app-accent-hover disabled:opacity-50"
             >
               {submitting ? (
-                <Loader2 className="h-4 w-4 animate-spin" />
+                <Loader2 className="size-4 animate-spin" aria-hidden="true" />
               ) : paidCheckoutDisabled ? (
-                <LockKeyhole className="h-4 w-4" />
+                <LockKeyhole className="size-4" aria-hidden="true" />
               ) : (
-                <CheckCircle2 className="h-4 w-4" />
+                <CheckCircle2 className="size-4" aria-hidden="true" />
               )}
               {submitLabel}
-            </button>
-            <button
+            </Button>
+            <Button
               type="button"
+              size="lg"
+              variant="outline"
               onClick={() => navigate("/billing/plan")}
-              className="text-sm font-medium text-app-ink-muted underline decoration-app-line transition hover:text-app-ink"
+              className="min-h-12 px-5 text-[15px]"
             >
-              Quay lại trang gói
-            </button>
+              Quay lại
+            </Button>
+            {!canSubmit && !submitting && !paidCheckoutDisabled && disabledReason ? (
+              <p className="text-[13px] text-app-ink-muted">{disabledReason}</p>
+            ) : null}
           </div>
         </section>
 
-        <aside className="surface-raised rounded-card-lg border border-app-accent-soft bg-app-accent-soft/40 p-5 sm:p-6">
-          <BillingPlusIllustration className="mx-auto w-44 text-app-accent opacity-80" />
-          <div className="mt-6 space-y-4">
-            <div className="flex gap-3">
-              <ShieldCheck className="mt-0.5 h-5 w-5 shrink-0 text-app-accent" />
-              <p className="text-sm leading-6 text-app-ink-soft">
-                Phiên thanh toán chỉ được tạo sau khi bạn xác nhận rõ số tiền và email nhận biên nhận.
-              </p>
-            </div>
-            <div className="flex gap-3">
-              <CreditCard className="mt-0.5 h-5 w-5 shrink-0 text-app-accent" />
-              <p className="text-sm leading-6 text-app-ink-soft">
-                Sau khi hệ thống xác nhận giao dịch, Dear Our Future gửi biên nhận thanh toán đơn giản qua email.
-              </p>
+        {/* Right column: Price summary card */}
+        <aside className="rounded-card border border-app-line bg-app-surface p-6 space-y-4">
+          <h2 className="font-serif text-[22px] font-bold text-app-ink">{planName}</h2>
+
+          <div className="divide-y divide-app-line text-[15px]">
+            {loadingInfo ? (
+              <div className="flex items-center justify-between gap-3 py-3">
+                <span className="text-app-ink-muted">Giá gói</span>
+                <span className="font-semibold text-app-ink">Đang tải...</span>
+              </div>
+            ) : hasActiveSale ? (
+              <>
+                <div className="flex items-center justify-between gap-3 py-3">
+                  <span className="text-app-ink-muted">Giá thường</span>
+                  <span className="tabular-nums text-app-ink">{formatCompactVnd(baseAmount)}</span>
+                </div>
+                <div className="flex items-center justify-between gap-3 py-3">
+                  <span className="text-app-ink-muted">{saleEvent?.name || "Ưu đãi đang áp dụng"}</span>
+                  <span className="tabular-nums font-medium text-app-accent">-{formatCompactVnd(discountDelta)}</span>
+                </div>
+              </>
+            ) : (
+              <div className="flex items-center justify-between gap-3 py-3">
+                <span className="text-app-ink-muted">Giá gói</span>
+                <span className="tabular-nums text-app-ink">{formatCompactVnd(amount)}</span>
+              </div>
+            )}
+
+            <div className="flex items-baseline justify-between gap-3 pt-3.5">
+              <span className="font-bold text-app-ink">Tổng</span>
+              <span className="font-serif text-[22px] font-bold tabular-nums text-app-ink">
+                {loadingInfo ? "Đang tải..." : formatCompactVnd(amount)}
+              </span>
             </div>
           </div>
+
+          <p className="text-[13px] leading-relaxed text-app-ink-muted">
+            Hoàn tiền trong {refundWindowDays} ngày nếu dùng chưa quá {refundMaxUsedPercent}% chu kỳ.
+          </p>
+
+          <p className="border-t border-app-line pt-3 text-[13px] leading-relaxed text-app-ink-muted">
+            Cần hỗ trợ? Liên hệ{" "}
+            <a
+              href={`mailto:${BILLING_SUPPORT_EMAIL}`}
+              className="break-words font-semibold text-app-accent underline-offset-4 hover:underline"
+            >
+              {BILLING_SUPPORT_EMAIL}
+            </a>
+            .
+          </p>
         </aside>
       </div>
-    </div>
-  );
-}
 
-function ConfirmRow({ label, value, highlight }: { label: string; value: string; highlight?: boolean }) {
-  return (
-    <div className="flex items-center justify-between gap-4 text-sm">
-      <span className="text-app-ink-muted">{label}</span>
-      <span className={highlight ? "text-lg font-bold text-app-accent" : "font-semibold text-app-ink"}>{value}</span>
+      {/* Mobile sticky CTA flush above the 71px bottom nav bar */}
+      <div className="fixed inset-x-0 bottom-[calc(71px+env(safe-area-inset-bottom))] z-30 border-t border-app-line bg-app-surface/95 px-5 py-3 backdrop-blur lg:hidden">
+        {!canSubmit && !submitting && !paidCheckoutDisabled && disabledReason ? (
+          <p className="mb-2 text-center text-[12px] text-app-ink-muted">{disabledReason}</p>
+        ) : null}
+        <Button
+          type="button"
+          size="lg"
+          onClick={handleConfirm}
+          disabled={!canSubmit}
+          className="min-h-12 w-full bg-app-accent text-[15px] font-semibold text-[var(--app-ink-on-accent)] hover:bg-app-accent-hover disabled:opacity-50"
+        >
+          {submitting ? (
+            <Loader2 className="size-4 animate-spin" aria-hidden="true" />
+          ) : paidCheckoutDisabled ? (
+            <LockKeyhole className="size-4" aria-hidden="true" />
+          ) : null}
+          {submitLabel}
+        </Button>
+      </div>
     </div>
   );
 }

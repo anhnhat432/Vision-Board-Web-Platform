@@ -65,7 +65,7 @@ describe("AdminOrdersPage server operational data", () => {
     const { AdminOrdersPage } = await import("./AdminOrdersPage");
     renderPage(AdminOrdersPage);
 
-    await screen.findByText("Mặc định dữ liệu thật");
+    await screen.findByText("Dữ liệu thật · Mặc định");
     expect(screen.queryByText("Chọn tất cả")).not.toBeInTheDocument();
 
     fireEvent.click(screen.getByRole("checkbox", { name: "Chọn đơn order-1" }));
@@ -152,7 +152,7 @@ describe("AdminOrdersPage server operational data", () => {
     });
     renderPage(AdminOrdersPage);
 
-    expect(await screen.findByText("Mặc định dữ liệu thật")).toBeInTheDocument();
+    expect(await screen.findByText("Dữ liệu thật · Mặc định")).toBeInTheDocument();
   });
 
   it("rebases an out-of-range list response to the server's final page", async () => {
@@ -179,7 +179,7 @@ describe("AdminOrdersPage server operational data", () => {
     orders.adminClassifyPhysicalOrder.mockImplementation(() => new Promise((resolve) => { resolveClassification = resolve; }));
     renderPage(AdminOrdersPage);
 
-    await screen.findByText("Mặc định dữ liệu thật");
+    await screen.findByText("Dữ liệu thật · Mặc định");
     fireEvent.click(screen.getByRole("button", { name: "Phân loại dữ liệu" }));
     fireEvent.click(screen.getByRole("button", { name: "Xác nhận phân loại" }));
     await waitFor(() => expect(orders.adminClassifyPhysicalOrder).toHaveBeenCalled());
@@ -203,8 +203,8 @@ describe("AdminOrdersPage server operational data", () => {
     orders.adminUpdateOrderStatus.mockImplementation(() => new Promise<void>((resolve) => { resolveTransition = resolve; }));
     renderPage(AdminOrdersPage);
 
-    await screen.findByText("Mặc định dữ liệu thật");
-    fireEvent.click(screen.getByRole("button", { name: "Đã xác nhận" }));
+    await screen.findByText("Dữ liệu thật · Mặc định");
+    fireEvent.click(screen.getByRole("button", { name: "Xác nhận" }));
     await waitFor(() => expect(orders.adminUpdateOrderStatus).toHaveBeenCalledWith("order-1", { status: "confirmed" }));
     fireEvent.change(screen.getByRole("textbox", { name: "Tìm đơn" }), { target: { value: "active-view" } });
     await waitFor(() => expect(orders.adminGetOrders).toHaveBeenLastCalledWith(expect.objectContaining({ q: "active-view", page: 1 })));
@@ -219,14 +219,52 @@ describe("AdminOrdersPage server operational data", () => {
     orders.adminUpdateOrderStatus.mockImplementation(() => new Promise<void>((resolve) => { resolveBulkUpdate = resolve; }));
     renderPage(AdminOrdersPage);
 
-    await screen.findByText("Mặc định dữ liệu thật");
+    await screen.findByText("Dữ liệu thật · Mặc định");
     fireEvent.click(screen.getByRole("checkbox", { name: "Chọn đơn order-1" }));
-    fireEvent.click(screen.getAllByRole("button", { name: "Đã xác nhận" })[0]);
+    fireEvent.click(screen.getAllByRole("button", { name: "Xác nhận" })[0]);
     await waitFor(() => expect(orders.adminUpdateOrderStatus).toHaveBeenCalledWith("order-1", { status: "confirmed" }));
     fireEvent.change(screen.getByRole("textbox", { name: "Tìm đơn" }), { target: { value: "bulk-view" } });
     await waitFor(() => expect(orders.adminGetOrders).toHaveBeenLastCalledWith(expect.objectContaining({ q: "bulk-view", page: 1 })));
 
     await act(async () => { resolveBulkUpdate(); });
     await waitFor(() => expect(orders.adminGetOrders).toHaveBeenLastCalledWith(expect.objectContaining({ q: "bulk-view", page: 1 })));
+  });
+
+  it("asks for confirmation before bulk cancelling orders and defaults cancel action to Giữ lại", async () => {
+    const { AdminOrdersPage } = await import("./AdminOrdersPage");
+    orders.adminUpdateOrderStatus.mockResolvedValue(undefined);
+    renderPage(AdminOrdersPage);
+
+    await screen.findByText("Dữ liệu thật · Mặc định");
+    fireEvent.click(screen.getByRole("checkbox", { name: "Chọn đơn order-1" }));
+    const bulkCancelButtons = screen.getAllByRole("button", { name: "Hủy đơn" });
+    fireEvent.click(bulkCancelButtons[0]);
+
+    const dialog = await screen.findByRole("alertdialog", { name: "Hủy 1 đơn hàng đã chọn?" });
+    expect(dialog).toBeInTheDocument();
+    expect(orders.adminUpdateOrderStatus).not.toHaveBeenCalled();
+
+    fireEvent.click(screen.getByRole("button", { name: "Giữ lại" }));
+    await waitFor(() => expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument());
+    expect(orders.adminUpdateOrderStatus).not.toHaveBeenCalled();
+
+    fireEvent.click(screen.getAllByRole("button", { name: "Hủy đơn" })[0]);
+    await screen.findByRole("alertdialog", { name: "Hủy 1 đơn hàng đã chọn?" });
+    fireEvent.click(screen.getByRole("button", { name: "Xác nhận hủy 1 đơn" }));
+    await waitFor(() =>
+      expect(orders.adminUpdateOrderStatus).toHaveBeenCalledWith("order-1", { status: "cancelled" }),
+    );
+  });
+
+  it("hides empty state and zero counts when initial load fails", async () => {
+    const { AdminOrdersPage } = await import("./AdminOrdersPage");
+    orders.adminGetOrders.mockRejectedValueOnce(new Error("HTTP 503"));
+    renderPage(AdminOrdersPage);
+
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "Máy chủ tạm thời không phản hồi (503). Vui lòng thử lại.",
+    );
+    expect(screen.queryByText("Chưa có đơn hàng nào")).not.toBeInTheDocument();
+    expect(screen.queryByText(/0 đơn trong phạm vi hiện tại/)).not.toBeInTheDocument();
   });
 });

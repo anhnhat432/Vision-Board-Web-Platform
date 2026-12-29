@@ -31,6 +31,23 @@ export function upsertReflectionInData(data: UserData, reflection: Omit<Reflecti
   });
 }
 
+export function updateReflectionInData(
+  data: UserData,
+  reflectionId: string,
+  updates: Partial<Omit<Reflection, "id">>,
+): boolean {
+  const existingIndex = data.reflections.findIndex((item) => item.id === reflectionId);
+  if (existingIndex < 0) return false;
+
+  const existing = data.reflections[existingIndex];
+  data.reflections[existingIndex] = {
+    ...existing,
+    ...updates,
+    id: existing.id,
+  };
+  return true;
+}
+
 export function deleteReflectionFromData(data: UserData, reflectionId: string): void {
   data.reflections = data.reflections.filter((reflection) => reflection.id !== reflectionId);
 }

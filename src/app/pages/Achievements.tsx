@@ -1,26 +1,26 @@
 import {
-  ArrowRight,
   Award,
   BookOpen,
-  Calendar,
-  Check,
+  CalendarDays,
+  Compass,
+  Crosshair,
   Crown,
   Flame,
+  Heart,
+  History,
+  Images,
   LockKeyhole,
   type LucideIcon,
   Sparkles,
   Target,
   Trophy,
-  Unlock,
 } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate } from "react-router";
-import { PageBackLink } from "../components/PageBackLink";
-import { EmptyState } from "@/app/components/states/EmptyState";
+import { MamArtwork } from "@/app/components/shared/MascotArtwork";
 import { TabErrorBoundary } from "@/app/components/TabErrorBoundary";
 import { celebrateLarge } from "@/lib/effects/celebrate";
 import { hasNewCelebrationIds } from "@/lib/effects/celebrationTriggers";
-import { emptyNarratives } from "../components/empty-states/narratives";
 import { Button } from "../components/ui/button";
 import { Skeleton } from "../components/ui/skeleton";
 import { useSyncedUserData } from "../hooks/useSyncedUserData";
@@ -34,42 +34,48 @@ const ICON_MAP: Record<string, LucideIcon> = {
   Sparkles,
   BookOpen,
   Flame,
+  Compass,
+  Crosshair,
+  CalendarDays,
+  History,
+  Heart,
+  Images,
 };
 
 const ACHIEVEMENT_COPY: Record<string, { title: string; description: string; icon: keyof typeof ICON_MAP }> = {
   "First Step": {
     title: "Bước đầu tiên",
-    description: "Tạo mục tiêu đầu tiên của bạn.",
+    description: "Tạo mục tiêu đầu tiên",
     icon: "Target",
   },
   "Goal Setter": {
     title: "Người đặt mục tiêu",
-    description: "Tạo 5 mục tiêu trong hành trình của bạn.",
+    description: "Tạo 5 mục tiêu",
     icon: "Trophy",
   },
   Achiever: {
     title: "Người hoàn thành",
-    description: "Hoàn thành mục tiêu đầu tiên của bạn.",
+    description: "Hoàn thành mục tiêu đầu tiên",
     icon: "Award",
   },
   "Master Achiever": {
     title: "Bậc thầy hoàn thành",
-    description: "Hoàn thành 5 mục tiêu và giữ vững đà phát triển.",
+    description: "Hoàn thành 5 mục tiêu",
     icon: "Crown",
   },
   Visionary: {
     title: "Người có tầm nhìn",
-    description: "Tạo vision board đầu tiên của bạn.",
-    icon: "Sparkles",
+    description: "Tạo vision board đầu tiên",
+    icon: "Images",
   },
   "Reflective Mind": {
     title: "Người hay nhìn lại",
-    description: "Viết bài nhật ký nhìn lại đầu tiên.",
+    description: "Viết nhật ký nhìn lại đầu tiên",
     icon: "BookOpen",
   },
   Dedicated: {
-    title: "Bền Bỉ",
-    description: "Duy trì 30 ngày viết nhật ký nhìn lại.",
+    title: "Bền bỉ",
+    description: "Viết nhật ký nhìn lại 30 ngày liền",
     icon: "Flame",
   },
 };
@@ -92,7 +98,7 @@ function getIconKey(icon: string): keyof typeof ICON_MAP {
 
 function formatAchievementDate(value: string): string {
   const date = new Date(value);
-  if (Number.isNaN(date.getTime())) return "Không rõ ngày";
+  if (Number.isNaN(date.getTime())) return "";
   return date.toLocaleDateString("vi-VN");
 }
 
@@ -112,7 +118,9 @@ function AchievementsContent() {
 
   const sortedAchievements = useMemo(() => {
     if (!userData) return [];
-    return [...userData.achievements].sort((a, b) => new Date(b.earnedAt).getTime() - new Date(a.earnedAt).getTime());
+    return [...userData.achievements]
+      .filter((achievement) => Boolean(achievement.earnedAt))
+      .sort((a, b) => new Date(b.earnedAt).getTime() - new Date(a.earnedAt).getTime());
   }, [userData]);
 
   const achievementCards = useMemo<AchievementCard[]>(() => {
@@ -160,253 +168,203 @@ function AchievementsContent() {
 
   if (!userData) return <AchievementsSkeleton />;
 
-  const totalAchievementCount = achievementCards.length;
-  const unlockedCount = achievementCards.filter((achievement) => achievement.unlocked).length;
-  const completionRate = totalAchievementCount > 0 ? Math.round((unlockedCount / totalAchievementCount) * 100) : 0;
+  const unlockedCards = achievementCards.filter((item) => item.unlocked);
+  const lockedCards = achievementCards.filter((item) => !item.unlocked);
+  const totalCount = achievementCards.length;
+  const unlockedCount = unlockedCards.length;
+  const remainingCount = lockedCards.length;
+  const latestUnlocked =
+    [...unlockedCards]
+      .filter((item) => item.earnedAt)
+      .sort((a, b) => new Date(b.earnedAt ?? 0).getTime() - new Date(a.earnedAt ?? 0).getTime())[0] ??
+    unlockedCards[0] ??
+    null;
 
   return (
-    <div className="min-h-screen bg-app-bg-subtle">
-      <main className="achievements-stagger mx-auto max-w-[1100px] px-9 py-[30px] pb-16">
-        <PageBackLink fallback="/" className="mb-4" />
+    <div className="mx-auto flex w-full max-w-[1192px] min-w-0 flex-col gap-6 px-5 pb-12 pt-5 lg:gap-7 lg:px-12 lg:pb-16 lg:pt-8">
+      <h1 className="font-serif text-[29px] font-bold leading-[1.12] tracking-[-0.02em] text-app-ink lg:text-[38px]">
+        Thành tựu
+      </h1>
 
-        {/* ── Hero ── */}
-        <div className="mb-6">
-          <div className="mb-3 flex items-center gap-2 text-[10px] font-extrabold uppercase tracking-[0.14em] text-app-accent">
-            <span className="inline-block h-1.5 w-1.5 rounded-full bg-app-accent" />
-            Thành tựu
-          </div>
-          <h1
-            className="mb-[11px] font-serif text-[clamp(28px,3.2vw,38px)] font-extrabold leading-[1.02] -tracking-[0.02em] text-app-ink"
-          >
-            Cột mốc của bạn
-          </h1>
-          <p className="max-w-[54ch] text-[14.5px] leading-[var(--text-sm--line-height)] text-app-ink-soft">
-            Nơi ghi lại những dấu hiệu nhỏ cho thấy bạn đã bắt đầu, duy trì và đi xa hơn hôm qua.
-          </p>
-        </div>
-
-        {/* ── KPI Cards ── */}
-        <section aria-label="Tổng quan thành tựu" className="mb-6 grid grid-cols-1 gap-4 sm:grid-cols-3">
-          <div className="rounded-card border border-app-line bg-app-surface px-6 py-[22px]">
-            <p className="mb-3 text-[10px] font-bold uppercase tracking-[0.12em] text-app-ink-muted">
-              Tổng thành tựu
-            </p>
-            <div className="flex items-end gap-2.5">
-              <span className="font-serif text-[38px] font-extrabold leading-none text-app-ink tabular-nums">
-                {totalAchievementCount}
-              </span>
-              <span className="mb-0.5 flex h-[34px] w-[34px] items-center justify-center rounded-input bg-app-accent-subtle text-app-accent">
-                <Award className="h-[18px] w-[18px]" strokeWidth={2} />
-              </span>
-            </div>
-            <p className="mt-2.5 text-xs font-medium text-app-ink-muted">huy hiệu</p>
-          </div>
-
-          <div className="rounded-card border border-app-line bg-app-surface px-6 py-[22px]">
-            <p className="mb-3 text-[10px] font-bold uppercase tracking-[0.12em] text-app-ink-muted">
-              Đã mở khóa
-            </p>
-            <div className="flex items-end gap-2.5">
-              <span className="font-serif text-[38px] font-extrabold leading-none text-app-ink tabular-nums">
-                {unlockedCount}
-              </span>
-              <span className="mb-0.5 flex h-[34px] w-[34px] items-center justify-center rounded-input bg-app-accent-subtle text-app-accent">
-                <Unlock className="h-[18px] w-[18px]" strokeWidth={2} />
-              </span>
-            </div>
-            <p className="mt-2.5 text-xs font-medium text-app-ink-muted">cột mốc</p>
-          </div>
-
-          <div className="rounded-card border border-app-line bg-app-surface px-6 py-[22px]">
-            <p className="mb-3 text-[10px] font-bold uppercase tracking-[0.12em] text-app-ink-muted">
-              Hoàn thành
-            </p>
-            <span className="font-serif text-[38px] font-extrabold leading-none text-app-accent tabular-nums">
-              {completionRate}%
-            </span>
-            <div className="mt-[13px] h-[7px] overflow-hidden rounded-pill bg-app-bg-subtle">
-              <div
-                className="achievements-bar h-full rounded-pill bg-app-accent"
-                style={{ width: `${completionRate}%` }}
-              />
-            </div>
-            <p className="mt-2.5 text-xs font-medium text-app-ink-muted">bộ sưu tập</p>
-          </div>
-        </section>
-
-        {/* ── Empty State ── */}
-        {unlockedCount === 0 && (
-          <EmptyState
-            className="mb-6"
-            as="section"
-            icon={<Award className="h-7 w-7" />}
-            title={emptyNarratives.noAchievements.title}
-            description={emptyNarratives.noAchievements.body}
-            actions={
-              <>
-                <Button type="button" onClick={() => navigate("/goals")}>
-                  <Target className="h-4 w-4" />
+      {/* Dark green band with Mầm matching mockup 34 */}
+      <section
+        aria-label="Tổng quan thành tựu"
+        className="flex flex-row items-center gap-4 rounded-card bg-[var(--app-band)] p-5 text-white sm:gap-6 sm:p-7"
+      >
+        <span className="shrink-0 sm:hidden">
+          <MamArtwork width={64} title="Mầm" />
+        </span>
+        <span className="hidden shrink-0 sm:block">
+          <MamArtwork width={92} title="Mầm" />
+        </span>
+        <div className="min-w-0 space-y-1.5">
+          {latestUnlocked ? (
+            <>
+              <h2 className="font-serif text-[20px] font-bold leading-snug text-white sm:text-[26px]">
+                Một mốc nhỏ đã sáng lên
+              </h2>
+              <p className="text-[14px] leading-relaxed text-[#C4DACB] sm:text-[15px]">
+                Bạn vừa mở “{latestUnlocked.title}”.{" "}
+                {remainingCount > 0 ? `Còn ${remainingCount} huy hiệu đang chờ.` : "Bạn đã mở hết các huy hiệu."}
+              </p>
+            </>
+          ) : (
+            <>
+              <h2 className="font-serif text-[20px] font-bold leading-snug text-white sm:text-[26px]">
+                Hành trình thành tựu bắt đầu từ bước đầu tiên
+              </h2>
+              <p className="text-[14px] leading-relaxed text-[#C4DACB] sm:text-[15px]">
+                Tạo mục tiêu hoặc viết nhật ký đầu tiên để mở khóa huy hiệu đầu tiên.
+              </p>
+              <div className="flex flex-wrap gap-2 pt-2">
+                <Button
+                  type="button"
+                  size="sm"
+                  className="bg-[var(--app-highlight)] text-app-band hover:bg-[var(--app-highlight)]/90"
+                  onClick={() => navigate("/goals")}
+                >
                   Tạo mục tiêu
                 </Button>
-                <Button type="button" variant="outline" onClick={() => navigate("/journal")}>
-                  <BookOpen className="h-4 w-4" />
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="outline"
+                  className="border-white/25 bg-transparent text-white hover:bg-white/10"
+                  onClick={() => navigate("/journal")}
+                >
                   Viết nhật ký
                 </Button>
-              </>
-            }
-          />
-        )}
+              </div>
+            </>
+          )}
+        </div>
+      </section>
 
-        {/* ── Badge Grid ── */}
-        <section aria-label="Danh sách thành tựu">
-          <div className="mb-4">
-            <p className="mb-1.5 text-[10px] font-bold uppercase tracking-[0.16em] text-app-ink-muted">
-              Bộ huy hiệu
-            </p>
-            <h2 className="font-serif text-[21px] font-bold -tracking-[0.01em] text-app-ink">
-              Những cột mốc đang mở dần
+      {/* Unlocked achievements section */}
+      {unlockedCards.length > 0 ? (
+        <section aria-labelledby="achievements-unlocked-heading" className="space-y-3">
+          <div>
+            <h2 id="achievements-unlocked-heading" className="font-serif text-[20px] font-bold text-app-ink">
+              Đã đạt
             </h2>
+            <p className="mt-0.5 text-[14px] text-app-ink-muted">
+              {unlockedCount} trên {totalCount} huy hiệu
+            </p>
           </div>
 
-          <div className="achievements-grid grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-            {achievementCards.map((achievement) => {
+          {/* Mobile: flat divided list matching mockup 34 mobile */}
+          <div className="divide-y divide-app-line overflow-hidden rounded-card border border-app-line bg-app-surface sm:hidden">
+            {unlockedCards.map((achievement) => {
               const Icon = ICON_MAP[achievement.icon] ?? Trophy;
-              const isUnlocked = achievement.unlocked;
-
               return (
-                <article
+                <button
                   key={achievement.key}
-                  onClick={() => isUnlocked && setSelectedAchievement(achievement)}
-                  onKeyDown={(event) => {
-                    if (!isUnlocked || (event.key !== "Enter" && event.key !== " ")) return;
-                    event.preventDefault();
-                    setSelectedAchievement(achievement);
-                  }}
-                  tabIndex={isUnlocked ? 0 : undefined}
-                  role={isUnlocked ? "button" : undefined}
-                  className={`achievements-badge relative rounded-card px-[22px] pb-5 pt-[22px] ${
-                    isUnlocked
-                      ? "unlocked cursor-pointer border border-app-line bg-app-surface"
-                      : "locked cursor-default border border-dashed"
-                  }`}
+                  type="button"
+                  onClick={() => setSelectedAchievement(achievement)}
+                  className="flex w-full items-center gap-3.5 px-4 py-3.5 text-left transition-colors hover:bg-app-bg-subtle focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-app-accent/40"
                 >
-                  {/* Seal stamp for unlocked */}
-                  {isUnlocked && (
-                    <span
-                      className="achievements-seal absolute right-3.5 top-3.5 flex h-[26px] w-[26px] items-center justify-center rounded-full border-2 border-white bg-[#C0392B] shadow-[0_4px_10px_-3px_rgba(192,57,43,0.7)] text-white"
-                      style={{ transform: "rotate(-8deg)" }}
-                    >
-                      <Check className="h-[13px] w-[13px]" strokeWidth={3} />
-                    </span>
-                  )}
-
-                  {/* Icon chip */}
                   <span
-                    className={`mb-4 flex h-[50px] w-[50px] items-center justify-center rounded-[14px] ${
-                      isUnlocked
-                        ? "bg-app-accent-subtle text-app-accent"
-                        : "bg-app-bg-subtle text-app-ink-muted"
-                    }`}
+                    aria-hidden="true"
+                    className="flex size-11 shrink-0 items-center justify-center rounded-full bg-[var(--app-highlight)] text-app-band"
                   >
-                    <Icon className="h-[25px] w-[25px]" strokeWidth={1.9} />
+                    <Icon className="size-5" strokeWidth={2} />
                   </span>
+                  <span className="min-w-0 flex-1">
+                    <span className="block text-[15px] font-semibold text-app-ink">{achievement.title}</span>
+                    <span className="mt-0.5 block text-[13px] text-app-ink-muted">{achievement.description}</span>
+                  </span>
+                </button>
+              );
+            })}
+          </div>
 
-                  {/* Title */}
-                  <h3
-                    className={`mb-1.5 text-[15px] font-bold leading-[var(--text-2xl--line-height)] ${
-                      isUnlocked ? "text-app-ink" : "text-app-ink-muted"
-                    }`}
+          {/* Desktop/Tablet: 3-col grid matching mockup 34 web */}
+          <div className="hidden gap-4 sm:grid sm:grid-cols-2 lg:grid-cols-3">
+            {unlockedCards.map((achievement) => {
+              const Icon = ICON_MAP[achievement.icon] ?? Trophy;
+              const dateStr = achievement.earnedAt ? formatAchievementDate(achievement.earnedAt) : "";
+              return (
+                <button
+                  key={achievement.key}
+                  type="button"
+                  onClick={() => setSelectedAchievement(achievement)}
+                  className="flex items-center gap-3.5 rounded-card border border-app-line bg-app-surface p-[18px] text-left transition-colors hover:border-app-accent/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-app-accent/40"
+                >
+                  <span
+                    aria-hidden="true"
+                    className="flex size-[52px] shrink-0 items-center justify-center rounded-full bg-[var(--app-highlight)] text-app-band"
                   >
-                    {achievement.title}
-                  </h3>
-
-                  {/* Description */}
-                  <p
-                    className={`mb-4 text-[12.5px] leading-[var(--text-lg--line-height)] ${
-                      isUnlocked ? "text-app-ink-soft" : "text-app-ink-muted"
-                    }`}
-                  >
-                    {achievement.description}
-                  </p>
-
-                  {/* Footer: date or locked label */}
-                  {isUnlocked && achievement.earnedAt ? (
-                    <span className="inline-flex items-center gap-[7px] font-mono text-xs font-semibold text-app-accent">
-                      <Calendar className="h-[13px] w-[13px]" strokeWidth={2} />
-                      {formatAchievementDate(achievement.earnedAt)}
+                    <Icon className="size-6" strokeWidth={2} />
+                  </span>
+                  <span className="min-w-0 flex-1">
+                    <span className="block font-serif text-[16px] font-bold leading-snug text-app-ink">
+                      {achievement.title}
                     </span>
-                  ) : (
-                    <span className="inline-flex items-center gap-[7px] text-[10.5px] font-bold uppercase tracking-[0.1em] text-app-ink-muted">
-                      <LockKeyhole className="h-3 w-3" strokeWidth={2.2} />
-                      Đang khóa
-                    </span>
-                  )}
-                </article>
+                    <span className="mt-0.5 block text-[13px] text-app-ink-muted">{achievement.description}</span>
+                    {dateStr ? (
+                      <span className="mt-1 block text-[12px] text-app-ink-muted tabular-nums">{dateStr}</span>
+                    ) : null}
+                  </span>
+                </button>
               );
             })}
           </div>
         </section>
+      ) : null}
 
-        {/* ── CTA Buttons ── */}
-        <div className="mt-6 flex flex-wrap gap-3">
-          <button
-            type="button"
-            onClick={() => navigate("/goals")}
-            className="inline-flex items-center gap-2 rounded-pill bg-app-accent px-[22px] py-3 text-[13.5px] font-bold text-white transition-all duration-200 hover:bg-app-accent-hover active:scale-[0.98] focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-app-accent/40 focus-visible:ring-offset-2 focus-visible:ring-offset-app-bg-subtle"
-          >
-            Tiếp tục mục tiêu
-            <ArrowRight className="h-[15px] w-[15px]" strokeWidth={2.2} />
-          </button>
-          <button
-            type="button"
-            onClick={() => navigate("/gallery")}
-            className="inline-flex items-center gap-2 rounded-pill border border-app-line bg-app-surface px-5 py-3 text-[13.5px] font-semibold text-app-ink transition-all duration-200 hover:bg-app-bg-subtle active:scale-[0.98] focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-app-accent/40 focus-visible:ring-offset-2 focus-visible:ring-offset-app-bg-subtle"
-          >
-            <Sparkles className="h-[15px] w-[15px]" strokeWidth={2.2} />
-            Mở thư viện vision board
-          </button>
-        </div>
+      {/* Locked achievements section */}
+      {lockedCards.length > 0 ? (
+        <section aria-labelledby="achievements-locked-heading" className="space-y-3">
+          <h2 id="achievements-locked-heading" className="font-serif text-[20px] font-bold text-app-ink">
+            Đang chờ bạn
+          </h2>
+          <div className="divide-y divide-app-line overflow-hidden rounded-card border border-app-line bg-app-surface">
+            {lockedCards.map((achievement) => {
+              const Icon = ICON_MAP[achievement.icon] ?? Trophy;
+              return (
+                <div key={achievement.key} className="flex items-center justify-between gap-4 px-4 py-3.5 sm:px-5 sm:py-4">
+                  <div className="flex min-w-0 items-center gap-3.5">
+                    <span
+                      aria-hidden="true"
+                      className="flex size-11 shrink-0 items-center justify-center rounded-full bg-app-bg-subtle text-app-ink-muted sm:size-[52px]"
+                    >
+                      <Icon className="size-5 sm:size-6" strokeWidth={1.8} />
+                    </span>
+                    <div className="min-w-0">
+                      <p className="text-[15px] font-semibold text-app-ink">{achievement.title}</p>
+                      <p className="mt-0.5 text-[13px] text-app-ink-muted">{achievement.description}</p>
+                    </div>
+                  </div>
+                  <LockKeyhole className="size-5 shrink-0 text-app-ink-muted" aria-label="Đang khóa" />
+                </div>
+              );
+            })}
+          </div>
+        </section>
+      ) : null}
 
-      </main>
-
-      {selectedAchievement && (
+      {selectedAchievement ? (
         <Stoic3DCoin achievement={selectedAchievement} onClose={() => setSelectedAchievement(null)} />
-      )}
+      ) : null}
     </div>
   );
 }
 
 function AchievementsSkeleton() {
   return (
-    <div className="min-h-screen bg-app-bg-subtle">
-      <div
-        className="mx-auto max-w-[1100px] px-9 py-[30px] pb-16"
-        role="status"
-        aria-live="polite"
-        aria-busy="true"
-      >
-        <span className="sr-only">Đang tải thành tựu...</span>
-
-        {/* Hero skeleton */}
-        <div className="mb-6 space-y-3">
-          <Skeleton className="h-2.5 w-24 rounded bg-app-line/60" />
-          <Skeleton className="h-9 w-2/3 max-w-md rounded bg-app-line/60" />
-          <Skeleton className="h-4 w-3/4 max-w-lg rounded bg-app-line/60" />
-        </div>
-
-        {/* KPI skeleton */}
-        <div className="mb-6 grid grid-cols-1 gap-4 sm:grid-cols-3">
-          {[0, 1, 2].map((index) => (
-            <Skeleton key={index} className="h-[120px] rounded-card bg-app-line/30" />
-          ))}
-        </div>
-
-        {/* Badge grid skeleton */}
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          {[0, 1, 2, 3, 4, 5, 6].map((index) => (
-            <Skeleton key={index} className="h-[200px] rounded-card bg-app-line/30" />
-          ))}
-        </div>
+    <div
+      className="mx-auto flex w-full max-w-[1192px] flex-col gap-6 px-5 pb-12 pt-5 lg:px-12 lg:pt-8"
+      role="status"
+      aria-live="polite"
+      aria-busy="true"
+    >
+      <span className="sr-only">Đang tải thành tựu...</span>
+      <Skeleton className="h-10 w-44 rounded-control bg-app-line/60" />
+      <Skeleton className="h-32 rounded-card bg-app-line/40" />
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        {[0, 1, 2, 3, 4, 5].map((index) => (
+          <Skeleton key={index} className="h-24 rounded-card bg-app-line/30" />
+        ))}
       </div>
     </div>
   );

@@ -6,7 +6,12 @@ import { ApiError } from "../utils/apiError";
 import { successResponse } from "../utils/apiResponse";
 
 const ITEM_ID_RE = /^(frame|theme|sticker):[a-z0-9-]+$/;
-const ALLOWED_TYPES = new Set(["frame", "theme", "sticker"]);
+type CatalogItemType = "frame" | "theme" | "sticker";
+const ALLOWED_TYPES = new Set<CatalogItemType>(["frame", "theme", "sticker"]);
+
+function isCatalogItemType(value: unknown): value is CatalogItemType {
+  return typeof value === "string" && ALLOWED_TYPES.has(value as CatalogItemType);
+}
 const MAX_LABEL_LENGTH = 200;
 const MAX_DESCRIPTION_LENGTH = 1000;
 const MAX_THUMBNAIL_LENGTH = 2048;
@@ -89,7 +94,7 @@ export async function createCatalogItem(req: Request, res: Response): Promise<vo
   }
   const itemId = body.itemId;
 
-  if (typeof body.type !== "string" || !ALLOWED_TYPES.has(body.type)) {
+  if (!isCatalogItemType(body.type)) {
     throw new ApiError(400, "type must be frame, theme, or sticker.", undefined, "invalid_type");
   }
   const type = body.type;
@@ -178,7 +183,7 @@ export async function updateCatalogItem(req: Request, res: Response): Promise<vo
     throw new ApiError(400, "No updatable fields provided.", undefined, "invalid_payload");
   }
 
-  const updated = await OrderCatalogModel.findOneAndUpdate({ itemId }, update, { new: true });
+  const updated = await OrderCatalogModel.findOneAndUpdate({ itemId }, update, { returnDocument: "after" });
   if (!updated) {
     throw new ApiError(404, `Catalog item "${itemId}" not found.`, undefined, "not_found");
   }
@@ -200,7 +205,7 @@ export async function toggleCatalogItemActive(req: Request, res: Response): Prom
   const updated = await OrderCatalogModel.findOneAndUpdate(
     { itemId },
     { isActive: body.isActive },
-    { new: true },
+    { returnDocument: "after" },
   );
   if (!updated) {
     throw new ApiError(404, `Catalog item "${itemId}" not found.`, undefined, "not_found");
@@ -276,7 +281,7 @@ export async function uploadCatalogItemThumbnail(req: Request, res: Response): P
   const updated = await OrderCatalogModel.findOneAndUpdate(
     { itemId },
     { thumbnail: publicUrl },
-    { new: true },
+    { returnDocument: "after" },
   );
   if (!updated) {
     throw new ApiError(404, `Catalog item "${itemId}" not found.`, undefined, "not_found");

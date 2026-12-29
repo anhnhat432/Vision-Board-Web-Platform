@@ -138,7 +138,7 @@ describe("getDeterministicCoachFallback", () => {
     );
 
     expect(recommendation.primaryAction).toEqual({ type: "open_week_review" });
-    expect(recommendation.recommendation).toMatch(/review/i);
+    expect(recommendation.recommendation).toMatch(/đánh giá tuần/i);
   });
 
   it("routes to the current week plan when no actionable task or review exists", () => {

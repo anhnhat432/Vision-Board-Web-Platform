@@ -65,7 +65,7 @@ export function ItemControlsPopover(props: ItemControlsPopoverProps): JSX.Elemen
         </div>
 
         <div>
-          <p className="text-xs font-semibold text-app-ink-muted">Life area</p>
+          <p className="text-xs font-semibold text-app-ink-muted">Mảng cuộc sống</p>
           <div className="mt-1.5 flex flex-wrap gap-1">
             <button
               type="button"

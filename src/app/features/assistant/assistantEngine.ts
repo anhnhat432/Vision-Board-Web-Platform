@@ -88,7 +88,7 @@ function buildWeekResponse(ctx: AssistantContext): string {
 
   const review = ctx.latestWeeklyReview;
   const reviewReason = review?.mainObstacle
-    ? `Review gần nhất ghi nhận điểm kẹt là: ${review.mainObstacle}.`
+    ? `Đánh giá tuần gần nhất ghi nhận điểm kẹt là: ${review.mainObstacle}.`
     : `Bạn đang ở tuần ${currentWeek}/${weeksTotal}.`;
 
   return formatAssistantResponse({

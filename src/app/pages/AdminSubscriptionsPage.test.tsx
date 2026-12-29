@@ -72,12 +72,12 @@ describe("AdminSubscriptionsPage operational classification", () => {
   it("renders labelled filters, a named table, and shared pagination", async () => {
     render(<AdminSubscriptionsPage />);
 
-    expect(await screen.findByRole("region", { name: "Bộ lọc subscription" })).toBeInTheDocument();
-    expect(screen.getByRole("combobox", { name: "Trạng thái subscription" })).toBeInTheDocument();
-    expect(screen.getByRole("combobox", { name: "Gói subscription" })).toBeInTheDocument();
-    expect(screen.getByRole("table", { name: "Danh sách subscription" })).toBeInTheDocument();
+    expect(await screen.findByRole("region", { name: "Bộ lọc gói đăng ký" })).toBeInTheDocument();
+    expect(screen.getByRole("tablist", { name: "Trạng thái gói đăng ký" })).toBeInTheDocument();
+    expect(screen.getByRole("combobox", { name: "Loại gói đăng ký" })).toBeInTheDocument();
+    expect(screen.getByRole("table", { name: "Danh sách gói đăng ký" })).toBeInTheDocument();
     expect(screen.getByRole("columnheader", { name: "Phân loại" })).toHaveAttribute("scope", "col");
-    expect(screen.getByRole("navigation", { name: "Phân trang subscription" })).toBeInTheDocument();
+    expect(screen.getByRole("navigation", { name: "Phân trang gói đăng ký" })).toBeInTheDocument();
   });
 
   it("retains safe subscription rows when refresh fails and retries the same view", async () => {

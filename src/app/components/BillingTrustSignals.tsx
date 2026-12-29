@@ -38,7 +38,7 @@ export function BillingTrustSignals({ className = "", compact = false, supportEm
           role="img"
           aria-label="Logo ngân hàng đại diện"
         >
-          <span className="flex h-7 w-7 items-center justify-center rounded-full bg-app-accent text-xs text-white">
+          <span className="flex h-7 w-7 items-center justify-center rounded-full bg-app-accent text-xs font-semibold text-[var(--app-ink-on-accent)]">
             VN
           </span>
           <span>Bank</span>

@@ -113,7 +113,7 @@ describe("AdminRefundsPage resolve dialog", () => {
     const dialog = await screen.findByRole("alertdialog", { name: "Xác nhận đã hoàn tiền?" });
     expect(within(dialog).getByText("VCB - 0123456789 - Nguyen Van A")).toBeInTheDocument();
 
-    const noteInput = within(dialog).getByLabelText("Ghi chú admin");
+    const noteInput = within(dialog).getByLabelText("Ghi chú quản trị");
     await user.clear(noteInput);
     await user.type(noteInput, "Đã chuyển khoản hoàn tiền ngày 15/05.");
     await user.click(within(dialog).getByRole("button", { name: "Xác nhận đã hoàn tiền" }));

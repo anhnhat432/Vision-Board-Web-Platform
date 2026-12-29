@@ -26,7 +26,7 @@ export function getEntitlementLabel(key: EntitlementKey): string {
     case "premium_templates":
       return "Mẫu nâng cao";
     case "premium_review_insights":
-      return "Phân tích review nâng cao";
+      return "Phân tích đánh giá tuần nâng cao";
     case "priority_reminders":
       return "Nhắc việc ưu tiên";
     case "advanced_analytics":

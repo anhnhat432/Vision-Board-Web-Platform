@@ -165,7 +165,7 @@ export function buildRescuePlanSummary(input: {
     return {
       recommendedMode: "push",
       headline: "Dời phần trễ sang đầu tuần sau sẽ an toàn hơn cố gồng tiếp.",
-      reason: "Khi việc trễ đã chồng lên nhau, ép hoàn thành hết trong tuần này thường chỉ làm review nặng đầu hơn.",
+      reason: "Khi việc trễ đã chồng lên nhau, ép hoàn thành hết trong tuần này thường chỉ làm đánh giá tuần nặng đầu hơn.",
       firstMove:
         "Khóa lại vài việc đẹp nhất của tuần này, còn phần trễ thì dời hẳn sang đầu tuần sau để mở lại từ trạng thái gọn.",
     };
@@ -229,7 +229,7 @@ export function getOutboxTypeLabel(type: string): string {
     case "12_week_daily_checkin_submitted":
       return "Gửi check-in";
     case "12_week_weekly_review_submitted":
-      return "Gửi review tuần";
+      return "Gửi đánh giá tuần";
     case "12_week_tactic_updated":
       return "Cập nhật tactic";
     case "12_week_reentry_used":
@@ -271,7 +271,7 @@ export function getOutboxSummaryText(item: SyncOutboxItem): string {
         metadata.decision || "giữ nguyên"
       }.`;
     case "12_week_plan_created":
-      return `${metadata.coreTactics || "0"} tactic cốt lõi · ${metadata.optionalTactics || "0"} tactic tùy chọn · review vào ${getReviewDayLabel(metadata.reviewDay || "Sunday")}.`;
+      return `${metadata.coreTactics || "0"} việc cốt lõi · ${metadata.optionalTactics || "0"} việc tùy chọn · đánh giá tuần vào ${getReviewDayLabel(metadata.reviewDay || "Sunday")}.`;
     case "12_week_setup_started":
       return `Vùng trọng tâm: ${metadata.focusArea || "--"} · độ sẵn sàng ${metadata.readinessScore || "--"}.`;
     case "12_week_reentry_used":

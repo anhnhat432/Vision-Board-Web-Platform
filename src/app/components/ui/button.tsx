@@ -7,7 +7,7 @@ import { cn } from "./utils";
 
 const buttonVariants = cva(
   cn(
-    "relative inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-[var(--r-control)] text-sm font-semibold tracking-tight after:absolute after:top-1/2 after:left-1/2 after:-translate-x-1/2 after:-translate-y-1/2 after:h-11 after:w-full after:min-w-[44px] sm:after:hidden",
+    "relative inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-[var(--r-control)] text-[15px] font-semibold tracking-normal after:absolute after:top-1/2 after:left-1/2 after:-translate-x-1/2 after:-translate-y-1/2 after:h-11 after:w-full after:min-w-[44px] sm:after:hidden",
     "shrink-0 [&_svg]:shrink-0 [&_svg]:pointer-events-none [&_svg:not([class*='size-'])]:size-4",
     "transition-[transform,box-shadow,background-color,color,border-color,text-decoration-color] duration-[var(--duration-fast)] ease-[var(--ease-standard)]",
     "active:duration-[var(--duration-instant)]",
@@ -19,21 +19,27 @@ const buttonVariants = cva(
     variants: {
       variant: {
         default: cn(
-          "border border-transparent bg-app-accent text-white shadow-app-sm",
+          "border border-transparent bg-app-accent text-[var(--app-ink-on-accent)] shadow-app-sm",
           "hover:bg-app-accent-hover hover:shadow-app-md",
-          "active:scale-[0.97] active:shadow-app-sm",
+          "active:scale-[0.97]",
+          "focus-visible:ring-app-accent/40",
+        ),
+        lime: cn(
+          "border border-transparent bg-[var(--app-highlight)] text-app-ink dark:text-[var(--app-ink-on-accent)] shadow-app-sm",
+          "hover:brightness-95",
+          "active:scale-[0.97]",
           "focus-visible:ring-app-accent/40",
         ),
         destructive: cn(
-          "border border-transparent bg-destructive text-white shadow-app-sm",
-          "hover:bg-destructive/90 hover:shadow-app-md",
-          "active:scale-[0.97] active:shadow-app-sm",
+          "border border-transparent bg-[var(--btn-danger-bg)] text-white shadow-app-sm",
+          "hover:bg-[var(--btn-danger-bg-hover)]",
+          "active:scale-[0.97]",
           "focus-visible:ring-destructive/40",
         ),
         outline: cn(
-          "border border-app-line bg-app-surface text-app-ink shadow-3xs",
-          "hover:border-app-accent/50 hover:bg-app-accent-soft/20 hover:shadow-2xs",
-          "active:scale-[0.97] active:bg-app-accent-soft/40",
+          "border border-app-line bg-app-surface text-app-ink shadow-app-sm",
+          "hover:border-app-line-strong hover:bg-app-bg-subtle",
+          "active:scale-[0.97]",
           "focus-visible:ring-app-accent/40",
         ),
         secondary: cn(
@@ -43,9 +49,9 @@ const buttonVariants = cva(
           "focus-visible:ring-app-accent/40",
         ),
         ghost: cn(
-          "bg-transparent text-app-ink",
-          "hover:bg-app-ink/5",
-          "active:scale-[0.97] active:bg-app-ink/[0.08]",
+          "bg-transparent text-app-accent",
+          "hover:bg-app-accent-soft/60",
+          "active:scale-[0.97]",
           "focus-visible:ring-app-accent/40",
         ),
         link: cn(
@@ -56,10 +62,10 @@ const buttonVariants = cva(
         ),
       },
       size: {
-        default: "h-10 px-4 py-2 has-[>svg]:px-3.5",
-        sm: "h-9 gap-1.5 px-3.5 text-sm has-[>svg]:px-3",
-        lg: "h-12 px-6 text-base has-[>svg]:px-5",
-        icon: "size-11 sm:size-9 active:scale-[0.96]",
+        default: "h-11 px-5 py-2 has-[>svg]:px-4",
+        sm: "h-10 gap-1.5 rounded-[10px] px-3.5 text-[14px] has-[>svg]:px-3",
+        lg: "h-12 px-5 text-[16px] has-[>svg]:px-5",
+        icon: "size-11 sm:size-10 active:scale-[0.96]",
       },
     },
     defaultVariants: {

@@ -150,10 +150,10 @@ export function ZenBreathingGate({ onComplete }: ZenBreathingGateProps) {
             <button
               type="button"
               onClick={handleStart}
-              className="flex h-16 w-16 items-center justify-center rounded-full bg-app-accent text-white shadow-app-sm transition-transform hover:scale-105 active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-app-accent focus-visible:ring-offset-2 motion-reduce:transition-none motion-reduce:hover:scale-100"
+              className="flex h-16 w-16 items-center justify-center rounded-full bg-app-accent text-[var(--app-ink-on-accent)] shadow-app-sm transition-transform hover:scale-105 active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-app-accent focus-visible:ring-offset-2 motion-reduce:transition-none motion-reduce:hover:scale-100"
               aria-label="Bắt đầu bài tập thở"
             >
-              <Play className="ml-0.5 h-6 w-6 fill-white" />
+              <Play className="ml-0.5 h-6 w-6 fill-current" />
             </button>
           ) : phase === "completed" ? (
             <Sparkles className={`h-8 w-8 text-app-accent ${prefersReducedMotion ? "" : "animate-bounce"}`} />
@@ -205,9 +205,9 @@ export function ZenBreathingGate({ onComplete }: ZenBreathingGateProps) {
         <button
           type="button"
           onClick={onComplete}
-          className="mt-6 inline-flex min-h-12 items-center gap-2 rounded-pill bg-app-accent px-6 py-3 text-sm font-semibold text-white shadow-app-sm transition-colors hover:bg-app-accent-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-app-accent focus-visible:ring-offset-2 motion-safe:animate-[fadeIn_0.5s_ease-out] motion-reduce:transition-none"
+          className="mt-6 inline-flex min-h-12 items-center gap-2 rounded-pill bg-app-accent px-6 py-3 text-sm font-semibold text-[var(--app-ink-on-accent)] shadow-app-sm transition-colors hover:bg-app-accent-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-app-accent focus-visible:ring-offset-2 motion-safe:animate-[fadeIn_0.5s_ease-out] motion-reduce:transition-none"
         >
-          Mở bản đồ cuộc sống
+          Bắt đầu chấm điểm
           <Sparkles className="h-4 w-4" />
         </button>
       )}

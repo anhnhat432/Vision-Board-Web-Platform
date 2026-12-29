@@ -77,7 +77,7 @@ function renderGoalTracker() {
 }
 
 async function findEmptyGoalState(): Promise<HTMLElement> {
-  const heading = await screen.findByRole("heading", { name: "Chưa có mục tiêu" });
+  const heading = await screen.findByRole("heading", { name: "Bạn muốn đạt điều gì trước tiên?" });
   const container = heading.closest(".surface-raised") as HTMLElement | null;
   if (!container) {
     throw new Error("Missing empty goal state container");
@@ -98,10 +98,10 @@ describe("GoalTracker empty state contract (Req 5.1, 5.2, 5.4)", () => {
     const emptyState = await findEmptyGoalState();
 
     // Tiêu đề
-    expect(within(emptyState).getByRole("heading", { name: "Chưa có mục tiêu" })).toBeInTheDocument();
+    expect(within(emptyState).getByRole("heading", { name: "Bạn muốn đạt điều gì trước tiên?" })).toBeInTheDocument();
 
     // Mô tả ≤ 200 ký tự
-    const description = within(emptyState).getByText(/Bắt đầu bằng chu kỳ 12 tuần đầu tiên/);
+    const description = within(emptyState).getByText(/Bắt đầu với một mục tiêu 12 tuần/);
     const descriptionText = description.textContent ?? "";
     expect(descriptionText.length).toBeGreaterThan(0);
     expect(descriptionText.length).toBeLessThanOrEqual(EMPTY_STATE_DESCRIPTION_MAX_LENGTH);
@@ -120,7 +120,7 @@ describe("GoalTracker empty state contract (Req 5.1, 5.2, 5.4)", () => {
       .filter((button) => button.className.split(/\s+/).includes("bg-app-accent"));
 
     expect(primaryButtons).toHaveLength(1);
-    expect(primaryButtons[0]).toHaveTextContent("Bắt đầu chu kỳ 12 tuần");
+    expect(primaryButtons[0]).toHaveTextContent("Tạo mục tiêu 12 tuần");
   });
 
   it("navigates to an existing registered route when the Primary_CTA is activated", async () => {
@@ -129,7 +129,7 @@ describe("GoalTracker empty state contract (Req 5.1, 5.2, 5.4)", () => {
     const { router } = renderGoalTracker();
 
     const emptyState = await findEmptyGoalState();
-    const primaryCta = within(emptyState).getByRole("button", { name: /Bắt đầu chu kỳ 12 tuần/ });
+    const primaryCta = within(emptyState).getByRole("button", { name: /Tạo mục tiêu 12 tuần/ });
 
     await user.click(primaryCta);
 

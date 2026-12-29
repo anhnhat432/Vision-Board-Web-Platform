@@ -40,13 +40,13 @@ describe("TwelveWeekSystemNotices", () => {
 
     expect(screen.getAllByRole("alert")).toHaveLength(1);
     expect(screen.getByText("Chưa sao lưu được dữ liệu đám mây")).toBeInTheDocument();
-    expect(screen.queryByText("Đến lúc chốt review tuần")).not.toBeInTheDocument();
+    expect(screen.queryByText("Đến lúc đánh giá tuần")).not.toBeInTheDocument();
     expect(screen.queryByText("Chu kỳ chưa đầy đủ cấu trúc")).not.toBeInTheDocument();
   });
 
   it("falls through from review to incomplete plan and then rescue", () => {
     const { rerender } = renderNotices({ hasBackendSyncIssue: false });
-    expect(screen.getByText("Đến lúc chốt review tuần")).toBeInTheDocument();
+    expect(screen.getByText("Đến lúc đánh giá tuần")).toBeInTheDocument();
 
     rerender(
       <TwelveWeekSystemNotices
@@ -75,5 +75,55 @@ describe("TwelveWeekSystemNotices", () => {
     );
     expect(screen.getByText("Quay lại bằng một việc nhỏ")).toBeInTheDocument();
     expect(screen.getAllByRole("alert")).toHaveLength(1);
+  });
+
+  it("hides slow-pace rescue banners when inline rescue is visible while keeping trial_ending and other notices", () => {
+    const slowPaceTrigger = {
+      kind: "missed_checkin" as const,
+      severity: "watch" as const,
+      headline: "Tuần này mới hoàn thành 9% — nhịp đang chậm lại.",
+      detail: "Chọn 1 việc cốt lõi.",
+      surfacedAt: "2026-07-15T00:00:00.000Z",
+    };
+
+    const { rerender } = renderNotices({
+      hasBackendSyncIssue: false,
+      shouldShowWeeklyReviewBanner: false,
+      hasIncompletePlanStructure: false,
+      hideSlowPaceRescueBanner: true,
+      activeTriggers: [slowPaceTrigger],
+    });
+    expect(screen.queryByText(slowPaceTrigger.headline)).not.toBeInTheDocument();
+
+    rerender(
+      <TwelveWeekSystemNotices
+        {...makeProps({
+          hasBackendSyncIssue: false,
+          shouldShowWeeklyReviewBanner: false,
+          hasIncompletePlanStructure: false,
+          hideSlowPaceRescueBanner: true,
+          activeTriggers: [
+            {
+              kind: "trial_ending",
+              severity: "watch",
+              headline: "Gói Plus sắp hết hạn",
+              detail: "Gia hạn để tiếp tục.",
+              surfacedAt: "2026-07-15T00:00:00.000Z",
+            },
+          ],
+        })}
+      />,
+    );
+    expect(screen.getByText("Gói Plus sắp hết hạn")).toBeInTheDocument();
+  });
+
+  it("returns null when no notice is active", () => {
+    const { container } = renderNotices({
+      hasBackendSyncIssue: false,
+      shouldShowWeeklyReviewBanner: false,
+      hasIncompletePlanStructure: false,
+      activeTriggers: [],
+    });
+    expect(container.firstChild).toBeNull();
   });
 });

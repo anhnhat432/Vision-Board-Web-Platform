@@ -846,7 +846,7 @@ describe("RootLayout onboarding redirect", () => {
 
     expect(await screen.findByTestId("goals-page")).toBeInTheDocument();
     const accountMenuTriggers = screen.getAllByTitle("plus@example.com");
-    fireEvent.pointerDown(accountMenuTriggers[1], { button: 0 });
+    fireEvent.pointerDown(accountMenuTriggers[0], { button: 0 });
 
     const menu = await screen.findByRole("menu");
     expect(menu).toBeInTheDocument();

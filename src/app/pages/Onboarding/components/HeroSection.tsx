@@ -81,7 +81,7 @@ của bạn bắt đầu từ đây
               <button
                 type="button"
                 onClick={onStart}
-                className="dof-primary inline-flex min-h-[52px] items-center justify-center gap-2 rounded-[14px] bg-app-accent px-6 py-3 text-[14px] font-bold text-white shadow-[0_10px_24px_-10px_rgba(12,94,58,0.6)] transition-all duration-200 hover:-translate-y-0.5 hover:shadow-[0_14px_32px_-12px_rgba(12,94,58,0.7)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-app-accent focus-visible:ring-offset-2 sm:min-h-[54px] sm:px-7"
+                className="dof-primary inline-flex min-h-[52px] items-center justify-center gap-2 rounded-[14px] bg-app-accent px-6 py-3 text-[14px] font-bold text-[var(--app-ink-on-accent)] shadow-[0_10px_24px_-10px_rgba(12,94,58,0.6)] transition-all duration-200 hover:-translate-y-0.5 hover:shadow-[0_14px_32px_-12px_rgba(12,94,58,0.7)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-app-accent focus-visible:ring-offset-2 sm:min-h-[54px] sm:px-7"
               >
                 Mở bản đồ cuộc sống
                 <ArrowRight className="h-4 w-4" aria-hidden="true" />

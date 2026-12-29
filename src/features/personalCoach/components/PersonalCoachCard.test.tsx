@@ -67,7 +67,7 @@ describe("PersonalCoachCard", () => {
 
     expect(screen.getByRole("status")).toHaveTextContent("Coach đang làm mới gợi ý");
     expect(screen.getByText(taskRecommendation.recommendation)).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "Mở trong Today" })).toHaveAttribute(
+    expect(screen.getByRole("link", { name: "Mở Hôm nay" })).toHaveAttribute(
       "href",
       "/12-week-system?tab=today",
     );
@@ -90,8 +90,8 @@ describe("PersonalCoachCard", () => {
   });
 
   it.each([
-    ["open_today", "Mở Today", "/12-week-system?tab=today"],
-    ["open_week_review", "Review tuần", "/12-week-system?tab=week"],
+    ["open_today", "Mở Hôm nay", "/12-week-system?tab=today"],
+    ["open_week_review", "Đánh giá tuần", "/12-week-system?tab=week"],
     ["open_week_plan", "Xem kế hoạch tuần", "/12-week-system?tab=week"],
   ] as const)("maps %s to a trusted route", (type, label, href) => {
     hookMock.state = {
@@ -142,6 +142,6 @@ describe("PersonalCoachCard", () => {
     renderCard();
 
     expect(screen.getByText(/không cần thêm việc mới/i)).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "Mở Today" })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Mở Hôm nay" })).toBeInTheDocument();
   });
 });

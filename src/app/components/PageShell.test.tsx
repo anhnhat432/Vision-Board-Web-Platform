@@ -16,7 +16,8 @@ describe("PageShell", () => {
     const outer = inner?.parentElement;
 
     expect(inner).toHaveClass("mx-auto", "w-full", "max-w-5xl");
-    expect(outer).toHaveClass("min-h-screen", "px-4", "pb-12", "pt-8", "sm:px-6", "lg:px-8");
+    expect(outer).toHaveClass("min-h-screen", "px-4", "pb-12", "sm:px-6", "lg:px-8");
+    expect(outer).toHaveStyle({ paddingTop: "var(--space-section)" });
   });
 
   it("maps wider product pages to the same max width as the dashboard shell", () => {

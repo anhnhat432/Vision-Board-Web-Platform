@@ -1,3 +1,4 @@
+import { Volume2 } from "lucide-react";
 import { lazy, Suspense, useEffect, useState } from "react";
 
 const MindfulPlayer = lazy(() =>
@@ -16,12 +17,14 @@ function MindfulPlayerFallback({ onWarmLoad }: { onWarmLoad?: () => void }) {
   return (
     <span
       aria-hidden="true"
-      className="h-9 w-9 shrink-0 rounded-full border border-app-line bg-app-surface"
+      className="inline-flex size-10 shrink-0 items-center justify-center rounded-[10px] text-app-ink-muted transition-colors hover:bg-app-surface hover:text-app-ink"
       onFocus={onWarmLoad}
       onPointerDown={onWarmLoad}
       onPointerEnter={onWarmLoad}
       onTouchStart={onWarmLoad}
-    />
+    >
+      <Volume2 className="size-5" strokeWidth={1.8} />
+    </span>
   );
 }
 

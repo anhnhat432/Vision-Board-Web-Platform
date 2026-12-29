@@ -48,7 +48,7 @@ describe("PrimaryActionCard", () => {
 
     const card = screen.getByRole("heading", { level: 2, name: "Nhịp tuần này" }).closest("[data-slot='card']");
     expect(screen.getByText("Trạng thái nhịp")).toBeInTheDocument();
-    expect(card).toHaveClass("border-emerald-200", "p-4");
+    expect(card).toHaveClass("border-app-accent/30", "p-4");
 
     await user.click(screen.getByRole("button", { name: "Mở tab Hôm nay" }));
 

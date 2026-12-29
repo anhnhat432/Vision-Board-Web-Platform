@@ -161,4 +161,26 @@ describe("SyncStatusPill", () => {
 
     expect(triggerSyncNow).toHaveBeenCalledTimes(1);
   });
+
+  it("shows 'Sao lưu gặp lỗi' instead of hiding or showing synced when lastResult failed", () => {
+    renderPill(
+      createSyncState({
+        online: true,
+        pendingCount: 0,
+        lastSyncedAt: "2026-05-10T09:59:30.000Z",
+        lastResult: {
+          status: "error",
+          message: "Đồng bộ thủ công gặp lỗi.",
+        },
+      }),
+    );
+
+    const pill = screen.getByRole("button", { name: "Sao lưu gặp lỗi" });
+    expect(pill).toBeInTheDocument();
+    expect(pill).toHaveAttribute("title", expect.stringContaining("Đồng bộ thủ công gặp lỗi."));
+    expect(screen.queryByText(/Đã sao lưu/i)).not.toBeInTheDocument();
+
+    fireEvent.click(pill);
+    expect(screen.getByTestId("sync-pill-location")).toHaveTextContent("/settings#account-sync");
+  });
 });

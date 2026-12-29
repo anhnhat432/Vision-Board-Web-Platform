@@ -70,26 +70,18 @@ describe("Dashboard public visitor state", () => {
 
     expect(
       await screen.findByRole("heading", {
-        name: /Biến ước mơ.*kế hoạch.*12 tuần bền bỉ/i,
+        level: 1,
+        name: /Biến ước mơ thành kế hoạch 12 tuần/i,
       }),
     ).toBeInTheDocument();
-    expect(
-      screen
-        .getByRole("heading", {
-          level: 1,
-          name: "Biến ước mơ thành kế hoạch 12 tuần bền bỉ.",
-        })
-        .textContent?.replace(/\s+/g, " ")
-        .trim(),
-    ).toBe("Biến ước mơ thành kế hoạch 12 tuần bền bỉ.");
 
-    // Header của landing phải có hành động đăng nhập/đăng ký cho khách.
+    // Header của landing phải có hành động đăng nhập/bắt đầu cho khách.
     expect(screen.getByRole("button", { name: "Đăng nhập" })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Đăng ký" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Bắt đầu" })).toBeInTheDocument();
 
     expect(screen.queryByText(/Luồng mục tiêu sau khi đăng ký/i)).not.toBeInTheDocument();
     expect(screen.queryByText(/Bánh xe cuộc sống là bước mở đầu/i)).not.toBeInTheDocument();
-    expect(screen.queryByText(/Ra mắt portfolio/i)).not.toBeInTheDocument();
+    expect(screen.queryByText(/Ra mắt portfolio cần ẩn/i)).not.toBeInTheDocument();
     expect(screen.queryByText(/Duy trì thói quen/i)).not.toBeInTheDocument();
     expect(screen.queryByText(/Dữ liệu đang hiển thị là ví dụ demo/i)).not.toBeInTheDocument();
     await waitFor(() => expect(planServiceMocks.getPlanById).not.toHaveBeenCalled());

@@ -1,4 +1,4 @@
-import { CreditCard, Download, Loader2, RefreshCw, Search } from "lucide-react";
+import { CreditCard, Download, Info, Loader2, RefreshCw, Search } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import { useAuthContext } from "@/lib/auth/AuthContext";
@@ -15,8 +15,14 @@ import {
 import { AdminDataPanel } from "../components/admin/AdminDataPanel";
 import { AdminEmptyState } from "../components/admin/AdminEmptyState";
 import { AdminFeedbackBanner } from "../components/admin/AdminFeedbackBanner";
-import { AdminPagination } from "../components/admin/AdminPagination";
+import {
+  AdminOperationalClassificationBadge,
+  getAdminOperationalClassificationSourceLabel,
+} from "../components/admin/AdminOperationalClassificationBadge";
+import { AdminOperationalClassificationDialog } from "../components/admin/AdminOperationalClassificationDialog";
+import { AdminOperationalScopeFilter } from "../components/admin/AdminOperationalScopeFilter";
 import { AdminPageHeader } from "../components/admin/AdminPageHeader";
+import { AdminPagination } from "../components/admin/AdminPagination";
 import {
   AdminPaymentPayerEvidenceDialog,
   getPayerEvidenceDescription,
@@ -25,15 +31,14 @@ import { useAdminPendingCounts } from "../components/admin/AdminPendingCountsCon
 import { useAdminSearch } from "../components/admin/AdminSearchContext";
 import { AdminStatusBadge } from "../components/admin/AdminStatusBadge";
 import { AdminToolbar } from "../components/admin/AdminToolbar";
-import { AdminOperationalClassificationBadge, getAdminOperationalClassificationSourceLabel } from "../components/admin/AdminOperationalClassificationBadge";
-import { AdminOperationalClassificationDialog } from "../components/admin/AdminOperationalClassificationDialog";
-import { AdminOperationalScopeFilter } from "../components/admin/AdminOperationalScopeFilter";
+import { downloadCsv } from "../components/admin/csvExport";
 import {
   PAYMENT_STATUS_FILTERS,
   PAYMENT_STATUS_LABELS,
   PAYMENT_STATUS_TONES,
 } from "../components/admin/statusMappings";
-import { downloadCsv } from "../components/admin/csvExport";
+import { adminInput } from "../components/admin/tokens";
+import { useIsAdminCompact } from "../components/admin/useIsAdminCompact";
 import { formatDate, formatVnd, getErrorMessage } from "../components/admin/utils";
 import {
   AlertDialog,
@@ -68,7 +73,7 @@ const PAYER_SOURCE_LABELS = {
 
 const PAYER_SOURCE_CLASS_NAMES = {
   internal: "text-app-status-warning",
-  external: "text-app-status-success",
+  external: "text-app-accent",
   unknown: "text-app-ink-muted",
 } as const;
 
@@ -77,7 +82,9 @@ const DEFAULT_OPERATIONAL_CLASSIFICATION: AdminOperationalClassificationSummary 
   source: "default",
 };
 
-function normalizePaymentOperationalClassification(payment: AdminPaymentOrderSummary): AdminPaymentOrderSummary {
+function normalizePaymentOperationalClassification(
+  payment: AdminPaymentOrderSummary,
+): AdminPaymentOrderSummary {
   return payment.operationalClassification
     ? payment
     : { ...payment, operationalClassification: DEFAULT_OPERATIONAL_CLASSIFICATION };
@@ -90,7 +97,12 @@ function getEditableOperationalReason(
 }
 
 function getPaymentOwnerLabel(payment: AdminPaymentOrderSummary): string {
-  return payment.user?.email || payment.user?.displayName || payment.userId;
+  return payment.user?.displayName || payment.user?.email || payment.userId;
+}
+
+function getPaymentOwnerSubLabel(payment: AdminPaymentOrderSummary): string {
+  if (payment.user?.displayName && payment.user?.email) return payment.user.email;
+  return payment.userId;
 }
 
 function getPayerIdentityLabel(payment: AdminPaymentOrderSummary): string | null {
@@ -115,24 +127,31 @@ export function AdminPaymentsPage() {
   const { authLoading, user, userProfile, userProfileLoading } = useAuthContext();
   const isAdmin = userProfile?.role === "admin";
   const { setPaymentsPending } = useAdminPendingCounts();
+  const isCompact = useIsAdminCompact();
 
   const [items, setItems] = useState<AdminPaymentOrderSummary[]>([]);
   const [total, setTotal] = useState(0);
   const [totalPages, setTotalPages] = useState(1);
   const [loading, setLoading] = useState(true);
+  const [hasLoaded, setHasLoaded] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [busyOrderId, setBusyOrderId] = useState<string | null>(null);
 
   const [query, setQuery] = useState("");
   const [debouncedQuery, setDebouncedQuery] = useState("");
-  const [statusFilter, setStatusFilter] = useState<AdminPaymentOrderSummary["status"] | "all">("all");
+  const [statusFilter, setStatusFilter] = useState<AdminPaymentOrderSummary["status"] | "all">(
+    "all",
+  );
   const [operationalScope, setOperationalScope] = useState<AdminOperationalScope>("real");
   const [page, setPage] = useState(1);
 
   const [pendingOrderId, setPendingOrderId] = useState<string | null>(null);
-  const [manualNote, setManualNote] = useState("Đã đối chiếu giao dịch tiền vào trong cổng thanh toán/app ngân hàng.");
+  const [manualNote, setManualNote] = useState(
+    "Đã đối chiếu giao dịch tiền vào trong cổng thanh toán/ứng dụng ngân hàng.",
+  );
   const [evidencePayment, setEvidencePayment] = useState<AdminPaymentOrderSummary | null>(null);
-  const [classificationPayment, setClassificationPayment] = useState<AdminPaymentOrderSummary | null>(null);
+  const [classificationPayment, setClassificationPayment] =
+    useState<AdminPaymentOrderSummary | null>(null);
   const [classificationBusy, setClassificationBusy] = useState(false);
   const [classificationError, setClassificationError] = useState<string>();
   const classificationRequestRef = useRef<{ commandKey: string; requestId: string } | null>(null);
@@ -147,13 +166,22 @@ export function AdminPaymentsPage() {
   useAdminSearch(query, handleSearchChange, "Tìm mã đơn, email, mã giao dịch");
 
   const loadPayments = useCallback(
-    async (nextQuery: string, nextStatus: AdminPaymentOrderSummary["status"] | "all", nextScope: AdminOperationalScope, nextPage: number) => {
+    async (
+      nextQuery: string,
+      nextStatus: AdminPaymentOrderSummary["status"] | "all",
+      nextScope: AdminOperationalScope,
+      nextPage: number,
+    ) => {
       const generation = ++loadGenerationRef.current;
       setLoading(true);
       setError(null);
       try {
         const result = await adminListPaymentOrders({
-          q: nextQuery, status: nextStatus, operationalScope: nextScope, page: nextPage, limit: 30,
+          q: nextQuery,
+          status: nextStatus,
+          operationalScope: nextScope,
+          page: nextPage,
+          limit: 30,
         });
         if (generation !== loadGenerationRef.current) return;
         const boundedPages = Math.max(1, result.totalPages);
@@ -164,6 +192,7 @@ export function AdminPaymentsPage() {
         setItems(result.items.map(normalizePaymentOperationalClassification));
         setTotal(result.total);
         setTotalPages(boundedPages);
+        setHasLoaded(true);
       } catch (err) {
         if (generation !== loadGenerationRef.current) return;
         setError(getErrorMessage(err, "Không thể tải danh sách thanh toán tự động."));
@@ -177,8 +206,6 @@ export function AdminPaymentsPage() {
   const viewKey = JSON.stringify({ q: debouncedQuery, statusFilter, operationalScope, page });
   currentViewKeyRef.current = viewKey;
 
-  // A classification belongs to one server view. Changing that view releases its dialog;
-  // an in-flight request is ignored by its generation guard when it later settles.
   useEffect(() => {
     if (classificationViewKeyRef.current === viewKey) return;
     classificationViewKeyRef.current = viewKey;
@@ -196,9 +223,18 @@ export function AdminPaymentsPage() {
       return;
     }
     void loadPayments(debouncedQuery, statusFilter, operationalScope, page);
-  }, [authLoading, debouncedQuery, isAdmin, loadPayments, operationalScope, page, statusFilter, user, userProfileLoading]);
+  }, [
+    authLoading,
+    debouncedQuery,
+    isAdmin,
+    loadPayments,
+    operationalScope,
+    page,
+    statusFilter,
+    user,
+    userProfileLoading,
+  ]);
 
-  // Debounced reload when the user types in the topbar search input.
   useEffect(() => {
     const handle = window.setTimeout(() => {
       if (query !== debouncedQuery) {
@@ -209,8 +245,6 @@ export function AdminPaymentsPage() {
     return () => window.clearTimeout(handle);
   }, [debouncedQuery, query]);
 
-  // Track separate "all-pending" count for the sidebar badge — independent of the
-  // current filter so users see the true backlog even when viewing "completed".
   useEffect(() => {
     if (!user || !isAdmin) return;
     let cancelled = false;
@@ -218,9 +252,7 @@ export function AdminPaymentsPage() {
       .then((result) => {
         if (!cancelled) setPaymentsPending(result.total || undefined);
       })
-      .catch(() => {
-        // Silent — sidebar badge is informational; loading errors surface in the page itself.
-      });
+      .catch(() => {});
     return () => {
       cancelled = true;
       setPaymentsPending(undefined);
@@ -236,27 +268,45 @@ export function AdminPaymentsPage() {
     setClassificationPayment(payment);
   };
 
-  const handleClassification = async (payload: Omit<AdminClassificationMutationPayload, "requestId">) => {
+  const handleClassification = async (
+    payload: Omit<AdminClassificationMutationPayload, "requestId">,
+  ) => {
     const payment = classificationPayment;
     if (!payment) return;
     if (payment.operationalClassification.source === "user" && payload.category === "real") {
-      setClassificationError("Phân loại tài khoản đang kiểm soát đơn này. Hãy khôi phục tài khoản từ trang Người dùng.");
+      setClassificationError(
+        "Phân loại tài khoản đang kiểm soát đơn này. Hãy khôi phục tài khoản từ trang Người dùng.",
+      );
       return;
     }
-    const commandKey = JSON.stringify({ id: payment.orderId, ...payload, note: payload.note?.trim() || null });
+    const commandKey = JSON.stringify({
+      id: payment.orderId,
+      ...payload,
+      note: payload.note?.trim() || null,
+    });
     const current = classificationRequestRef.current;
-    const requestId = current?.commandKey === commandKey ? current.requestId : crypto.randomUUID();
-    const viewKey = currentViewKeyRef.current;
+    const requestId =
+      current?.commandKey === commandKey ? current.requestId : crypto.randomUUID();
+    const requestViewKey = currentViewKeyRef.current;
     classificationRequestRef.current = { commandKey, requestId };
     const mutation = ++classificationMutationRef.current;
     setClassificationBusy(true);
     setClassificationError(undefined);
     try {
       const result = await adminClassifyPaymentOrder(payment.orderId, { ...payload, requestId });
-      if (mutation !== classificationMutationRef.current || classificationPayment?.orderId !== payment.orderId || viewKey !== currentViewKeyRef.current) return;
+      if (
+        mutation !== classificationMutationRef.current ||
+        classificationPayment?.orderId !== payment.orderId ||
+        requestViewKey !== currentViewKeyRef.current
+      )
+        return;
       if (result.status === "updated" || result.status === "unchanged") {
         await loadPayments(debouncedQuery, statusFilter, operationalScope, page);
-        if (mutation !== classificationMutationRef.current || viewKey !== currentViewKeyRef.current) return;
+        if (
+          mutation !== classificationMutationRef.current ||
+          requestViewKey !== currentViewKeyRef.current
+        )
+          return;
         classificationRequestRef.current = null;
         setClassificationPayment(null);
       } else if ((result as { errorCode?: string }).errorCode === "admin_audit_commit_unknown") {
@@ -266,11 +316,19 @@ export function AdminPaymentsPage() {
         setClassificationError("Không thể phân loại đơn thanh toán. Hãy thử lại.");
       }
     } catch (err) {
-      if (mutation !== classificationMutationRef.current || viewKey !== currentViewKeyRef.current) return;
+      if (
+        mutation !== classificationMutationRef.current ||
+        requestViewKey !== currentViewKeyRef.current
+      )
+        return;
       const errorCode = getErrorCode(err);
       if (errorCode === "admin_classification_request_conflict") {
         await loadPayments(debouncedQuery, statusFilter, operationalScope, page);
-        if (mutation !== classificationMutationRef.current || viewKey !== currentViewKeyRef.current) return;
+        if (
+          mutation !== classificationMutationRef.current ||
+          requestViewKey !== currentViewKeyRef.current
+        )
+          return;
         setClassificationError("Dữ liệu đã thay đổi. Danh sách đã được tải lại.");
       } else if (errorCode === "admin_audit_commit_unknown" || !errorCode) {
         setClassificationError("Kết quả phân loại chưa rõ. Hãy thử lại cùng yêu cầu này.");
@@ -279,13 +337,17 @@ export function AdminPaymentsPage() {
         setClassificationError("Không thể phân loại đơn thanh toán. Hãy thử lại.");
       }
     } finally {
-      if (mutation === classificationMutationRef.current && viewKey === currentViewKeyRef.current) setClassificationBusy(false);
+      if (
+        mutation === classificationMutationRef.current &&
+        requestViewKey === currentViewKeyRef.current
+      )
+        setClassificationBusy(false);
     }
   };
 
   const handleManualComplete = (orderId: string) => {
     setPendingOrderId(orderId);
-    setManualNote("Đã đối chiếu giao dịch tiền vào trong cổng thanh toán/app ngân hàng.");
+    setManualNote("Đã đối chiếu giao dịch tiền vào trong cổng thanh toán/ứng dụng ngân hàng.");
   };
 
   const confirmManualComplete = async () => {
@@ -297,7 +359,7 @@ export function AdminPaymentsPage() {
       });
       toast.success(`Đã mở Plus cho đơn ${result.orderId}.`);
       setPendingOrderId(null);
-      setManualNote("Đã đối chiếu giao dịch tiền vào trong cổng thanh toán/app ngân hàng.");
+      setManualNote("Đã đối chiếu giao dịch tiền vào trong cổng thanh toán/ứng dụng ngân hàng.");
       void loadPayments(debouncedQuery, statusFilter, operationalScope, page);
     } catch (err) {
       toast.error(getErrorMessage(err, "Không thể hoàn tất đơn thanh toán."));
@@ -312,7 +374,9 @@ export function AdminPaymentsPage() {
       const result = await adminReconcilePaymentOrderPayerSource(orderId);
       const reconciledPayment = items.find((payment) => payment.orderId === result.orderId);
       setItems((currentItems) =>
-        currentItems.map((payment) => (payment.orderId === result.orderId ? { ...payment, payer: result.payer } : payment)),
+        currentItems.map((payment) =>
+          payment.orderId === result.orderId ? { ...payment, payer: result.payer } : payment,
+        ),
       );
       if (reconciledPayment && result.payer.source === "reconciliation") {
         setEvidencePayment({ ...reconciledPayment, payer: result.payer });
@@ -327,12 +391,13 @@ export function AdminPaymentsPage() {
     }
   };
 
+  // Preserve exact CSV column headers and row format from main.
   const handleExportCsv = () => {
     if (items.length === 0) return;
     const headers = ["Mã đơn", "User", "Gói", "Số tiền", "Trạng thái", "Provider", "Ngày tạo"];
     const rows = items.map((p) => [
       p.orderId,
-      getPaymentOwnerLabel(p),
+      p.user?.email || p.user?.displayName || p.userId,
       p.planCode,
       String(p.amount),
       PAYMENT_STATUS_LABELS[p.status] ?? p.status,
@@ -343,28 +408,29 @@ export function AdminPaymentsPage() {
     toast.success(`Đã xuất ${items.length} đơn thanh toán.`);
   };
 
+  const initialLoadFailed = Boolean(error) && !hasLoaded;
+
   return (
     <div className="space-y-6">
       <AdminPageHeader
-        title="Thanh toán tự động"
-        description="Đối chiếu các giao dịch Plus được webhook ghi nhận, mở Plus thủ công khi cần khôi phục."
+        title="Thanh toán"
+        description="Đối chiếu giao dịch Plus"
         actions={
-          <div className="flex items-center gap-2">
+          <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto">
             <Button
               type="button"
               variant="outline"
-              size="sm"
-              className="gap-1.5 border-app-line bg-app-bg-subtle text-app-ink hover:bg-app-accent-soft hover:text-app-ink"
+              className="h-11 flex-1 gap-2 rounded-xl border-app-line bg-app-surface px-4 text-app-ink hover:bg-app-bg-subtle sm:flex-none"
               disabled={loading || items.length === 0}
               onClick={handleExportCsv}
             >
-              <Download className="h-3.5 w-3.5" />
-              CSV
+              <Download className="h-4 w-4" aria-hidden="true" />
+              Xuất CSV
             </Button>
             <Button
               type="button"
               variant="outline"
-              className="gap-2 border-app-line bg-app-bg-subtle text-app-ink hover:bg-app-accent-soft hover:text-app-ink"
+              className="h-11 flex-1 gap-2 rounded-xl border-app-line bg-app-surface px-4 text-app-ink hover:bg-app-bg-subtle sm:flex-none"
               disabled={loading}
               onClick={() => void loadPayments(debouncedQuery, statusFilter, operationalScope, page)}
             >
@@ -374,7 +440,7 @@ export function AdminPaymentsPage() {
                   aria-hidden="true"
                 />
               ) : (
-                <RefreshCw className="h-4 w-4" />
+                <RefreshCw className="h-4 w-4" aria-hidden="true" />
               )}
               Tải lại
             </Button>
@@ -406,11 +472,41 @@ export function AdminPaymentsPage() {
 
       <AdminToolbar
         label="Bộ lọc thanh toán"
-        meta={`Hiển thị ${items.length.toLocaleString("vi-VN")} / ${total.toLocaleString("vi-VN")} đơn`}
+        meta={
+          hasLoaded
+            ? `Hiển thị ${items.length.toLocaleString("vi-VN")} / ${total.toLocaleString("vi-VN")} đơn`
+            : undefined
+        }
       >
-        <div className="relative w-full sm:max-w-md md:hidden">
+        <div className="flex flex-wrap gap-2" role="tablist" aria-label="Lọc nhanh theo trạng thái">
+          {PAYMENT_STATUS_FILTERS.map((status) => {
+            const active = statusFilter === status;
+            const label = status === "all" ? "Tất cả" : PAYMENT_STATUS_LABELS[status];
+            return (
+              <button
+                key={status}
+                type="button"
+                role="tab"
+                aria-selected={active}
+                onClick={() => {
+                  resetToFirstPage();
+                  setStatusFilter(status);
+                }}
+                className={`inline-flex h-10 items-center rounded-full border px-4 text-[15px] font-medium transition-colors duration-150 motion-reduce:transition-none ${
+                  active
+                    ? "border-app-ink bg-app-ink text-app-bg"
+                    : "border-app-line bg-app-surface text-app-ink hover:bg-app-bg-subtle"
+                }`}
+              >
+                {label}
+              </button>
+            );
+          })}
+        </div>
+
+        <div className="relative w-full sm:max-w-xs md:hidden">
           <Search
-            className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-app-ink-muted"
+            className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-app-ink-muted"
             aria-hidden="true"
           />
           <Input
@@ -420,209 +516,368 @@ export function AdminPaymentsPage() {
             placeholder="Tìm mã đơn, email, mã giao dịch"
             value={query}
             onChange={(event) => handleSearchChange(event.target.value)}
-            className="pl-9"
+            className={`${adminInput} pl-10`}
           />
         </div>
-      <div className="flex flex-wrap gap-2" role="tablist" aria-label="Lọc nhanh theo trạng thái">
-        {PAYMENT_STATUS_FILTERS.map((status) => {
-          const active = statusFilter === status;
-          const label = status === "all" ? "Tất cả" : PAYMENT_STATUS_LABELS[status];
-          return (
-            <button
-              key={status}
-              type="button"
-              role="tab"
-              aria-selected={active}
-              onClick={() => {
-                resetToFirstPage();
-                setStatusFilter(status);
-              }}
-              className={`rounded-[var(--r-pill)] border px-3 py-1.5 text-xs font-medium transition-colors motion-reduce:transition-none ${
-                active
-                  ? "border-app-accent/40 bg-app-accent-soft text-app-accent"
-                  : "border-app-line bg-app-surface text-app-ink-soft hover:bg-app-accent-soft hover:text-app-ink"
-              }`}
-            >
-              {label}
-            </button>
-          );
-        })}
-      </div>
 
-      <div className="w-full sm:w-56">
-        <AdminOperationalScopeFilter
-          value={operationalScope}
-          onChange={(scope) => {
-            resetToFirstPage();
-            setOperationalScope(scope);
-          }}
-        />
-      </div>
+        <div className="w-full sm:w-48">
+          <AdminOperationalScopeFilter
+            value={operationalScope}
+            onChange={(scope) => {
+              resetToFirstPage();
+              setOperationalScope(scope);
+            }}
+          />
+        </div>
       </AdminToolbar>
 
-      <p className="text-sm text-app-ink-muted">
-        Chỉ bấm{" "}
-        <span className="text-app-ink-soft">Mở Plus thủ công</span> sau khi đối chiếu trong cổng thanh toán hoặc app ngân
-        hàng.
-        {query ? <span className="ml-1 text-app-ink-muted">Đang lọc theo "{query}".</span> : null}
-      </p>
+      {/* Info callout matching mockup .note */}
+      <div className="flex items-start gap-3 rounded-xl bg-app-accent-soft px-4 py-3.5 text-[15px] text-app-ink">
+        <Info className="mt-0.5 h-5 w-5 shrink-0 text-app-accent" aria-hidden="true" />
+        <p>
+          Chỉ mở Plus thủ công sau khi đã thấy tiền trong cổng thanh toán hoặc ứng dụng ngân hàng.
+          {query ? <span className="ml-1 text-app-ink-muted">Đang lọc theo "{query}".</span> : null}
+        </p>
+      </div>
 
-      <AdminDataPanel
-        title="Danh sách thanh toán tự động"
-        description="Đối chiếu số tiền, provider, nguồn tiền, phân loại và hành động an toàn."
-        busy={loading}
-      >
-      {loading && items.length === 0 ? (
-        <div className="flex min-h-[40vh] items-center justify-center" role="status">
-          <Loader2
-            className="h-6 w-6 animate-spin text-app-ink-muted motion-reduce:animate-none"
-            aria-hidden="true"
-          />
-          <span className="sr-only">Đang tải thanh toán</span>
-        </div>
-      ) : items.length === 0 ? (
-        <div className="p-4">
-          <AdminEmptyState
-            icon={CreditCard}
-            title="Không có đơn thanh toán phù hợp"
-            description="Thử thay đổi bộ lọc hoặc xoá từ khoá tìm kiếm."
-          />
-        </div>
-      ) : (
-        <Table
-          containerClassName="rounded-none border-0 shadow-none"
-          className="text-app-ink-soft"
-        >
-          <TableCaption className="sr-only">Danh sách thanh toán tự động</TableCaption>
-          <TableHeader className="sticky top-0 bg-app-bg-subtle text-app-ink-soft [&_tr]:border-b [&_tr]:border-app-line">
-            <TableRow className="border-app-line hover:bg-transparent">
-              <TableHead scope="col" className="text-app-ink-muted">Mã đơn</TableHead>
-              <TableHead scope="col" className="text-app-ink-muted">Người dùng</TableHead>
-              <TableHead scope="col" className="text-right text-app-ink-muted">Số tiền</TableHead>
-              <TableHead scope="col" className="text-app-ink-muted">Trạng thái</TableHead>
-              <TableHead scope="col" className="text-app-ink-muted">Phân loại</TableHead>
-              <TableHead scope="col" className="text-app-ink-muted">Nguồn tiền</TableHead>
-              <TableHead scope="col" className="text-app-ink-muted">Tạo lúc</TableHead>
-              <TableHead scope="col" className="text-right text-app-ink-muted">Hành động</TableHead>
-            </TableRow>
-          </TableHeader>
-          <TableBody className="divide-y divide-white/10">
+      {initialLoadFailed ? null : (
+        <AdminDataPanel title="Danh sách thanh toán tự động" visuallyHiddenTitle busy={loading}>
+          {loading && items.length === 0 ? (
+          <div className="flex min-h-[36vh] items-center justify-center" role="status">
+            <Loader2
+              className="h-6 w-6 animate-spin text-app-ink-muted motion-reduce:animate-none"
+              aria-hidden="true"
+            />
+            <span className="sr-only">Đang tải thanh toán</span>
+          </div>
+        ) : items.length === 0 ? (
+          <div className="p-4">
+            <AdminEmptyState
+              icon={CreditCard}
+              title="Không có đơn thanh toán phù hợp"
+              description="Thử thay đổi bộ lọc hoặc xóa từ khóa tìm kiếm."
+            />
+          </div>
+        ) : isCompact ? (
+          /* Mobile card list */
+          <ul className="divide-y divide-app-line">
             {items.map((payment) => {
               const canComplete =
-                payment.status === "pending" || payment.status === "expired" || payment.status === "failed";
-              const canReconcilePayerSource = payment.status === "completed" && payment.provider.toLowerCase() === "payos";
+                payment.status === "pending" ||
+                payment.status === "expired" ||
+                payment.status === "failed";
+              const canReconcilePayerSource =
+                payment.status === "completed" && payment.provider.toLowerCase() === "payos";
               const payerSource = payment.payer?.classification ?? "unknown";
               const payerIdentityLabel = getPayerIdentityLabel(payment);
+
               return (
-                <TableRow key={payment.orderId} className="border-app-line hover:bg-app-bg-subtle">
-                  <TableCell className="font-mono text-xs text-app-ink">
-                    <p>{payment.orderId}</p>
-                    {payment.cassoTransactionId ? (
-                      <p className="mt-1 truncate text-xs text-app-ink-muted">TX: {payment.cassoTransactionId}</p>
-                    ) : null}
-                  </TableCell>
-                  <TableCell className="text-right text-app-ink-soft">
-                    <p className="truncate text-sm font-medium">{getPaymentOwnerLabel(payment)}</p>
-                    <p className="mt-0.5 truncate text-xs text-app-ink-muted">{payment.userId}</p>
-                  </TableCell>
-                  <TableCell className="text-app-ink-soft">
-                    <p className="font-semibold text-app-ink">{formatVnd(payment.amount)}</p>
-                    <p className="mt-0.5 text-xs text-app-ink-muted">{payment.bankName ?? "Nhà cung cấp thanh toán"}</p>
-                  </TableCell>
-                  <TableCell>
+                <li key={payment.orderId} className="space-y-3 p-4">
+                  <div className="flex items-start justify-between gap-3">
+                    <div className="min-w-0">
+                      <p className="truncate font-semibold text-app-ink">
+                        {getPaymentOwnerLabel(payment)}
+                      </p>
+                      <p className="truncate text-sm text-app-ink-muted">
+                        {getPaymentOwnerSubLabel(payment)}
+                      </p>
+                    </div>
                     <AdminStatusBadge tone={PAYMENT_STATUS_TONES[payment.status]}>
                       {PAYMENT_STATUS_LABELS[payment.status]}
                     </AdminStatusBadge>
-                    {payment.manualCompletedBy ? (
-                      <p className="mt-2 text-xs text-app-ink-muted">Manual: {payment.manualCompletedBy}</p>
+                  </div>
+
+                  <dl className="space-y-1.5 text-sm">
+                    <div className="flex items-baseline justify-between gap-3">
+                      <dt className="shrink-0 text-app-ink-muted">Mã đơn</dt>
+                      <dd className="min-w-0 text-right">
+                        <span className="block font-mono font-semibold text-app-ink">
+                          {payment.orderId}
+                        </span>
+                        <span className="block text-xs text-app-ink-muted">
+                          {formatDate(payment.createdAt)}
+                        </span>
+                      </dd>
+                    </div>
+                    <div className="flex items-baseline justify-between gap-3">
+                      <dt className="shrink-0 text-app-ink-muted">Số tiền</dt>
+                      <dd className="font-semibold tabular-nums text-app-ink">
+                        {formatVnd(payment.amount)}
+                      </dd>
+                    </div>
+                    <div className="flex items-baseline justify-between gap-3">
+                      <dt className="shrink-0 text-app-ink-muted">Nguồn tiền</dt>
+                      <dd className="min-w-0 text-right">
+                        <span className={`font-semibold ${PAYER_SOURCE_CLASS_NAMES[payerSource]}`}>
+                          {PAYER_SOURCE_LABELS[payerSource]}
+                        </span>
+                        {payment.payer?.bankName ? (
+                          <span className="block text-xs text-app-ink-muted">
+                            {payment.payer.bankName}
+                          </span>
+                        ) : null}
+                        {payerIdentityLabel ? (
+                          <span className="block text-xs text-app-ink-muted">
+                            {payerIdentityLabel}
+                          </span>
+                        ) : null}
+                      </dd>
+                    </div>
+                    <div className="flex items-center justify-between gap-3">
+                      <dt className="shrink-0 text-app-ink-muted">Phân loại</dt>
+                      <dd className="flex flex-wrap items-center justify-end gap-1.5 text-xs text-app-ink-muted">
+                        <AdminOperationalClassificationBadge
+                          classification={payment.operationalClassification}
+                        />
+                        {payment.operationalClassification.source !== "default" ? (
+                          <span>
+                            {getAdminOperationalClassificationSourceLabel(
+                              payment.operationalClassification.source,
+                            )}
+                          </span>
+                        ) : null}
+                      </dd>
+                    </div>
+                  </dl>
+
+                  <div className="flex flex-wrap items-center gap-2 pt-1">
+                    {canComplete ? (
+                      <Button
+                        type="button"
+                        size="sm"
+                        className="h-9 rounded-[10px] bg-app-accent px-3.5 text-[var(--app-ink-on-accent)] hover:bg-app-accent-hover"
+                        disabled={busyOrderId === payment.orderId}
+                        onClick={() => handleManualComplete(payment.orderId)}
+                      >
+                        {busyOrderId === payment.orderId ? (
+                          <Loader2
+                            className="mr-1 h-3.5 w-3.5 animate-spin motion-reduce:animate-none"
+                            aria-hidden="true"
+                          />
+                        ) : null}
+                        Mở Plus thủ công
+                      </Button>
                     ) : null}
-                  </TableCell>
-                  <TableCell>
-                    <AdminOperationalClassificationBadge classification={payment.operationalClassification} />
-                    <p className="mt-1 text-xs text-app-ink-muted">
-                      {getAdminOperationalClassificationSourceLabel(payment.operationalClassification.source)}
-                    </p>
-                  </TableCell>
-                  <TableCell>
-                    <p className={`text-xs font-semibold ${PAYER_SOURCE_CLASS_NAMES[payerSource]}`}>
-                      {PAYER_SOURCE_LABELS[payerSource]}
-                    </p>
-                    {payerIdentityLabel ? <p className="mt-1 text-xs text-app-ink-muted">{payerIdentityLabel}</p> : null}
-                    {payment.payer?.bankName ? (
-                      <p className="mt-1 text-xs text-app-ink-muted">{payment.payer.bankName}</p>
+                    {canReconcilePayerSource ? (
+                      <Button
+                        type="button"
+                        size="sm"
+                        variant="outline"
+                        className="h-9 rounded-[10px] border-app-line bg-app-surface px-3 text-app-ink hover:bg-app-bg-subtle"
+                        disabled={busyOrderId === payment.orderId}
+                        onClick={() => void handleReconcilePayerSource(payment.orderId)}
+                      >
+                        {busyOrderId === payment.orderId ? (
+                          <Loader2
+                            className="mr-1 h-3.5 w-3.5 animate-spin motion-reduce:animate-none"
+                            aria-hidden="true"
+                          />
+                        ) : null}
+                        Đối chiếu PayOS
+                      </Button>
                     ) : null}
                     {payment.payer?.source === "reconciliation" ? (
                       <Button
                         type="button"
                         size="sm"
                         variant="outline"
-                        className="mt-2 border-app-line bg-app-surface text-app-ink hover:bg-app-accent-soft hover:text-app-ink"
+                        className="h-9 rounded-[10px] border-app-line bg-app-surface px-3 text-app-ink hover:bg-app-bg-subtle"
                         onClick={() => setEvidencePayment(payment)}
                       >
                         Xem chứng cứ
                       </Button>
                     ) : null}
-                  </TableCell>
-                  <TableCell className="text-xs text-app-ink-muted">{formatDate(payment.createdAt)}</TableCell>
-                  <TableCell className="text-right">
-                    <div className="flex justify-end gap-2">
-                      {canComplete ? (
-                        <Button
-                          type="button"
-                          size="sm"
-                          className="bg-app-accent text-app-ink hover:bg-app-accent-hover"
-                          disabled={busyOrderId === payment.orderId}
-                          onClick={() => handleManualComplete(payment.orderId)}
-                        >
-                          {busyOrderId === payment.orderId ? (
-                            <Loader2
-                              className="mr-1 h-3.5 w-3.5 animate-spin motion-reduce:animate-none"
-                              aria-hidden="true"
-                            />
-                          ) : null}
-                          Mở Plus thủ công
-                        </Button>
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="outline"
+                      className="h-9 rounded-[10px] border-app-line bg-app-surface px-3 text-app-ink hover:bg-app-bg-subtle"
+                      disabled={classificationBusy}
+                      onClick={() => openClassification(payment)}
+                    >
+                      Phân loại dữ liệu
+                    </Button>
+                  </div>
+                </li>
+              );
+            })}
+          </ul>
+        ) : (
+          /* Desktop table matching design-mockup/web/47-admin-thanh-toan.png */
+          <Table containerClassName="rounded-none border-0 shadow-none" className="text-[15px]">
+            <TableCaption className="sr-only">Danh sách thanh toán tự động</TableCaption>
+            <TableHeader className="bg-app-bg-subtle/80 [&_tr]:border-b [&_tr]:border-app-line">
+              <TableRow className="border-app-line hover:bg-transparent">
+                <TableHead scope="col" className="text-sm font-semibold text-app-ink-muted">
+                  Người dùng
+                </TableHead>
+                <TableHead scope="col" className="text-sm font-semibold text-app-ink-muted">
+                  Mã đơn
+                </TableHead>
+                <TableHead scope="col" className="text-right text-sm font-semibold text-app-ink-muted">
+                  Số tiền
+                </TableHead>
+                <TableHead scope="col" className="text-sm font-semibold text-app-ink-muted">
+                  Nguồn tiền
+                </TableHead>
+                <TableHead scope="col" className="text-sm font-semibold text-app-ink-muted">
+                  Trạng thái
+                </TableHead>
+                <TableHead scope="col" className="text-right text-sm font-semibold text-app-ink-muted">
+                  Hành động
+                </TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody className="divide-y divide-app-line">
+              {items.map((payment) => {
+                const canComplete =
+                  payment.status === "pending" ||
+                  payment.status === "expired" ||
+                  payment.status === "failed";
+                const canReconcilePayerSource =
+                  payment.status === "completed" && payment.provider.toLowerCase() === "payos";
+                const payerSource = payment.payer?.classification ?? "unknown";
+                const payerIdentityLabel = getPayerIdentityLabel(payment);
+
+                return (
+                  <TableRow key={payment.orderId} className="border-app-line hover:bg-app-bg-subtle/40">
+                    <TableCell className="align-top">
+                      <p className="truncate font-semibold text-app-ink">
+                        {getPaymentOwnerLabel(payment)}
+                      </p>
+                      <p className="mt-0.5 truncate text-xs text-app-ink-muted">
+                        {getPaymentOwnerSubLabel(payment)}
+                      </p>
+                    </TableCell>
+                    <TableCell className="align-top">
+                      <p className="font-mono text-sm font-semibold text-app-ink">
+                        {payment.orderId}
+                      </p>
+                      <p className="mt-0.5 text-xs text-app-ink-muted">
+                        {formatDate(payment.createdAt)}
+                      </p>
+                      {payment.cassoTransactionId ? (
+                        <p className="mt-0.5 truncate font-mono text-xs text-app-ink-muted">
+                          GD: {payment.cassoTransactionId}
+                        </p>
                       ) : null}
-                      {canReconcilePayerSource ? (
+                    </TableCell>
+                    <TableCell className="whitespace-nowrap text-right align-top">
+                      <p className="font-semibold tabular-nums text-app-ink">
+                        {formatVnd(payment.amount)}
+                      </p>
+                      <p className="mt-0.5 text-xs text-app-ink-muted">
+                        {payment.bankName ?? "Cổng thanh toán"}
+                      </p>
+                    </TableCell>
+                    <TableCell className="align-top">
+                      <p className={`text-sm font-semibold ${PAYER_SOURCE_CLASS_NAMES[payerSource]}`}>
+                        {PAYER_SOURCE_LABELS[payerSource]}
+                      </p>
+                      {payment.payer?.bankName ? (
+                        <p className="mt-0.5 text-xs font-medium text-app-ink">
+                          {payment.payer.bankName}
+                        </p>
+                      ) : null}
+                      {payerIdentityLabel ? (
+                        <p className="mt-0.5 text-xs text-app-ink-muted">{payerIdentityLabel}</p>
+                      ) : null}
+                      {payment.payer?.source === "reconciliation" ? (
                         <Button
                           type="button"
                           size="sm"
                           variant="outline"
-                          className="border-app-line bg-app-bg-subtle text-app-ink hover:bg-app-accent-soft hover:text-app-ink"
-                          disabled={busyOrderId === payment.orderId}
-                          onClick={() => void handleReconcilePayerSource(payment.orderId)}
+                          className="mt-2 h-8 rounded-lg border-app-line bg-app-surface px-2.5 text-xs text-app-ink hover:bg-app-bg-subtle"
+                          onClick={() => setEvidencePayment(payment)}
                         >
-                          {busyOrderId === payment.orderId ? (
-                            <Loader2
-                              className="mr-1 h-3.5 w-3.5 animate-spin motion-reduce:animate-none"
-                              aria-hidden="true"
-                            />
-                          ) : null}
-                          Đối chiếu PayOS
+                          Xem chứng cứ
                         </Button>
                       ) : null}
-                      <Button
-                        type="button"
-                        size="sm"
-                        variant="outline"
-                        className="border-app-line bg-app-bg-subtle text-app-ink hover:bg-app-accent-soft hover:text-app-ink"
-                        disabled={classificationBusy}
-                        onClick={() => openClassification(payment)}
-                      >
-                        Phân loại dữ liệu
-                      </Button>
-                      {!canComplete && !canReconcilePayerSource ? (
-                        <span className="text-xs text-app-ink-muted">Đã xử lý</span>
-                      ) : null}
-                    </div>
-                  </TableCell>
-                </TableRow>
-              );
-            })}
-          </TableBody>
-        </Table>
+                    </TableCell>
+                    <TableCell className="align-top">
+                      <div className="flex flex-col items-start gap-1.5">
+                        <AdminStatusBadge tone={PAYMENT_STATUS_TONES[payment.status]}>
+                          {PAYMENT_STATUS_LABELS[payment.status]}
+                        </AdminStatusBadge>
+                        <AdminOperationalClassificationBadge
+                          classification={payment.operationalClassification}
+                        />
+                        {payment.operationalClassification.source !== "default" ? (
+                          <p className="text-xs text-app-ink-muted">
+                            {getAdminOperationalClassificationSourceLabel(
+                              payment.operationalClassification.source,
+                            )}
+                          </p>
+                        ) : null}
+                        {payment.manualCompletedBy ? (
+                          <p className="text-xs text-app-ink-muted">
+                            Mở thủ công: {payment.manualCompletedBy}
+                          </p>
+                        ) : null}
+                      </div>
+                    </TableCell>
+                    <TableCell className="text-right align-top">
+                      <div className="flex flex-col items-end gap-1.5">
+                        <div className="flex flex-wrap justify-end gap-1.5">
+                          {canComplete ? (
+                            <Button
+                              type="button"
+                              size="sm"
+                              className="h-9 rounded-[10px] bg-app-accent px-3.5 text-[var(--app-ink-on-accent)] hover:bg-app-accent-hover"
+                              disabled={busyOrderId === payment.orderId}
+                              onClick={() => handleManualComplete(payment.orderId)}
+                            >
+                              {busyOrderId === payment.orderId ? (
+                                <Loader2
+                                  className="mr-1 h-3.5 w-3.5 animate-spin motion-reduce:animate-none"
+                                  aria-hidden="true"
+                                />
+                              ) : null}
+                              Mở Plus thủ công
+                            </Button>
+                          ) : null}
+                          {canReconcilePayerSource ? (
+                            <Button
+                              type="button"
+                              size="sm"
+                              variant="outline"
+                              className="h-9 rounded-[10px] border-app-line bg-app-surface px-3 text-app-ink hover:bg-app-bg-subtle"
+                              disabled={busyOrderId === payment.orderId}
+                              onClick={() => void handleReconcilePayerSource(payment.orderId)}
+                            >
+                              {busyOrderId === payment.orderId ? (
+                                <Loader2
+                                  className="mr-1 h-3.5 w-3.5 animate-spin motion-reduce:animate-none"
+                                  aria-hidden="true"
+                                />
+                              ) : null}
+                              Đối chiếu PayOS
+                            </Button>
+                          ) : null}
+                        </div>
+                        <Button
+                          type="button"
+                          size="sm"
+                          variant="ghost"
+                          className="h-8 px-2 text-xs text-app-ink-muted hover:bg-app-bg-subtle hover:text-app-ink"
+                          disabled={classificationBusy}
+                          onClick={() => openClassification(payment)}
+                        >
+                          Phân loại dữ liệu
+                        </Button>
+                        {!canComplete && !canReconcilePayerSource ? (
+                          <span className="text-xs text-app-ink-muted">Đã xử lý</span>
+                        ) : null}
+                      </div>
+                    </TableCell>
+                  </TableRow>
+                );
+              })}
+            </TableBody>
+          </Table>
+        )}
+        </AdminDataPanel>
       )}
-      </AdminDataPanel>
 
       {totalPages > 1 ? (
         <AdminPagination
@@ -639,15 +894,16 @@ export function AdminPaymentsPage() {
         onOpenChange={(open) => {
           if (open) return;
           setPendingOrderId(null);
-          setManualNote("Đã đối chiếu giao dịch tiền vào trong cổng thanh toán/app ngân hàng.");
+          setManualNote("Đã đối chiếu giao dịch tiền vào trong cổng thanh toán/ứng dụng ngân hàng.");
         }}
       >
         <AlertDialogContent>
           <AlertDialogHeader>
             <AlertDialogTitle>Mở Plus thủ công?</AlertDialogTitle>
             <AlertDialogDescription>
-              Đơn <span className="font-mono">{pendingOrderId ?? "—"}</span> sẽ được đánh dấu đã nhận tiền. Chỉ xác nhận
-              sau khi đã đối chiếu số tiền trong cổng thanh toán/app ngân hàng.
+              Đơn <span className="font-mono">{pendingOrderId ?? "—"}</span> sẽ được đánh dấu đã
+              nhận tiền. Chỉ xác nhận sau khi đã đối chiếu số tiền trong cổng thanh toán/ứng dụng
+              ngân hàng.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <div className="grid gap-2">
@@ -662,9 +918,10 @@ export function AdminPaymentsPage() {
             />
           </div>
           <AlertDialogFooter>
-            <AlertDialogCancel disabled={busyOrderId !== null}>Huỷ</AlertDialogCancel>
+            <AlertDialogCancel disabled={busyOrderId !== null}>Hủy</AlertDialogCancel>
             <AlertDialogAction
               disabled={busyOrderId !== null}
+              className="bg-app-accent text-[var(--app-ink-on-accent)] hover:bg-app-accent-hover"
               onClick={(event) => {
                 event.preventDefault();
                 void confirmManualComplete();
@@ -681,13 +938,15 @@ export function AdminPaymentsPage() {
         targetType="payment_order"
         targetLabel={classificationPayment?.orderId ?? "đơn thanh toán"}
         initialCategory={classificationPayment?.operationalClassification.effectiveCategory ?? "real"}
-        initialReason={getEditableOperationalReason(classificationPayment?.operationalClassification.reason)}
+        initialReason={getEditableOperationalReason(
+          classificationPayment?.operationalClassification.reason,
+        )}
         initialNote={classificationPayment?.operationalClassification.note}
         pending={classificationBusy}
         error={classificationError}
         disableRealCategory={
-          classificationPayment?.operationalClassification.source === "user"
-          && classificationPayment.operationalClassification.effectiveCategory !== "real"
+          classificationPayment?.operationalClassification.source === "user" &&
+          classificationPayment.operationalClassification.effectiveCategory !== "real"
         }
         disabledRealCategoryReason="Phân loại tài khoản đang kiểm soát đơn này. Hãy khôi phục tài khoản từ trang Người dùng."
         onOpenChange={(open) => {

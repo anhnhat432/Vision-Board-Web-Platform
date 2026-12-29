@@ -33,8 +33,8 @@ export function buildWeeklyReviewPremiumInsight(input: {
           ? "Giữ nguyên phần cốt lõi. Nếu còn sức, chỉ nâng chuẩn đầu ra của 1 tactic tùy chọn."
           : "Giữ nguyên tải. Đừng thêm việc mới; chỉ tăng chất lượng đầu ra của tactic mạnh nhất.",
       coachNote: reviewDueToday
-        ? "Review tuần này nên khóa sớm để giữ đà sang tuần sau."
-        : "Bạn đang ở thế đẹp để bước vào review tuần với tâm thế chủ động.",
+        ? "Đánh giá tuần này nên khóa sớm để giữ đà sang tuần sau."
+        : "Bạn đang ở thế đẹp để bước vào đánh giá tuần với tâm thế chủ động.",
     };
   }
 
@@ -52,8 +52,8 @@ export function buildWeeklyReviewPremiumInsight(input: {
           ? "Giảm tải bằng cách giữ lại 1-2 tactic cốt lõi mạnh nhất, còn lại đẩy sang optional."
           : "Giữ một ưu tiên duy nhất cho tuần sau và dời bớt phần tùy chọn sang cuối tuần.",
       coachNote: reviewDueToday
-        ? "Review lần này nên chốt theo hướng nhẹ hơn để tuần sau bắt đầu lại gọn."
-        : "Bạn có thể viết sẵn quyết định giảm tải ngay từ bây giờ để đến ngày review chỉ việc khóa lại.",
+        ? "Đánh giá tuần lần này nên chốt theo hướng nhẹ hơn để tuần sau bắt đầu lại gọn."
+        : "Bạn có thể viết sẵn quyết định giảm tải ngay từ bây giờ để đến ngày đánh giá tuần chỉ việc khóa lại.",
     };
   }
 
@@ -68,8 +68,8 @@ export function buildWeeklyReviewPremiumInsight(input: {
     recommendedAdjustment:
       "Khóa một ưu tiên duy nhất cho tuần sau, rồi để mọi tactic còn lại phục vụ ưu tiên đó thay vì chạy song song.",
     coachNote: currentLagMetricValue
-      ? `Hãy dùng chỉ số "${currentLagMetricValue}" như tín hiệu chính khi review, đừng để nhiều metric kéo bạn lệch hướng.`
-      : "Nếu chưa cập nhật chỉ số chính, hãy chốt một cách đo thật ngắn gọn trước khi khóa review.",
+      ? `Hãy dùng chỉ số "${currentLagMetricValue}" như tín hiệu chính khi đánh giá tuần, đừng để nhiều chỉ số kéo bạn lệch hướng.`
+      : "Nếu chưa cập nhật chỉ số chính, hãy chốt một cách đo thật ngắn gọn trước khi khóa đánh giá tuần.",
   };
 }
 

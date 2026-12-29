@@ -248,13 +248,8 @@ const KNOWN_INTENTIONAL_DRIFT: readonly string[] = [
   "src/styles/tokens.css :: #2563eb", // --color-career-accent
   "src/styles/tokens.css :: #7c5cfc", // --color-education-accent
   // --- (a) Life-area palette (Onboarding / LifeInsight / LifeAtlasWheel) ---
-  "src/app/pages/Onboarding.tsx :: #2563eb", // AREA_DESIGN_ICON_STYLES (career)
-  "src/app/pages/Onboarding.tsx :: #7c5cfc", // AREA_DESIGN_ICON_STYLES (education)
   "src/app/pages/Onboarding/components/LifeAtlasWheel.tsx :: #2563eb", // DESIGN_WEDGE_COLORS (career)
   "src/app/pages/Onboarding/components/LifeAtlasWheel.tsx :: #7c5cfc", // DESIGN_WEDGE_COLORS (education)
-  "src/app/pages/LifeInsight.tsx :: bg-violet", // life-area accent palette
-  // --- (a) Màu trạng thái admin (side surface) ---
-  "src/app/components/admin/AdminStatusBadge.tsx :: bg-violet", // status "printing"
   // --- (b) Gradient trang trí theme.css (product-visual / marketing / hero) ---
   "src/styles/theme.css :: #2563eb", // gradient xanh dương trang trí
   "src/styles/theme.css :: #0891b2", // gradient cyan trang trí

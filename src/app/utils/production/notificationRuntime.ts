@@ -147,10 +147,10 @@ export function getPushDeepLinkPayload(
     case "review":
       return {
         url: "/12-week-system?tab=week",
-        title: "Đến lúc chốt review tuần rồi",
+        title: "Đến lúc chốt đánh giá tuần rồi",
         body: context?.weekLabel
           ? `Khóa ${context.weekLabel} và chốt ưu tiên cho tuần sau.`
-          : "Chốt review trước để tuần sau bắt đầu gọn đầu hơn.",
+          : "Chốt đánh giá tuần trước để tuần sau bắt đầu gọn đầu hơn.",
         tag: "twelve-week-review",
         data: context,
       };

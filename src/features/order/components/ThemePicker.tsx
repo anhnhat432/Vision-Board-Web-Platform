@@ -29,19 +29,38 @@ export function ThemePicker({ themes, selected, onChange }: ThemePickerProps) {
     }
   }
 
+  const basePrice = themes[0]?.priceVnd;
+
   return (
-    <div>
-      <div className="relative mb-4">
-        <Search className="absolute left-[15px] top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--order-text-muted)]" />
+    <div className="space-y-3.5">
+      <div className="flex flex-wrap items-center justify-between gap-2 text-[14px] text-app-ink-muted">
+        <p>
+          {typeof basePrice === "number" ? `${formatVnd(basePrice)} mỗi set.` : null}{" "}
+          {selected.length > 0 ? (
+            <span className="font-semibold text-app-accent">Đã chọn {selected.length} set.</span>
+          ) : (
+            <span>Chọn ít nhất 1 set ảnh.</span>
+          )}
+        </p>
+        <span className="text-[13px] text-app-ink-muted">{themes.length} set hiện có</span>
+      </div>
+
+      <div className="relative">
+        <Search
+          className="pointer-events-none absolute left-3.5 top-1/2 size-4 -translate-y-1/2 text-app-ink-muted"
+          aria-hidden="true"
+        />
         <input
-          type="text"
+          type="search"
+          aria-label="Tìm chủ đề"
           placeholder="Tìm chủ đề…"
           value={query}
           onChange={(e) => setQuery(e.target.value)}
-          className="w-full h-[42px] border border-[var(--order-border)] rounded-[11px] pl-10 pr-[14px] text-[13px] text-[var(--order-text)] bg-[var(--order-surface)] outline-none font-[inherit] transition-all focus:border-[var(--order-accent)] focus:shadow-[0_0_0_3px_var(--order-accent-soft)]"
+          className="h-11 w-full rounded-control border border-app-line bg-app-surface pl-10 pr-4 text-[14px] text-app-ink outline-none transition focus:border-app-accent focus:ring-2 focus:ring-app-accent/25 placeholder:text-app-ink-muted"
         />
       </div>
-      <div className="grid grid-cols-2 gap-[14px] sm:grid-cols-3">
+
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
         {filtered.map((theme, index) => {
           const isOn = selected.includes(theme.itemId);
           return (
@@ -50,39 +69,45 @@ export function ThemePicker({ themes, selected, onChange }: ThemePickerProps) {
               key={theme.itemId}
               onClick={() => toggle(theme.itemId)}
               aria-pressed={isOn}
-              className={cn(
-                "group relative rounded-[var(--r-card)] border p-3.5 text-left transition-all duration-[0.15s] ease-[cubic-bezier(0.2,0.7,0.2,1)]",
-                isOn
-                  ? "border-[var(--order-accent)] ring-2 ring-[var(--order-accent-soft)] -translate-y-[2px] shadow-[0_16px_34px_-26px_rgba(23,21,15,0.4)]"
-                  : "border-[var(--order-border)] bg-[var(--order-card)] hover:-translate-y-[2px] hover:shadow-[0_16px_34px_-26px_rgba(23,21,15,0.4)]",
-              )}
+              className="group relative flex flex-col gap-1.5 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-app-accent/35 rounded-card"
             >
-              {isOn && (
-                <span className="absolute left-[7px] top-[7px] flex h-5 w-5 items-center justify-center rounded-full bg-[var(--order-accent)] text-white shadow-sm z-10">
-                  <Check className="h-3 w-3" />
-                </span>
-              )}
-              <CatalogThumbnail
-                item={theme}
-                className="mb-[10px] aspect-square w-full rounded-[9px]"
-                compact
-                loading={index < 6 ? "eager" : "lazy"}
-              />
-              <div className="text-left flex items-center justify-between gap-[6px]">
-                <span className="text-xs font-bold text-[var(--order-text)]">{theme.label}</span>
+              <div
+                className={cn(
+                  "relative aspect-square w-full overflow-hidden rounded-[12px] border transition-all",
+                  isOn
+                    ? "border-app-accent ring-2 ring-app-accent"
+                    : "border-app-line group-hover:border-app-accent/50",
+                )}
+              >
+                <CatalogThumbnail
+                  item={theme}
+                  className="h-full w-full rounded-none border-0"
+                  compact
+                  loading={index < 8 ? "eager" : "lazy"}
+                />
+                {isOn ? (
+                  <span
+                    className="absolute right-2 top-2 flex size-6 items-center justify-center rounded-[6px] bg-app-accent text-[var(--app-ink-on-accent)] shadow-sm"
+                    aria-hidden="true"
+                  >
+                    <Check className="size-3.5" strokeWidth={2.6} />
+                  </span>
+                ) : null}
               </div>
-              <div className="text-left font-mono text-xs font-semibold text-[var(--order-accent)] mt-[2px]">
-                {formatVnd(theme.priceVnd)}
+              <div className="min-w-0 px-0.5">
+                <div className="truncate text-[14px] font-semibold text-app-ink">{theme.label}</div>
+                <div className="text-[12px] tabular-nums text-app-ink-muted">{formatVnd(theme.priceVnd)}</div>
               </div>
             </button>
           );
         })}
       </div>
-      {selected.length > 0 && (
-        <div className="mt-3 inline-flex items-center gap-1 rounded-full bg-[var(--order-accent-soft)] px-3 py-1 text-xs font-medium text-[var(--order-eyebrow)]">
-          Đã chọn {selected.length} set
-        </div>
-      )}
+
+      {filtered.length === 0 ? (
+        <p className="rounded-card border border-dashed border-app-line bg-app-surface px-4 py-6 text-center text-[14px] text-app-ink-muted">
+          Không tìm thấy set ảnh phù hợp với &ldquo;{query}&rdquo;.
+        </p>
+      ) : null}
     </div>
   );
 }

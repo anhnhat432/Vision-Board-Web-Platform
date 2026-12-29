@@ -179,7 +179,7 @@ export function PlanPreview({
                 ))
               ) : (
                 <p className="rounded-[var(--r-control)] bg-app-surface px-3 py-2">
-                  Tuần này giữ cùng nhịp việc lặp lại và dùng review tuần để điều chỉnh tải.
+                  Tuần này giữ cùng nhịp việc lặp lại và dùng đánh giá tuần để điều chỉnh tải.
                 </p>
               )}
             </div>

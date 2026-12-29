@@ -71,7 +71,7 @@ const DEFAULTS: Record<GoalArchetype, ArchetypePlanFullDefaults> = {
     leadIndicatorSuggestions: [
       "Luyện tập / làm bài thực hành",
       "Đọc tài liệu chính",
-      "Pair review hoặc trình diễn nhỏ",
+      "Góp ý chéo hoặc trình diễn nhỏ",
     ],
     milestoneTemplates: {
       week4: "Hoàn thành 1 dự án nhỏ làm kết quả đầu tiên.",
@@ -79,7 +79,7 @@ const DEFAULTS: Record<GoalArchetype, ArchetypePlanFullDefaults> = {
       week12: "Có portfolio hoặc 3-4 sản phẩm thực hành đo được.",
     },
     weekOneFocus: "Chọn 1 dự án nhỏ làm kết quả đầu tiên, bắt đầu vòng góp ý.",
-    weekOneExpectedOutput: "1 mini project chạy được + 1 buổi pair review/trình diễn nhỏ.",
+    weekOneExpectedOutput: "1 mini project chạy được + 1 buổi góp ý chéo hoặc trình diễn nhỏ.",
     firstAction: {
       standard: "Lên lịch 1 buổi luyện tập 30-60 phút trong 24h tới và viết tên buổi vào lịch.",
       lowFeasibility: "Đặt lịch 1 buổi luyện 15 phút ngay hôm nay hoặc ngày mai — chỉ cần bắt đầu, chưa cần dài.",
@@ -171,7 +171,7 @@ const DEFAULTS: Record<GoalArchetype, ArchetypePlanFullDefaults> = {
     milestoneTemplates: {
       week4: "Hoàn thành 3-4 phần việc IDP và có 2 buổi 1:1.",
       week8: "Hoàn tất phần việc lớn và lấy góp ý từ stakeholder.",
-      week12: "Có 12 phần việc cụ thể và 1 bản tự review.",
+      week12: "Có 12 phần việc cụ thể và 1 bản tự đánh giá.",
     },
     weekOneFocus: "Chốt lịch làm sâu + đặt 1 buổi 1:1 với mentor/quản lý.",
     weekOneExpectedOutput: "2 khung làm sâu đã chạy + 1 buổi 1:1 đã họp.",
@@ -206,7 +206,7 @@ const DEFAULTS: Record<GoalArchetype, ArchetypePlanFullDefaults> = {
     leadIndicatorSuggestions: [
       "Theo dõi chi tiêu 5-10 phút",
       "Chuyển khoản tiết kiệm cố định",
-      "Review tiền hằng tuần",
+      "Xem lại chi tiêu hằng tuần",
     ],
     milestoneTemplates: {
       week4: "Theo dõi chi tiêu 4 tuần liên tiếp + chuyển khoản tự động đã thiết lập.",
@@ -222,9 +222,9 @@ const DEFAULTS: Record<GoalArchetype, ArchetypePlanFullDefaults> = {
     weekOneTacticLoadHint: "lighter",
     reviewPrompt: "Saving rate tuần này bao nhiêu? Chi tiêu có khoản nào bất ngờ?",
     antiPatterns: [
-      "Đặt số tiết kiệm tuyệt đối phụ thuộc thu nhập biến động — không có plan B.",
+      "Đặt số tiết kiệm tuyệt đối phụ thuộc thu nhập biến động — không có phương án dự phòng.",
       "Không theo dõi chi tiêu hằng tuần, chỉ kiểm tra cuối kỳ.",
-      "Chỉ có kết quả cuối (số tiền) mà không có việc lặp lại (theo dõi/chuyển khoản/review).",
+      "Chỉ có kết quả cuối (số tiền) mà không có việc lặp lại (theo dõi/chuyển khoản/rà soát).",
     ],
     requiredSignals: {
       leadIndicatorKeywords: [
@@ -260,7 +260,7 @@ const DEFAULTS: Record<GoalArchetype, ArchetypePlanFullDefaults> = {
     leadIndicatorSuggestions: [
       "Đề thi thử hằng tuần",
       "Buổi luyện kỹ năng yếu nhất",
-      "Review lỗi sau đề thi + spaced repetition",
+      "Xem lại lỗi sau đề thi và ôn lặp lại",
     ],
     milestoneTemplates: {
       week4: "Hoàn thành 4 đề thi thử, có mốc hiện tại và đã ưu tiên kỹ năng yếu nhất.",
@@ -300,7 +300,7 @@ const DEFAULTS: Record<GoalArchetype, ArchetypePlanFullDefaults> = {
     },
   },
   project_completion: {
-    leadIndicatorSuggestions: ["Build session", "Phỏng vấn / góp ý người dùng", "Hoàn tất review hoặc bản thử nội bộ"],
+    leadIndicatorSuggestions: ["Phiên xây dựng", "Phỏng vấn / góp ý người dùng", "Hoàn tất rà soát hoặc bản thử nội bộ"],
     milestoneTemplates: {
       week4: "Phát hành được 50% phạm vi MVP và có phản hồi từ người dùng đầu tiên.",
       week8: "Đạt 80% phạm vi MVP, đã gỡ phần phụ thuộc đang chặn, có 2 buổi góp ý.",
@@ -490,7 +490,7 @@ const DEFAULTS: Record<GoalArchetype, ArchetypePlanFullDefaults> = {
     leadIndicatorSuggestions: ["1-2 việc cốt lõi đo được", "Một buổi nhìn lại ngắn hằng tuần"],
     milestoneTemplates: {
       week4: "Giữ nhịp 4 tuần đầu và có kết quả nhỏ đo được.",
-      week8: "Đạt nửa mục tiêu và có 2 bản review.",
+      week8: "Đạt nửa mục tiêu và có 2 bản đánh giá tuần.",
       week12: "Đạt mục tiêu + tổng kết chu kỳ.",
     },
     weekOneFocus: "Tuần 1 giữ nhẹ. Khi chỉ số rõ hơn, tăng tải từ tuần 2-3.",

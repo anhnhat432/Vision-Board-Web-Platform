@@ -161,7 +161,7 @@ function renderGoalTracker() {
 }
 
 async function findEmptyGoalState(): Promise<HTMLElement> {
-  const emptyHeading = await screen.findByRole("heading", { name: "Chưa có mục tiêu" });
+  const emptyHeading = await screen.findByRole("heading", { name: "Bạn muốn đạt điều gì trước tiên?" });
   const emptyState = emptyHeading.closest(".surface-raised") as HTMLElement;
   if (!emptyState) {
     throw new Error("Missing empty goal state container");
@@ -184,9 +184,9 @@ describe("GoalTracker fresh workspace state", () => {
     renderGoalTracker();
 
     const emptyState = await findEmptyGoalState();
-    expect(emptyState).toHaveTextContent("Chưa có mục tiêu");
-    expect(emptyState).toHaveTextContent("Bắt đầu bằng chu kỳ 12 tuần đầu tiên");
-    expect(within(emptyState).getByRole("button", { name: /Bắt đầu chu kỳ 12 tuần/ })).toBeInTheDocument();
+    expect(emptyState).toHaveTextContent("Bạn muốn đạt điều gì trước tiên?");
+    expect(emptyState).toHaveTextContent("Bắt đầu với một mục tiêu 12 tuần.");
+    expect(within(emptyState).getByRole("button", { name: /Tạo mục tiêu 12 tuần/ })).toBeInTheDocument();
     expect(screen.queryByText("Anonymous stale goal must stay hidden")).not.toBeInTheDocument();
     expect(screen.queryByText("Mục tiêu đang theo")).not.toBeInTheDocument();
     expect(screen.queryByText(/Bạn đang ở gói/i)).not.toBeInTheDocument();
@@ -198,7 +198,7 @@ describe("GoalTracker fresh workspace state", () => {
     const { router } = renderGoalTracker();
 
     const emptyState = await findEmptyGoalState();
-    await user.click(within(emptyState).getByRole("button", { name: /Bắt đầu chu kỳ 12 tuần/ }));
+    await user.click(within(emptyState).getByRole("button", { name: /Tạo mục tiêu 12 tuần/ }));
 
     expect(router.state.location.pathname).toBe("/onboarding");
   });

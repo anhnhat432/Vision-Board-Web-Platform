@@ -26,8 +26,8 @@ interface ArchetypeFeasibilityCopy {
 const ARCHETYPE_COPY: Record<GoalArchetype, ArchetypeFeasibilityCopy | null> = {
   skill_learning: {
     bottleneckOverlay: {
-      time: "Học kỹ năng cần consistency hơn cường độ — chọn 3 buổi ngắn cố định trong tuần.",
-      energy: "Sau ngày bận, hãy luyện 20-30p thay vì bỏ buổi để giữ feedback loop hằng ngày.",
+      time: "Học kỹ năng cần sự đều đặn hơn cường độ — chọn 3 buổi ngắn cố định trong tuần.",
+      energy: "Sau ngày bận, hãy luyện 20-30 phút thay vì bỏ buổi để giữ nhịp phản hồi hằng ngày.",
       resources: "Chuẩn bị 1 dự án nhỏ làm kết quả đầu tiên thay vì học lý thuyết tuần đầu.",
       clarity: "Thu hẹp phạm vi học còn 1 chủ đề và 1 sản phẩm thực hành đo được.",
     },
@@ -35,9 +35,9 @@ const ARCHETYPE_COPY: Record<GoalArchetype, ArchetypeFeasibilityCopy | null> = {
       realistic:
         "Tuần 1 chọn 1 dự án nhỏ làm kết quả đầu tiên và 3 buổi luyện cố định. Mục tiêu là tạo vòng góp ý, không phải nạp lý thuyết.",
       challenging:
-        "Tuần 1 chỉ làm 1 sản phẩm rất nhỏ (mini project) và một buổi pair review. Đừng học song song nhiều khóa.",
+        "Tuần 1 chỉ làm 1 sản phẩm rất nhỏ và một buổi góp ý chéo cùng bạn học. Đừng học song song nhiều khóa.",
       too_ambitious:
-        "Tuần 1 thu hẹp về 1 buổi luyện 30p mỗi 2 ngày và một bài tập đầu ra. Lý thuyết để sau khi nhịp ổn.",
+        "Tuần 1 thu hẹp về 1 buổi luyện 30 phút mỗi 2 ngày và một bài tập đầu ra. Lý thuyết để sau khi nhịp ổn.",
     },
     scope: {
       challenging:
@@ -49,7 +49,7 @@ const ARCHETYPE_COPY: Record<GoalArchetype, ArchetypeFeasibilityCopy | null> = {
   health_fitness: {
     bottleneckOverlay: {
       time: "Tập đều 3 buổi ngắn quan trọng hơn 1 buổi dài. Cắt thời lượng, giữ tần suất.",
-      energy: "Sức khỏe phụ thuộc recovery: ngủ và ăn quan trọng tuần 1 hơn cường độ buổi tập.",
+      energy: "Sức khỏe phụ thuộc phục hồi: ngủ và ăn quan trọng tuần 1 hơn cường độ buổi tập.",
       resources:
         "Cần đo mốc hiện tại thật (cân, nhịp tim, kỹ thuật) trước khi tăng tải. Chấn thương từ kỹ thuật sai là rủi ro chính.",
       routine: "Khóa lịch tập cố định và bảo vệ nó như cuộc họp — không 'tập khi rảnh'.",
@@ -57,7 +57,7 @@ const ARCHETYPE_COPY: Record<GoalArchetype, ArchetypeFeasibilityCopy | null> = {
     firstWeek: {
       realistic:
         "Tuần 1 nhẹ: kiểm tra kỹ thuật, đo mốc hiện tại (cân, nhịp tim), 3 buổi ngắn. Giữ nhịp bền vững — đừng cố lập kỷ lục tuần đầu.",
-      challenging: "Tuần 1 chỉ giữ frequency, không tăng tải. Ngày nghỉ có chủ đích quan trọng như ngày tập.",
+      challenging: "Tuần 1 chỉ giữ đều tần suất, không tăng tải. Ngày nghỉ có chủ đích quan trọng như ngày tập.",
       too_ambitious:
         "Tuần 1 hạ phạm vi: 2 buổi ngắn mỗi tuần ở mức rất nhẹ. Phục hồi + giấc ngủ tuần 1 quan trọng hơn cường độ.",
     },
@@ -96,7 +96,7 @@ const ARCHETYPE_COPY: Record<GoalArchetype, ArchetypeFeasibilityCopy | null> = {
       time: "Tài chính cần 5-10p/ngày để theo dõi, không phải buổi dài. Thiết lập tự động hóa thay vì làm tay.",
       routine: "Chuyển khoản tiết kiệm tự động vào ngày lương — đừng dựa vào ý chí cuối tháng.",
       resources: "Cần 1 hệ thống theo dõi (YNAB, Excel) trước khi đặt số tiết kiệm. Theo dõi mới biết thật.",
-      obstacle: "Thu nhập biến động là rủi ro lớn nhất. Cần plan B (giảm % tiết kiệm tháng thấp).",
+      obstacle: "Thu nhập biến động là rủi ro lớn nhất. Cần phương án dự phòng (giảm % tiết kiệm ở tháng thu nhập thấp).",
     },
     firstWeek: {
       realistic:
@@ -115,19 +115,19 @@ const ARCHETYPE_COPY: Record<GoalArchetype, ArchetypeFeasibilityCopy | null> = {
     bottleneckOverlay: {
       time: "Thi cử có hạn chót cứng — tuần 1 phải làm đề thi thử để biết mốc hiện tại, không học lan man.",
       clarity: "Band/level cuối là phi tuyến. Đo bằng số đề thi thử + điểm thử thay vì hi vọng band tăng đều.",
-      resources: "Cần đề thi thật + người chữa speaking/writing. Tự học không có feedback là lỗ thủng lớn nhất.",
+      resources: "Cần đề thi thật và người chữa phần nói/viết. Tự học không có góp ý là lỗ hổng lớn nhất.",
       confidence: "Tuần 1 làm 1 đề đầy đủ để biết mốc hiện tại thật, kể cả khi sợ điểm thấp.",
     },
     firstWeek: {
       realistic:
         "Tuần 1 làm 1 đề thi thử để biết mốc hiện tại thật. Sau đó ưu tiên kỹ năng yếu nhất, không học dàn trải 4 kỹ năng.",
-      challenging: "Tuần 1 chỉ làm 1 đề + review lỗi + spaced repetition cho kỹ năng yếu. Bỏ qua tham vọng band cuối.",
+      challenging: "Tuần 1 chỉ làm 1 đề, xem lại lỗi sai và ôn lặp ngắt quãng cho kỹ năng yếu. Bỏ qua tham vọng điểm cuối.",
       too_ambitious:
-        "Tuần 1 hạ mục tiêu xuống nửa band và làm 2 đề thi thử để mốc hiện tại rõ. Mức điểm lớn cần thời gian phi tuyến.",
+        "Tuần 1 hạ mục tiêu xuống nửa bậc điểm và làm 2 đề thi thử để mốc hiện tại rõ. Mức điểm lớn cần thời gian phi tuyến.",
     },
     scope: {
       challenging:
-        "Cắt còn 2 kỹ năng ưu tiên. Spaced repetition + đề thi thử mỗi tuần quan trọng hơn nạp ngữ pháp mới.",
+        "Cắt còn 2 kỹ năng ưu tiên. Ôn lặp ngắt quãng kết hợp đề thi thử mỗi tuần quan trọng hơn nạp ngữ pháp mới.",
       too_ambitious:
         "Hạ mục tiêu 0.5 band hoặc kéo dài lộ trình. Mức điểm band là phi tuyến — IELTS 6.5→7.5 cần nhiều hơn 5.5→6.5 ở cùng quỹ thời gian.",
     },
@@ -167,7 +167,7 @@ const ARCHETYPE_COPY: Record<GoalArchetype, ArchetypeFeasibilityCopy | null> = {
       realistic:
         "Tuần 1 chọn thói quen ở phiên bản 2-phút và gắn tín hiệu cụ thể (sau cà phê, trước đánh răng). Chuỗi 7 ngày liên tiếp quan trọng hơn cường độ.",
       challenging:
-        "Tuần 1 giảm friction tối đa: chuẩn bị môi trường (sách trên bàn, đồ tập sẵn). Bỏ qua tham vọng tần suất tuần đầu.",
+        "Tuần 1 giảm ma sát tối đa: chuẩn bị sẵn môi trường (sách trên bàn, đồ tập sẵn). Bỏ qua tham vọng tần suất tuần đầu.",
       too_ambitious:
         "Tuần 1 chỉ giữ 1 thói quen ở phiên bản dễ nhất. Nhiều thói quen cùng lúc là lý do phổ biến nhất khiến thói quen chết.",
     },
@@ -202,7 +202,7 @@ const ARCHETYPE_COPY: Record<GoalArchetype, ArchetypeFeasibilityCopy | null> = {
       time: "Khóa 1 buổi cố định mỗi tuần và bảo vệ nó như cuộc họp.",
       clarity:
         "Đặt việc mình kiểm soát ('mình sẽ gọi 1 buổi/tuần') thay vì kết quả phụ thuộc người khác ('quan hệ tốt hơn').",
-      obstacle: "Lịch chen ngang là rủi ro lớn nhất — đặt buổi cố định trong calendar trước.",
+      obstacle: "Lịch chen ngang là rủi ro lớn nhất — đặt buổi cố định trong lịch tuần trước.",
     },
     firstWeek: {
       realistic:
@@ -212,7 +212,7 @@ const ARCHETYPE_COPY: Record<GoalArchetype, ArchetypeFeasibilityCopy | null> = {
     },
     scope: {
       challenging: "Đặt việc có thể kiểm soát (số buổi gặp, lần gọi) thay vì kết quả phụ thuộc người khác.",
-      too_ambitious: "Hạ tần suất xuống 1 buổi cố định/tuần. Quan hệ chắc lên từ consistency, không phải intensity.",
+      too_ambitious: "Hạ tần suất xuống 1 buổi cố định/tuần. Quan hệ chắc lên từ sự đều đặn, không phải cường độ cao.",
     },
   },
   other: null,

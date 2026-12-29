@@ -152,7 +152,8 @@ describe("Dashboard fresh workspace states", () => {
 
     expect(
       await screen.findByRole("heading", {
-        name: /Biến ước mơ.*kế hoạch.*12 tuần bền bỉ/i,
+        level: 1,
+        name: /Biến ước mơ thành kế hoạch 12 tuần/i,
       }),
     ).toBeInTheDocument();
     expect(screen.queryByText("Private stale goal must stay hidden")).not.toBeInTheDocument();
@@ -170,10 +171,11 @@ describe("Dashboard fresh workspace states", () => {
 
     renderDashboard();
 
-    const startButton = (await screen.findAllByRole("button", { name: /Thiết lập chu kỳ 12 tuần ngay/i }))[0];
+    const startButton = (await screen.findAllByRole("button", { name: /Tạo kế hoạch miễn phí/i }))[0];
     expect(
       screen.getByRole("heading", {
-        name: /Biến ước mơ.*kế hoạch.*12 tuần bền bỉ/i,
+        level: 1,
+        name: /Biến ước mơ thành kế hoạch 12 tuần/i,
       }),
     ).toBeInTheDocument();
 
@@ -196,22 +198,17 @@ describe("Dashboard fresh workspace states", () => {
     renderDashboard();
 
     const setup = await screen.findByTestId("fresh-workspace-empty-state");
-    const coach = screen.getByTestId("personal-coach-card");
     expect(setup).toBeInTheDocument();
-    expect(setup.compareDocumentPosition(coach)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
-    expect(coach).toHaveTextContent("Coach chưa có mục tiêu");
-    expect(coach).toHaveAttribute("data-setup-href", "/onboarding");
-    expect(screen.getByText(/Cần xem hướng dẫn nhanh\?/)).toBeInTheDocument();
     expect(screen.queryByText(/Free: 0\/3/)).not.toBeInTheDocument();
-    expect(screen.getByText(/Hoàn thành 4 chặng cốt lõi/i)).toBeInTheDocument();
+    expect(screen.getByText("Bốn bước để có kế hoạch")).toBeInTheDocument();
     expect(screen.queryByText("Chưa có dữ liệu bánh xe cuộc sống")).not.toBeInTheDocument();
     expect(screen.queryByText("Tổng quan hiệu suất 12 tuần")).not.toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Bắt đầu: Cân bằng cuộc sống →" })).toBeInTheDocument();
-    expect(screen.getByText("Cân bằng cuộc sống")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /Bắt đầu với 8 mảng cuộc sống/i })).toBeInTheDocument();
+    expect(screen.getByText("Chấm 8 mảng cuộc sống")).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Tôi đã có insight" })).not.toBeInTheDocument();
     expect(screen.queryByText("Mục tiêu gần đây")).not.toBeInTheDocument();
 
-    await user.click(screen.getByRole("button", { name: "Mở cẩm nang →" }));
+    await user.click(screen.getByRole("button", { name: /Mở cẩm nang/i }));
     expect(openGuideHandler).toHaveBeenCalledTimes(1);
     window.removeEventListener("visionboard:open-guide", openGuideHandler);
   });

@@ -148,7 +148,7 @@ function getPullEntityKindLabel(kind: MutationQueueMergeReport["conflicts"][numb
     case "dailyCheckIn":
       return "Check-in hàng ngày";
     case "weeklyReview":
-      return "Review tuần";
+      return "Đánh giá tuần";
     default:
       return "Mục trong không gian làm việc";
   }
@@ -163,7 +163,7 @@ function getPullConflictReasonLabel(reason: MutationQueueMergeReport["conflicts"
     case "daily_check_in_differs":
       return "Check-in hàng ngày khác nhau.";
     case "weekly_review_differs":
-      return "Review tuần khác nhau.";
+      return "Đánh giá tuần khác nhau.";
     default:
       return "Dữ liệu máy và đám mây khác nhau.";
   }
@@ -237,7 +237,7 @@ function getBackendStatusDescription(status: TwelveWeekSettingsTabProps["backend
   if (status.authLoading) return "Đang kiểm tra phiên đăng nhập trước khi nối tài khoản.";
   if (!status.signedIn) return "Đăng nhập để đồng bộ tiến độ qua thiết bị khác.";
   if (!status.profileReady) return "Đã có phiên đăng nhập, đang chờ hồ sơ tài khoản sẵn sàng.";
-  if (status.syncing) return "Đang đồng bộ kế hoạch, việc, check-in và review 12 tuần lên tài khoản.";
+  if (status.syncing) return "Đang đồng bộ kế hoạch, việc, check-in và đánh giá tuần 12 tuần lên tài khoản.";
   if (status.syncMessage) return status.syncMessage;
   return status.displayName || status.email
     ? `Đang đồng bộ dưới tài khoản ${status.displayName || status.email}. Nếu dữ liệu hai nơi khác nhau, web sẽ hỏi bạn trước khi ghi đè.`
@@ -278,11 +278,11 @@ function getConflictKindLabel(kind: BackendConflict["kind"]): string {
     case "daily_checkin":
       return "Check-in ngày";
     case "weekly_review_output":
-      return "Kết quả review";
+      return "Kết quả đánh giá tuần";
     case "weekly_review_priority":
       return "Ưu tiên tuần tới";
     case "weekly_review_score":
-      return "Điểm review";
+      return "Điểm đánh giá tuần";
     default:
       return "Khác biệt";
   }
@@ -434,7 +434,7 @@ function MutationQueueConflictResolutionPanel({
         <summary className="cursor-pointer text-sm font-semibold text-app-ink">Xem chi tiết</summary>
         <div className="mt-3 stack-tight text-xs leading-5 text-app-ink-soft">
           <p>
-            Chi tiết bên dưới chỉ hiển thị loại dữ liệu và số lượng. Nội dung ghi chú, nhìn lại, check-in hoặc review
+            Chi tiết bên dưới chỉ hiển thị loại dữ liệu và số lượng. Nội dung ghi chú, nhìn lại, check-in hoặc đánh giá tuần
             không được mở ra ở đây.
           </p>
           {visibleConflicts.length > 0 ? (

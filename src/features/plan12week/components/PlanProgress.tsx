@@ -73,7 +73,7 @@ export function PlanProgress({ weeks, totalWeeks = 12, currentWeek }: PlanProgre
       <div>
         <h3 className="text-base font-semibold text-app-ink">Đường 12 tuần</h3>
         <p className="mt-1 text-sm text-app-ink-muted">
-          Tiến độ % theo tuần · {completedWeeks}/{totalWeeks} tuần đã review
+          Tiến độ % theo tuần · {completedWeeks}/{totalWeeks} tuần đã đánh giá
         </p>
       </div>
 
@@ -137,7 +137,7 @@ export function PlanProgress({ weeks, totalWeeks = 12, currentWeek }: PlanProgre
             const { x, y } = getPointCoordinates(point, totalWeeks);
             return (
               <circle key={point.week} cx={x} cy={y} r="8" fill="transparent">
-                <title>{`Tuần ${point.week}: ${point.percent}%${point.completed ? " · đã review" : ""}`}</title>
+                <title>{`Tuần ${point.week}: ${point.percent}%${point.completed ? " · đã đánh giá" : ""}`}</title>
               </circle>
             );
           })}

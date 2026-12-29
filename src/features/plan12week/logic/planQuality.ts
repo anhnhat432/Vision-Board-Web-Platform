@@ -712,11 +712,11 @@ function evaluateArchetypeFit(input: PlanQualityInput): { warnings: string[]; su
     case "financial_goal": {
       if (validIndicators.length === 0) {
         warnings.push(
-          "Mục tiêu tài chính đang chỉ có chỉ số chính, chưa có hành động kiểm soát được hằng tuần (tracking/chuyển khoản tự động/review).",
+          "Mục tiêu tài chính đang chỉ có chỉ số chính, chưa có hành động kiểm soát được hằng tuần (ghi chép/chuyển khoản tự động/đánh giá tuần).",
         );
       } else if (validIndicators.length === 1) {
         suggestions.push(
-          "Nên có ít nhất 2 hành động tài chính hằng tuần (ví dụ: tracking + weekly review) để không phụ thuộc duy nhất vào số tiền.",
+          "Nên có ít nhất 2 hành động tài chính hằng tuần (ví dụ: ghi chép chi tiêu + đánh giá tuần) để không phụ thuộc duy nhất vào số tiền.",
         );
       }
       break;
@@ -738,7 +738,7 @@ function evaluateArchetypeFit(input: PlanQualityInput): { warnings: string[]; su
       );
       if (validIndicators.length > 0 && !hasFeedbackLoop) {
         suggestions.push(
-          "Học kỹ năng cần vòng phản hồi (trình diễn, review cùng người khác, đưa kết quả ra ngoài). Học mà không có kết quả dễ ảo tưởng tiến bộ.",
+          "Học kỹ năng cần vòng phản hồi (trình diễn, rà lại cùng người khác, đưa kết quả ra ngoài). Học mà không có kết quả dễ ảo tưởng tiến bộ.",
         );
       }
       break;
@@ -906,7 +906,7 @@ export function assessWeekOneLoad(input: AssessWeekOneLoadInput): WeekOneLoadAss
     return {
       level: "upper_limit",
       warning: `Tuần 1 đang chạm trần ${band.hardCap} việc của cấu hình ${loadConfigLabel}.`,
-      suggestion: "Giữ nguyên nếu lịch ổn, nhưng nên review sớm để cắt bớt nếu thấy đuối.",
+      suggestion: "Giữ nguyên nếu lịch ổn, nhưng nên đánh giá tuần sớm để cắt bớt nếu thấy đuối.",
       appropriateRange,
     };
   }

@@ -36,6 +36,6 @@ describe("WeeklyPulseCard", () => {
     );
 
     expect(screen.getByText("2 việc đang trễ")).toBeInTheDocument();
-    expect(screen.getByText("Review tuần đến hạn")).toBeInTheDocument();
+    expect(screen.getByText("Đánh giá tuần đến hạn")).toBeInTheDocument();
   });
 });

@@ -275,7 +275,6 @@ const NODES: ReadonlyArray<ConsumerNode> = buildNodes();
  */
 const WARM_AS_STATUS_ALLOWLIST: readonly string[] = [
   // ── Status primitives dùng chung (danger/error affordance) ──
-  "src/app/components/ui/badge.tsx", // variant "destructive"
   "src/app/components/ui/field-error.tsx", // thông báo lỗi form
   "src/app/components/ui/sonner.tsx", // toast error
   // ── Banner / pill trạng thái toàn cục ──
@@ -283,36 +282,23 @@ const WARM_AS_STATUS_ALLOWLIST: readonly string[] = [
   "src/app/components/root-layout/SyncStatusPill.tsx", // trạng thái offline/error sync
   // ── Xác nhận hành động phá huỷ / nhắc nhở khẩn ──
   "src/app/components/twelve-week/DeleteDataConfirmationDialog.tsx", // xoá dữ liệu (danger)
-  "src/app/components/twelve-week/TwelveWeekRescueNudge.tsx", // rescue/overdue nudge
-  "src/app/components/UpgradePaywallDialog.impl.tsx", // cảnh báo giới hạn/paywall
   "src/app/components/NewUserGuide.tsx", // callout cảnh báo trong hướng dẫn
   "src/app/components/celebration/MilestoneToast.tsx", // toast trạng thái
   "src/app/components/layout/PrimaryActionCard.tsx", // trạng thái warning của action card
   // ── 12-week: trạng thái tiến độ / cảnh báo lệch kế hoạch ──
   "src/app/components/twelve-week/NextWeekCommitmentsEditor.tsx",
-  "src/app/components/twelve-week/ProgressSummaryCard.tsx",
   "src/app/components/twelve-week/TwelveWeekDeviceDetailsSection.tsx",
   "src/app/components/twelve-week/TwelveWeekEmotionFlow.tsx",
   "src/app/components/twelve-week/TwelveWeekInsightsCard.tsx",
   "src/app/components/twelve-week/TwelveWeekLocalStatusSection.tsx",
   "src/app/components/twelve-week/TwelveWeekNextWeekRecommendationCard.tsx",
-  "src/app/components/twelve-week/TwelveWeekPlanAccessSection.tsx",
   "src/app/components/twelve-week/TwelveWeekPremiumInsightSection.tsx",
   "src/app/components/twelve-week/TwelveWeekProgressTab.tsx",
-  "src/app/components/twelve-week/TwelveWeekTodayTab.tsx",
   "src/app/components/twelve-week/WeeklyEmptyFuture.tsx",
   "src/app/components/twelve-week/ZenJourneyMap.tsx",
   // ── Vision board: chip/renderer trạng thái ──
   "src/app/components/visionBoard/GoalCardChip.tsx",
   "src/app/components/visionBoard/VisionBoardItemRenderer.tsx",
-  // ── Billing / order / settings: trạng thái giao dịch & cảnh báo ──
-  "src/app/pages/BillingCheckoutQR.tsx",
-  "src/app/pages/BillingConfirm.tsx",
-  "src/app/pages/BillingFAQPage.tsx",
-  "src/app/pages/OrderStatusPage.tsx",
-  "src/app/pages/SettingsPage.tsx",
-  "src/app/pages/VisionBoardEditor.tsx",
-  "src/app/pages/VisionBoardGallery.tsx",
 ];
 
 const WARM_AS_STATUS_ALLOWLIST_SET = new Set<string>(WARM_AS_STATUS_ALLOWLIST);

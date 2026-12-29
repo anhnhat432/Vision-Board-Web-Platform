@@ -19,12 +19,12 @@ describe("monetization flows", () => {
     });
     render(<RouterProvider router={router} />);
 
-    await screen.findByRole("heading", { name: "Chọn gói phù hợp với bạn" });
+    await screen.findByRole("heading", { name: "Gói và thanh toán" });
     // Current plan card should have the plan status
-    expect(screen.getByText(/Bạn đang dùng gói miễn phí/i)).toBeInTheDocument();
+    expect(screen.getByText("Gói bạn đang dùng")).toBeInTheDocument();
 
-    // Should show all 4 entitlement slots, all locked
-    expect(screen.getByText("Mẫu nâng cao")).toBeInTheDocument();
+    // Should show Plus feature highlights and upgrade CTA
+    expect(screen.getByText("5 khung kế hoạch gợi ý theo kiểu mục tiêu")).toBeInTheDocument();
     expect(screen.getAllByRole("button", { name: "Nâng cấp Plus" }).length).toBeGreaterThan(0);
   });
 
@@ -36,11 +36,9 @@ describe("monetization flows", () => {
     });
     render(<RouterProvider router={router} />);
 
-    await screen.findByRole("heading", { name: "Chọn gói phù hợp với bạn" });
-    expect(screen.getByText(/Bạn đang dùng Plus trên tài khoản này/i)).toBeInTheDocument();
-    // Entitlements should show as active
-    const activeItems = screen.getAllByText("Đang mở");
-    expect(activeItems.length).toBeGreaterThan(0);
+    await screen.findByRole("heading", { name: "Gói và thanh toán" });
+    expect(screen.getByText("Đang dùng")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Nâng cấp Plus" })).not.toBeInTheDocument();
   });
 
   it("paywall dialog opens from BillingPlan upgrade button", async () => {
@@ -86,8 +84,8 @@ describe("monetization flows", () => {
     const { ui } = renderAppRoute(`${checkoutUrl.pathname}${checkoutUrl.search}`);
     const user = userEvent.setup();
 
-    await screen.findByText("Thanh toán dùng thử");
-    await user.click(screen.getByRole("button", { name: /Xác nhận mở gói/i }));
+    await screen.findByText("Mở Plus bản dùng thử");
+    await user.click(screen.getByRole("button", { name: /^Mở Plus$/i }));
 
     await waitFor(() => {
       expect(getCurrentPlan()).toBe("PLUS");
@@ -120,8 +118,8 @@ describe("monetization flows", () => {
     const { router, ui } = renderAppRoute(`${checkoutUrl.pathname}${checkoutUrl.search}`);
     const user = userEvent.setup();
 
-    await screen.findByText("Thanh toán dùng thử");
-    await user.click(screen.getByRole("button", { name: /Xác nhận mở gói/i }));
+    await screen.findByText("Mở Plus bản dùng thử");
+    await user.click(screen.getByRole("button", { name: /^Mở Plus$/i }));
 
     await waitFor(() => {
       expect(getCurrentPlan()).toBe("PLUS");
@@ -195,7 +193,8 @@ describe("monetization flows", () => {
     });
     render(<RouterProvider router={router} />);
 
-    await screen.findByText("So sánh các gói");
+    await screen.findByRole("heading", { name: "Miễn phí" });
+    expect(screen.getByRole("heading", { name: "Plus" })).toBeInTheDocument();
     // Upgrade button in the plan comparison section
     const upgradeButtons = screen.getAllByRole("button", { name: "Nâng cấp Plus" });
     expect(upgradeButtons.length).toBeGreaterThan(0);
@@ -216,8 +215,8 @@ describe("monetization flows", () => {
     const checkoutUrl = new URL(checkout.checkoutUrl ?? "", "http://localhost");
     const { ui } = renderAppRoute(`${checkoutUrl.pathname}${checkoutUrl.search}`);
     const user = userEvent.setup();
-    await screen.findByText("Thanh toán dùng thử");
-    await user.click(screen.getByRole("button", { name: /Xác nhận mở gói/i }));
+    await screen.findByText("Mở Plus bản dùng thử");
+    await user.click(screen.getByRole("button", { name: /^Mở Plus$/i }));
     await waitFor(() => expect(getCurrentPlan()).toBe("PLUS"));
     ui.unmount();
 
@@ -233,7 +232,7 @@ describe("monetization flows", () => {
       initialEntries: ["/billing/plan"],
     });
     render(<RouterProvider router={router} />);
-    await screen.findByRole("heading", { name: "Chọn gói phù hợp với bạn" });
+    await screen.findByRole("heading", { name: "Gói và thanh toán" });
     await user.click(screen.getByRole("button", { name: "Khôi phục quyền đã mua" }));
 
     await waitFor(() => {

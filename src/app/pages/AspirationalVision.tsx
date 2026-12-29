@@ -1,4 +1,4 @@
-import { ArrowLeft, Save } from "lucide-react";
+import { Briefcase, Ellipsis, HeartPulse, Home, Sprout, Users, Wallet } from "lucide-react";
 import { useMemo, useState } from "react";
 import { useNavigate } from "react-router";
 import { toast } from "sonner";
@@ -9,63 +9,62 @@ import { Button } from "../components/ui/button";
 import { Textarea } from "../components/ui/textarea";
 import { getUserData, saveUserData } from "../utils/storage";
 import type { AspirationalVisionArea } from "../utils/storage-types";
-import { errorTextClass, helperTextClass, labelClass, textareaClass } from "./SMARTGoalSetup/components/formStyles";
 
-const LIFE_AREA_FIELDS: Array<{ area: AspirationalVisionArea; label: string; placeholder: string }> = [
+const LIFE_AREA_FIELDS: Array<{
+  area: AspirationalVisionArea;
+  label: string;
+  icon: typeof HeartPulse;
+  placeholder: string;
+}> = [
   {
     area: "health",
-    label: "Sức khoẻ",
-    placeholder: "Ví dụ: Tôi có sức bền tốt, ngủ đủ và duy trì vận động đều.",
+    label: "Sức khỏe",
+    icon: HeartPulse,
+    placeholder: "Ví dụ: Ngủ đủ, chạy được 10 km, ít ốm vặt.",
   },
   {
     area: "career",
     label: "Sự nghiệp",
-    placeholder: "Ví dụ: Tôi làm việc sâu, tạo ra sản phẩm có giá trị và giữ nhịp học hỏi.",
+    icon: Briefcase,
+    placeholder: "Ví dụ: Làm việc sâu, tạo ra sản phẩm có giá trị và giữ nhịp học hỏi.",
   },
   {
     area: "relationships",
     label: "Mối quan hệ",
-    placeholder: "Ví dụ: Tôi hiện diện hơn với những người quan trọng.",
+    icon: Users,
+    placeholder: "Ví dụ: Hiện diện hơn với những người quan trọng.",
   },
   {
     area: "finance",
     label: "Tài chính",
-    placeholder: "Ví dụ: Tôi có quỹ dự phòng và dòng tiền ổn định hơn.",
+    icon: Wallet,
+    placeholder: "Ví dụ: Có quỹ dự phòng và dòng tiền ổn định hơn.",
   },
   {
     area: "personal",
-    label: "Phát triển cá nhân",
-    placeholder: "Ví dụ: Tôi đọc, viết và luyện kỹ năng đều đặn.",
+    label: "Phát triển bản thân",
+    icon: Sprout,
+    placeholder: "Ví dụ: Đọc, viết và luyện kỹ năng đều đặn.",
   },
   {
     area: "family",
     label: "Gia đình",
-    placeholder: "Ví dụ: Tôi có nhịp sống gia đình ấm và bền hơn.",
+    icon: Home,
+    placeholder: "Ví dụ: Có nhịp sống gia đình ấm và bền hơn.",
   },
   {
     area: "other",
     label: "Khác",
+    icon: Ellipsis,
     placeholder: "Một mảng quan trọng khác trong 3 năm tới.",
   },
 ];
-
-const warmTextareaClass = `${textareaClass} border-app-accent/30 focus-visible:border-app-accent focus-visible:ring-app-accent/30`;
 
 function createVisionId(): string {
   if (typeof crypto !== "undefined" && "randomUUID" in crypto) {
     return `vision_${crypto.randomUUID()}`;
   }
   return `vision_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
-}
-
-function formatVisionDate(value: string): string {
-  const date = new Date(value);
-  if (Number.isNaN(date.getTime())) return "CHƯA RÕ NGÀY";
-  return date.toLocaleDateString("vi-VN").toLocaleUpperCase("vi-VN");
-}
-
-function getAreaLabel(area: AspirationalVisionArea): string {
-  return LIFE_AREA_FIELDS.find((field) => field.area === area)?.label ?? "Khác";
 }
 
 export function AspirationalVision() {
@@ -83,6 +82,9 @@ export function AspirationalVision() {
     }
     return entries;
   });
+  const [expandedAreas, setExpandedAreas] = useState<Set<AspirationalVisionArea>>(() =>
+    storedVision && storedVision.lifeAreas.length > 0 ? new Set() : new Set(["health"]),
+  );
   const [showError, setShowError] = useState(false);
 
   const trimmedSummary = summary.trim();
@@ -99,9 +101,24 @@ export function AspirationalVision() {
     }));
   };
 
+  const toggleArea = (area: AspirationalVisionArea) => {
+    setExpandedAreas((previous) => {
+      const next = new Set(previous);
+      if (next.has(area)) {
+        next.delete(area);
+      } else {
+        next.add(area);
+      }
+      return next;
+    });
+  };
+
   const handleSubmit = () => {
     if (!canSave) {
       setShowError(true);
+      if (lifeAreas.length === 0) {
+        setExpandedAreas((prev) => new Set(prev).add("health"));
+      }
       return;
     }
 
@@ -124,157 +141,148 @@ export function AspirationalVision() {
   };
 
   return (
-    <div className="mx-auto max-w-4xl px-4 pb-12 pt-8 sm:px-6 lg:px-8">
+    <div className="mx-auto w-full max-w-[1192px] px-5 py-6 pb-16 lg:px-12 lg:py-8">
+      <div className="max-w-[760px] space-y-7">
       <ScreenGuide {...SCREEN_GUIDES.aspirationalVision} autoOpen />
 
-      <header>
-        <p className="text-xs font-semibold uppercase tracking-[0.18em] text-app-ink-muted">TẦM NHÌN</p>
-        <h1 className="mt-3 font-serif text-4xl font-medium leading-tight tracking-tight text-app-ink sm:text-5xl lg:text-display">
-          Tầm nhìn 3 năm của bạn
+      <header className="space-y-1.5">
+        <h1 className="font-serif text-[32px] font-bold leading-[1.12] tracking-[-0.025em] text-app-ink lg:text-[36px]">
+          Tầm nhìn {horizonYears} năm
         </h1>
-        <p className="mt-2 max-w-2xl text-sm leading-6 text-app-ink-soft">
-          Định hình bức tranh dài hạn để mỗi chu kỳ 12 tuần đều phục vụ điều này.
+        <p className="text-[16px] leading-relaxed text-app-ink-muted">
+          Mỗi mục tiêu 12 tuần sẽ dựa vào bức tranh này.
         </p>
       </header>
 
-      <section
-        className="mt-6 rounded-[14px] border border-app-line bg-app-bg-subtle p-6 md:p-8"
-        aria-label="Biểu mẫu tầm nhìn"
-      >
-        <div className="max-w-3xl">
-          <p className="font-serif text-xl font-medium leading-7 text-app-ink">
-            Trong 3 năm tới, bạn muốn cuộc sống mình trông như thế nào?
-          </p>
-          <p className="mt-2 text-sm leading-6 text-app-ink-soft">
-            Viết chậm, cụ thể vừa đủ. Tầm nhìn này là điểm neo, không phải cam kết phải hoàn hảo.
-          </p>
+      <section className="space-y-5" aria-label="Biểu mẫu tầm nhìn">
+        {/* Summary textarea */}
+        <div className="space-y-2">
+          <label htmlFor="aspirational-summary" className="block text-[15px] font-semibold text-app-ink">
+            {horizonYears === 5
+              ? "Năm năm nữa, một ngày bình thường của bạn trông thế nào?"
+              : "Ba năm nữa, một ngày bình thường của bạn trông thế nào?"}
+          </label>
+          <Textarea
+            id="aspirational-summary"
+            aria-label={`Tóm tắt tầm nhìn ${horizonYears} năm`}
+            rows={4}
+            value={summary}
+            onChange={(event) => setSummary(event.target.value)}
+            placeholder="Viết 2 đến 4 câu về nơi bạn ở, việc bạn làm và những người bên cạnh"
+            aria-invalid={showError && trimmedSummary.length < 20}
+            aria-describedby={showError && trimmedSummary.length < 20 ? "aspirational-summary-error" : undefined}
+            className="min-h-[116px] rounded-[var(--app-radius-control)] border-app-line bg-app-surface px-4 py-3 text-[15px] leading-relaxed text-app-ink placeholder:text-app-ink-muted focus-visible:border-app-accent focus-visible:ring-app-accent/30"
+          />
+          {showError && trimmedSummary.length < 20 ? (
+            <p id="aspirational-summary-error" role="alert" className="text-[13px] font-medium text-app-status-error">
+              Viết tóm tắt tầm nhìn rõ hơn (tối thiểu 20 ký tự) trước khi lưu.
+            </p>
+          ) : (
+            <p className="text-[13px] text-app-ink-muted">Tối thiểu 20 ký tự</p>
+          )}
         </div>
 
-        <div className="mt-6 space-y-5">
-          <div>
-            <label htmlFor="aspirational-summary" className={labelClass}>
-              Tóm tắt tầm nhìn {horizonYears} năm
-            </label>
-            <Textarea
-              id="aspirational-summary"
-              rows={4}
-              value={summary}
-              onChange={(event) => setSummary(event.target.value)}
-              placeholder="Viết 2-4 câu về con người, công việc và nhịp sống bạn muốn có trong 3 năm tới."
-              aria-invalid={showError && trimmedSummary.length < 20}
-              aria-describedby={showError && trimmedSummary.length < 20 ? "aspirational-summary-error" : undefined}
-              className={warmTextareaClass}
-            />
-            {showError && trimmedSummary.length < 20 ? (
-              <p id="aspirational-summary-error" role="alert" className={errorTextClass}>
-                Viết tóm tắt tầm nhìn rõ hơn trước khi lưu.
-              </p>
-            ) : (
-              <p className={helperTextClass}>Tối thiểu 20 ký tự để phần này đủ rõ khi quay lại lập kế hoạch.</p>
-            )}
-          </div>
-
-          <div>
-            <p className="mb-2 text-sm font-medium text-app-ink">Khoảng thời gian</p>
-            <div className="flex flex-wrap gap-2">
-              {[3, 5].map((year) => {
-                const selected = horizonYears === year;
-                return (
-                  <button
-                    key={year}
-                    type="button"
-                    aria-pressed={selected}
-                    onClick={() => setHorizonYears(year as 3 | 5)}
-                    className={`rounded-full border px-4 py-2 text-sm font-medium transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-app-accent/30 ${
-                      selected
-                        ? "border-app-accent bg-app-accent text-white"
-                        : "border-app-line bg-app-surface text-app-ink hover:border-app-accent"
-                    }`}
-                  >
-                    {year} năm
-                  </button>
-                );
-              })}
-            </div>
-          </div>
-
-          <div>
-            <div>
-              <h2 className="text-base font-semibold text-app-ink">Các mảng đời sống</h2>
-              <p className="mt-1 text-sm leading-6 text-app-ink-soft">
-                Điền ít nhất một mảng. Các mảng còn lại có thể để trống.
-              </p>
-            </div>
-            <div className="mt-4 grid gap-4 md:grid-cols-2">
-              {LIFE_AREA_FIELDS.map(({ area, label, placeholder }) => (
-                <div key={area}>
-                  <label htmlFor={`aspirational-${area}`} className={labelClass}>
-                    {label}
-                  </label>
-                  <Textarea
-                    id={`aspirational-${area}`}
-                    rows={3}
-                    value={statements[area]}
-                    onChange={(event) => updateStatement(area, event.target.value)}
-                    placeholder={placeholder}
-                    className={warmTextareaClass}
-                  />
-                </div>
-              ))}
-            </div>
-            {showError && lifeAreas.length === 0 ? (
-              <p role="alert" className={errorTextClass}>
-                Điền ít nhất một mảng đời sống để tầm nhìn có điểm neo.
-              </p>
-            ) : null}
-          </div>
-
-          <div className="flex flex-col gap-3 border-t border-app-line pt-5 sm:flex-row">
-            <Button
-              type="button"
-              className="w-full bg-app-accent text-white hover:bg-app-accent-hover focus-visible:ring-app-accent/30 sm:w-auto"
-              onClick={handleSubmit}
-            >
-              <Save className="h-4 w-4" />
-              Lưu tầm nhìn
-            </Button>
-            <Button
-              type="button"
-              variant="outline"
-              className="w-full border-app-line bg-app-surface text-app-ink focus-visible:ring-app-accent/30 sm:w-auto"
-              onClick={() => navigate("/")}
-            >
-              <ArrowLeft className="h-4 w-4" />
-              Bỏ qua
-            </Button>
+        {/* Horizon chips */}
+        <div className="space-y-2">
+          <p className="text-[15px] font-semibold text-app-ink">Khoảng thời gian</p>
+          <div className="flex flex-wrap gap-2">
+            {([3, 5] as const).map((year) => {
+              const selected = horizonYears === year;
+              return (
+                <button
+                  key={year}
+                  type="button"
+                  aria-pressed={selected}
+                  onClick={() => setHorizonYears(year)}
+                  className={`inline-flex h-10 items-center rounded-full border px-4 text-[14px] font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-app-accent/40 ${
+                    selected
+                      ? "border-app-accent bg-app-accent text-[var(--app-ink-on-accent)]"
+                      : "border-app-line bg-app-surface text-app-ink hover:border-app-line-strong"
+                  }`}
+                >
+                  {year} năm
+                </button>
+              );
+            })}
           </div>
         </div>
       </section>
 
-      {storedVision ? (
-        <section className="mt-8" aria-label="Tầm nhìn đã lưu trước đó">
-          <div className="mb-4">
-            <p className="text-xs font-semibold uppercase tracking-[0.16em] text-app-ink-muted">ĐÃ LƯU TRƯỚC</p>
-            <h2 className="mt-1 text-base font-semibold text-app-ink">Bản tóm tắt gần nhất</h2>
-          </div>
-          <div className="grid gap-3 md:grid-cols-2">
-            <article className="rounded-[14px] border border-app-line bg-app-surface p-5 md:col-span-2">
-              <p className="text-xs font-semibold uppercase tracking-[0.14em] text-app-ink-muted">
-                CẬP NHẬT {formatVisionDate(storedVision.updatedAt)}
-              </p>
-              <p className="mt-3 font-serif text-sm italic leading-7 text-app-ink">"{storedVision.summary}"</p>
-            </article>
-            {storedVision.lifeAreas.map((item) => (
-              <article key={item.area} className="rounded-[14px] border border-app-line bg-app-surface p-5">
-                <p className="text-xs font-semibold uppercase tracking-[0.14em] text-app-ink-muted">
-                  {getAreaLabel(item.area)}
-                </p>
-                <p className="mt-3 font-serif text-sm italic leading-7 text-app-ink">"{item.statement}"</p>
-              </article>
-            ))}
-          </div>
-        </section>
-      ) : null}
+      {/* Per-area details grouped list */}
+      <section className="space-y-3" aria-label="Thêm chi tiết cho từng mảng">
+        <div>
+          <h2 className="font-serif text-[20px] font-semibold tracking-[-0.015em] text-app-ink">
+            Thêm chi tiết cho từng mảng
+          </h2>
+          <p className="mt-1 text-[14px] text-app-ink-muted">
+            Chọn ít nhất một mảng, phần còn lại để sau cũng được.
+          </p>
+        </div>
+
+        <div className="divide-y divide-app-line overflow-hidden rounded-card border border-app-line bg-app-surface">
+          {LIFE_AREA_FIELDS.map(({ area, icon: Icon, label, placeholder }) => {
+            const value = statements[area];
+            const hasContent = value.trim().length > 0;
+            const isExpanded = expandedAreas.has(area);
+
+            return (
+              <div key={area} className="px-4 py-3.5 sm:px-5">
+                <div className="flex items-center gap-3.5">
+                  <Icon className="size-5 shrink-0 text-app-accent" strokeWidth={1.8} aria-hidden="true" />
+                  <div className="min-w-0 flex-1">
+                    <p className="text-[15px] font-semibold text-app-ink">{label}</p>
+                    {!isExpanded && hasContent ? (
+                      <p className="mt-0.5 line-clamp-2 text-[14px] text-app-ink-muted">{value.trim()}</p>
+                    ) : null}
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => toggleArea(area)}
+                    aria-expanded={isExpanded}
+                    className="inline-flex min-h-10 shrink-0 items-center px-2 text-[14px] font-semibold text-app-accent hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-app-accent/40"
+                  >
+                    {isExpanded ? "Thu gọn" : hasContent ? "Sửa" : "Viết"}
+                  </button>
+                </div>
+
+                {isExpanded ? (
+                  <div className="mt-3 pl-0 sm:pl-8">
+                    <label htmlFor={`aspirational-${area}`} className="sr-only">
+                      {label}
+                    </label>
+                    <Textarea
+                      id={`aspirational-${area}`}
+                      aria-label={label}
+                      rows={3}
+                      value={value}
+                      onChange={(event) => updateStatement(area, event.target.value)}
+                      placeholder={placeholder}
+                      className="rounded-[var(--app-radius-control)] border-app-line bg-app-bg px-3.5 py-2.5 text-[15px] leading-relaxed text-app-ink placeholder:text-app-ink-muted focus-visible:border-app-accent focus-visible:ring-app-accent/30"
+                    />
+                  </div>
+                ) : null}
+              </div>
+            );
+          })}
+        </div>
+
+        {showError && lifeAreas.length === 0 ? (
+          <p role="alert" className="text-[13px] font-medium text-app-status-error">
+            Điền ít nhất một mảng đời sống để tầm nhìn có điểm neo.
+          </p>
+        ) : null}
+      </section>
+
+      {/* Bottom sticky/inline action bar */}
+      <div className="flex flex-col-reverse gap-3 border-t border-app-line pt-5 sm:flex-row sm:justify-end">
+        <Button type="button" variant="outline" size="lg" onClick={() => navigate("/")} className="w-full sm:w-auto">
+          Để sau
+        </Button>
+        <Button type="button" size="lg" onClick={handleSubmit} className="w-full sm:w-auto">
+          Lưu tầm nhìn
+        </Button>
+      </div>
+      </div>
     </div>
   );
 }

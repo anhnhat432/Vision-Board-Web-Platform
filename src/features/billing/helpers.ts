@@ -17,10 +17,10 @@ const PAYMENT_STATUS_LABELS: Record<PaymentOrderStatus, string> = {
 };
 
 const PAYMENT_STATUS_CLASS_NAMES: Record<PaymentOrderStatus, string> = {
-  pending: "border-app-line bg-app-warm-soft text-app-warm",
-  completed: "border-app-accent-soft bg-app-accent-soft text-app-accent",
-  expired: "border-app-line bg-app-bg text-app-ink-muted",
-  failed: "border-app-line bg-[color:var(--color-danger-bg)] text-[color:var(--color-danger-fg)]",
+  pending: "border-transparent bg-[var(--app-status-warning-soft)] text-app-status-warning",
+  completed: "border-transparent bg-app-accent-soft text-app-accent",
+  expired: "border-app-line bg-app-bg-subtle text-app-ink-muted",
+  failed: "border-transparent bg-[var(--app-status-error-soft)] text-app-status-error",
 };
 
 export function getPaymentStatusLabel(status: PaymentOrderStatus): string {
@@ -32,15 +32,33 @@ export function getPaymentStatusClassName(status: PaymentOrderStatus): string {
 }
 
 export function getBillingCycleLabel(billingCycle: string): string {
-  return billingCycle === "twelve_week" ? "Chu kỳ 12 tuần" : billingCycle;
+  switch (billingCycle) {
+    case "twelve_week":
+      return "Chu kỳ 12 tuần";
+    case "monthly":
+      return "Plus theo tháng";
+    case "yearly":
+      return "Plus theo năm";
+    case "quarterly":
+      return "Plus theo quý";
+    default:
+      return billingCycle;
+  }
+}
+
+export function formatBillingVnd(amount: number): string {
+  return `${new Intl.NumberFormat("vi-VN").format(amount)}đ`;
 }
 
 export function formatPaymentAmount(amount: number, currency: string): string {
+  if (!currency || currency.toUpperCase() === "VND") {
+    return formatBillingVnd(amount);
+  }
   try {
     return new Intl.NumberFormat("vi-VN", {
       style: "currency",
-      currency: currency || "VND",
-      maximumFractionDigits: currency === "VND" ? 0 : 2,
+      currency,
+      maximumFractionDigits: 2,
     }).format(amount);
   } catch {
     return `${amount.toLocaleString("vi-VN")} ${currency}`;

@@ -327,7 +327,7 @@ export async function dispatchAdminAuditOutboxEvent(eventId?: string): Promise<A
       },
       $inc: { attempts: 1 },
     },
-    { new: true, sort: { availableAt: 1, createdAt: 1 } },
+    { returnDocument: "after", sort: { availableAt: 1, createdAt: 1 } },
   ).lean<AdminAuditOutboxEntity | null>();
   if (!event) return { status: "not_available", eventId: null };
   const claimedLeaseToken = event.leaseToken ?? leaseToken;
@@ -345,7 +345,7 @@ export async function dispatchAdminAuditOutboxEvent(eventId?: string): Promise<A
           lastErrorCode: null,
         },
       },
-      { new: true },
+      { returnDocument: "after" },
     ).lean<AdminAuditOutboxEntity | null>();
     if (!completed) return { status: "lease_lost", eventId: event.eventId };
     return { status: "completed", eventId: event.eventId };
@@ -362,7 +362,7 @@ export async function dispatchAdminAuditOutboxEvent(eventId?: string): Promise<A
           lockedUntil: null,
         },
       },
-      { new: true },
+      { returnDocument: "after" },
     ).lean<AdminAuditOutboxEntity | null>();
     if (!retried) return { status: "lease_lost", eventId: event.eventId };
 

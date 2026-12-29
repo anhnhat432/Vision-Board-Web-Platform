@@ -353,7 +353,7 @@ export async function recordCouponUsage(
         },
       },
       { $inc: { usedCount: 1 } },
-      { new: false },
+      { returnDocument: "before" },
     );
 
     if (!updated) {

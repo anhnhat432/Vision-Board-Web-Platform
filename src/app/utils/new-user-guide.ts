@@ -75,11 +75,11 @@ function getDemoGuideSteps(): NewUserGuideStep[] {
     },
     {
       id: "complete_review",
-      title: "Mở thử review tuần",
+      title: "Mở thử đánh giá tuần",
       description: "Chuyển sang tab Tuần để xem điểm, phần nhìn lại và cách quyết định tải cho tuần sau.",
       completed: false,
       href: "/12-week-system?tab=week",
-      ctaLabel: "Mở review tuần",
+      ctaLabel: "Mở đánh giá tuần",
     },
   ];
 }
@@ -164,11 +164,11 @@ export function getNewUserGuideProgress(userData: UserData): NewUserGuideProgres
     },
     {
       id: "complete_review",
-      title: "7. Làm review tuần đầu tiên",
+      title: "7. Làm đánh giá tuần đầu tiên",
       description: "Cuối tuần mở tab Tuần để nhìn lại điểm đã làm, điều chỉnh tải và chọn cam kết cho tuần kế tiếp.",
       completed: hasCompletedReview,
       href: "/12-week-system?tab=week",
-      ctaLabel: hasCycle ? "Mở review tuần" : "Tạo chu kỳ trước",
+      ctaLabel: hasCycle ? "Mở đánh giá tuần" : "Tạo chu kỳ trước",
     },
   ];
 

@@ -112,8 +112,8 @@ export function TwelveWeekSystemDialogs({
           <AlertDialogHeader>
             <AlertDialogTitle className="font-serif text-app-ink">Làm mới chu kỳ 12 tuần?</AlertDialogTitle>
             <AlertDialogDescription className="text-app-ink-soft">
-              Hành động này sẽ bắt đầu lại tuần 1 từ tuần hiện tại, xóa việc đã hoàn thành, check-in hằng ngày, review
-              tuần và nhật ký review tuần đã liên kết của chu kỳ đang chạy.
+              Hành động này sẽ bắt đầu lại tuần 1 từ tuần hiện tại, xóa việc đã hoàn thành, check-in hằng ngày, đánh giá
+              tuần và nhật ký đánh giá tuần đã liên kết của chu kỳ đang chạy.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
@@ -121,7 +121,7 @@ export function TwelveWeekSystemDialogs({
               Quay lại
             </AlertDialogCancel>
             <AlertDialogAction
-              className="bg-app-status-error text-white hover:bg-app-status-error/90"
+              className="bg-app-status-error text-white hover:bg-app-status-error/90 dark:text-[var(--app-ink-on-accent)]"
               onClick={handleResetCycle}
             >
               Làm mới từ tuần này
@@ -136,7 +136,7 @@ export function TwelveWeekSystemDialogs({
             <AlertDialogTitle className="font-serif text-app-ink">Xóa dấu vết trên thiết bị này?</AlertDialogTitle>
             <AlertDialogDescription className="text-app-ink-soft">
               Hành động này chỉ xóa nhật ký sự kiện, việc đang chờ đồng bộ và trạng thái nhắc việc trên thiết bị. Mục
-              tiêu, review tuần, nhật ký và bảng tầm nhìn của bạn vẫn được giữ nguyên.
+              tiêu, đánh giá tuần, nhật ký và bảng tầm nhìn của bạn vẫn được giữ nguyên.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
@@ -144,7 +144,7 @@ export function TwelveWeekSystemDialogs({
               Giữ lại
             </AlertDialogCancel>
             <AlertDialogAction
-              className="bg-app-status-error text-white hover:bg-app-status-error/90"
+              className="bg-app-status-error text-white hover:bg-app-status-error/90 dark:text-[var(--app-ink-on-accent)]"
               onClick={handleClearLocalSignals}
             >
               Xóa dấu vết trên thiết bị
@@ -158,7 +158,8 @@ export function TwelveWeekSystemDialogs({
           <AlertDialogHeader>
             <AlertDialogTitle className="font-serif text-app-ink">Xóa dữ liệu 12 tuần đã đồng bộ?</AlertDialogTitle>
             <AlertDialogDescription className="text-app-ink-soft">
-              Chỉ xóa dữ liệu kế hoạch trong tài khoản (mục tiêu, kế hoạch, tuần, việc, chỉ số, check-in, review). Không
+              Chỉ xóa dữ liệu kế hoạch trong tài khoản (mục tiêu, kế hoạch, tuần, việc, chỉ số, check-in, đánh giá
+              tuần). Không
               xóa dữ liệu trên thiết bị này. Không xóa gói Plus, đăng ký hay tài khoản. Hành động này không thể hoàn
               tác.
             </AlertDialogDescription>
@@ -196,7 +197,7 @@ export function TwelveWeekSystemDialogs({
               Quay lại
             </AlertDialogCancel>
             <AlertDialogAction
-              className="bg-app-status-error text-white hover:bg-app-status-error/90 disabled:opacity-50"
+              className="bg-app-status-error text-white hover:bg-app-status-error/90 disabled:opacity-50 dark:text-[var(--app-ink-on-accent)]"
               onClick={handleConfirmDeleteCloudWorkspace}
               disabled={!isCloudDeleteConfirmed || cloudDeleteText !== "XOACLOUD"}
             >

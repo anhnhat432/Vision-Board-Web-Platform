@@ -1,11 +1,11 @@
-import type { FilterQuery, PipelineStage } from "mongoose";
+import type { Model, PipelineStage, QueryFilter } from "mongoose";
 
 import {
   type AdminOperationalClassificationSummary,
   type OperationalCategory,
   type OperationalClassificationSource,
 } from "../models/OperationalClassification";
-import { UserModel, type UserDocument } from "../models/UserModel";
+import { UserModel } from "../models/UserModel";
 import { ApiError } from "../utils/apiError";
 
 export type OperationalScope = "real" | "excluded" | "all";
@@ -22,7 +22,9 @@ export function parseOperationalScopeQuery(value: unknown): OperationalScope {
   throw new ApiError(400, "Operational scope is invalid.", undefined, "invalid_operational_scope");
 }
 
-export function buildUserOperationalCategoryFilter(category: OperationalCategory | "all"): FilterQuery<UserDocument> {
+export type UserQueryFilter = typeof UserModel extends Model<infer TDoc> ? QueryFilter<TDoc> : never;
+
+export function buildUserOperationalCategoryFilter(category: OperationalCategory | "all"): UserQueryFilter {
   if (category === "all") return {};
   if (category === "real") {
     return {

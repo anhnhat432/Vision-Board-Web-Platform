@@ -420,7 +420,7 @@ export class MongoOrderRepository {
     const doc = await OrderModel.findByIdAndUpdate(
       id,
       setFields,
-      { new: true, runValidators: true },
+      { returnDocument: "after", runValidators: true },
     ).lean();
 
     return doc ? mapOrder(doc) : null;
@@ -446,7 +446,7 @@ export class MongoOrderRepository {
         $set: setFields,
         $push: { statusHistory: historyEntry },
       },
-      { new: true, runValidators: true },
+      { returnDocument: "after", runValidators: true },
     ).lean();
 
     return doc ? mapOrder(doc) : null;
@@ -470,7 +470,7 @@ export class MongoOrderRepository {
     const doc = await OrderModel.findByIdAndUpdate(
       id,
       { $set: setFields },
-      { new: true, runValidators: true },
+      { returnDocument: "after", runValidators: true },
     ).lean();
 
     return doc ? mapOrder(doc) : null;

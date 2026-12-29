@@ -27,13 +27,15 @@ const REMINDER_OVERLAY_SUPPRESSED_ROUTES = [
   "/life-balance",
   "/life-insight",
   "/login",
+  "/order",
+  "/order-status",
   "/smart-goal-setup",
   "/vision-board",
   "/12-week-setup",
 ];
 
 function getReminderActionLabel(kind: "tasks" | "review" | "check-in"): string {
-  if (kind === "review") return "Mở review tuần";
+  if (kind === "review") return "Mở đánh giá tuần";
   if (kind === "check-in") return "Mở check-in";
   return "Mở việc hôm nay";
 }
@@ -144,7 +146,8 @@ export function MotivationalReminder() {
     </Card>
   );
 
-  const className = "fixed bottom-4 left-3 right-3 z-50 sm:bottom-6 sm:left-auto sm:right-6 sm:w-full sm:max-w-sm";
+  const className =
+    "fixed bottom-[calc(76px+env(safe-area-inset-bottom))] left-3 right-3 z-50 sm:left-auto sm:right-6 sm:w-full sm:max-w-sm lg:bottom-6";
 
   if (prefersReducedMotion) {
     return (

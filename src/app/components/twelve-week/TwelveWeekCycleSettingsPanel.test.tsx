@@ -80,27 +80,27 @@ describe("TwelveWeekCycleSettingsPanel", () => {
       />,
     );
 
-    await user.click(screen.getByLabelText("Chọn ngày review"));
+    await user.click(screen.getByLabelText("Chọn ngày đánh giá"));
     await user.click(await screen.findByRole("option", { name: "Thứ Sáu" }));
 
     expect(
       await screen.findByText(
-        "Đổi ngày review sẽ điều chỉnh lịch việc các tuần còn lại (tuần đã review không đổi). Tiếp tục?",
+        "Đổi ngày đánh giá sẽ điều chỉnh lịch việc các tuần còn lại (các tuần đã đánh giá không đổi). Bạn muốn tiếp tục?",
       ),
     ).toBeInTheDocument();
     expect(onReviewDayChange).not.toHaveBeenCalled();
 
-    await user.click(screen.getByRole("button", { name: "Huỷ" }));
+    await user.click(screen.getByRole("button", { name: "Hủy" }));
     await waitFor(() => {
       expect(
         screen.queryByText(
-          "Đổi ngày review sẽ điều chỉnh lịch việc các tuần còn lại (tuần đã review không đổi). Tiếp tục?",
+          "Đổi ngày đánh giá sẽ điều chỉnh lịch việc các tuần còn lại (các tuần đã đánh giá không đổi). Bạn muốn tiếp tục?",
         ),
       ).not.toBeInTheDocument();
     });
     expect(onReviewDayChange).not.toHaveBeenCalled();
 
-    await user.click(screen.getByLabelText("Chọn ngày review"));
+    await user.click(screen.getByLabelText("Chọn ngày đánh giá"));
     await user.click(await screen.findByRole("option", { name: "Thứ Sáu" }));
     await user.click(await screen.findByRole("button", { name: "Đồng ý đổi" }));
 

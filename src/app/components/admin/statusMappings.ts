@@ -20,6 +20,15 @@ export const ORDER_STATUS_LABELS: Record<ApiOrderStatus, string> = {
   cancelled: "Đã hủy",
 };
 
+export const ORDER_STATUS_ACTION_LABELS: Record<ApiOrderStatus, string> = {
+  pending: "Chờ xác nhận",
+  confirmed: "Xác nhận",
+  printing: "Chuyển in",
+  shipping: "Chuyển giao hàng",
+  delivered: "Đánh dấu đã giao",
+  cancelled: "Hủy đơn",
+};
+
 export const ORDER_STATUS_TONES: Record<ApiOrderStatus, AdminBadgeTone> = {
   pending: "pending",
   confirmed: "confirmed",

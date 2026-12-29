@@ -14,40 +14,39 @@ interface GoalFilterChipsProps {
 }
 
 export function GoalFilterChips({ activeFilter, setActiveFilter, counts }: GoalFilterChipsProps) {
-  const chips = [
-    { id: "all", label: "Tất cả", count: counts.all },
-    { id: "12week", label: "12 tuần", count: counts.twelveWeek },
-    { id: "simple", label: "Mục tiêu thường", count: counts.simple },
-    { id: "dueSoon", label: "Sắp đến hạn", count: counts.dueSoon },
-    { id: "atRisk", label: "Cần chỉnh nhịp", count: counts.atRisk },
-    { id: "completed", label: "Hoàn thành", count: counts.completed },
-  ] as const;
+  const baseChips = [
+    { id: "all" as const, label: "Tất cả", count: counts.all },
+    { id: "12week" as const, label: "12 tuần", count: counts.twelveWeek },
+    { id: "simple" as const, label: "Mục tiêu thường", count: counts.simple },
+    { id: "completed" as const, label: "Hoàn thành", count: counts.completed },
+  ];
+
+  const extraChips = [
+    ...(counts.dueSoon > 0 ? [{ id: "dueSoon" as const, label: "Sắp đến hạn", count: counts.dueSoon }] : []),
+    ...(counts.atRisk > 0 ? [{ id: "atRisk" as const, label: "Cần chỉnh nhịp", count: counts.atRisk }] : []),
+  ];
+
+  const chips = [...baseChips, ...extraChips];
 
   return (
-    <div className="flex gap-2 overflow-x-auto rounded-card border border-app-line/70 bg-app-surface/80 p-1.5 shadow-[var(--app-shadow-sm)] scrollbar-none sm:flex-wrap sm:overflow-visible">
+    <div className="flex flex-wrap gap-2">
       {chips.map((chip) => {
         const isActive = activeFilter === chip.id;
         return (
           <button
             key={chip.id}
             type="button"
+            aria-pressed={isActive}
             onClick={() => setActiveFilter(chip.id)}
             className={cn(
-              "inline-flex min-h-10 flex-none items-center justify-center gap-2 rounded-full border px-3.5 py-2 text-[12.5px] font-semibold transition-colors duration-150 sm:flex-initial motion-reduce:transition-none",
+              "inline-flex min-h-10 items-center justify-center gap-1.5 rounded-full border px-4 py-1.5 text-[14px] font-semibold transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-app-accent/40",
               isActive
-                ? "border-app-accent bg-app-accent text-white shadow-[var(--app-shadow-sm)]"
-                : "border-app-line/70 bg-app-surface text-app-ink-soft hover:bg-app-bg hover:text-app-ink",
+                ? "border-app-ink bg-app-ink text-app-surface"
+                : "border-app-line bg-app-surface text-app-ink hover:border-app-accent/40",
             )}
           >
             <span>{chip.label}</span>
-            <span
-              className={cn(
-                "rounded-full px-1.5 py-0.5 text-[11px] font-bold tabular-nums",
-                isActive ? "bg-white/20 text-white" : "bg-app-bg-subtle text-app-ink-muted",
-              )}
-            >
-              {chip.count}
-            </span>
+            <span className={cn("tabular-nums", isActive ? "opacity-90" : "text-app-ink-muted")}>{chip.count}</span>
           </button>
         );
       })}

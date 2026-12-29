@@ -40,7 +40,7 @@ describe("TwelveWeekCycleRail", () => {
       />,
     );
 
-    await user.click(screen.getByRole("button", { name: "Tuần 1, đã chốt review, 80%" }));
+    await user.click(screen.getByRole("button", { name: "Tuần 1, đã chốt đánh giá, 80%" }));
     expect(onSelectWeek).toHaveBeenCalledWith(1);
     expect(screen.getByRole("button", { name: "Tuần 2, tuần hiện tại, 50%" })).toHaveAttribute(
       "aria-current",

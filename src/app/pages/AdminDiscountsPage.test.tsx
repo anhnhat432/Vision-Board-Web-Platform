@@ -111,9 +111,9 @@ describe("AdminDiscountsPage", () => {
     );
     expect(screen.getByRole("region", { name: "Bộ lọc giảm giá" })).toBeInTheDocument();
     expect(screen.getByRole("searchbox", { name: "Tìm kiếm giảm giá" })).toBeInTheDocument();
-    expect(screen.getByRole("table", { name: "Danh sách discount" })).toBeInTheDocument();
+    expect(screen.getByRole("table", { name: "Danh sách mã giảm giá" })).toBeInTheDocument();
     expect(screen.getByRole("columnheader", { name: "Giảm" })).toHaveAttribute("scope", "col");
-    expect(screen.getByRole("navigation", { name: "Phân trang discount" })).toBeInTheDocument();
+    expect(screen.getByRole("navigation", { name: "Phân trang mã giảm giá" })).toBeInTheDocument();
   });
 
   it("resets pagination when search or filters change", async () => {
@@ -134,8 +134,8 @@ describe("AdminDiscountsPage", () => {
       ),
     );
 
-    await user.click(screen.getByRole("combobox", { name: "Loại discount" }));
-    await user.click(await screen.findByRole("option", { name: "Coupon" }));
+    await user.click(screen.getByRole("combobox", { name: "Loại ưu đãi" }));
+    await user.click(await screen.findByRole("option", { name: "Mã nhập tay" }));
     await waitFor(() =>
       expect(service.adminListDiscounts).toHaveBeenLastCalledWith(
         expect.objectContaining({ type: "coupon", page: 1 }),
@@ -148,12 +148,12 @@ describe("AdminDiscountsPage", () => {
     await renderPage();
 
     await user.click(await screen.findByRole("button", { name: "Tạo mới" }));
-    const dialog = screen.getByRole("dialog", { name: "Tạo discount mới" });
+    const dialog = screen.getByRole("dialog", { name: "Tạo mã giảm giá mới" });
     await user.type(within(dialog).getByLabelText("Mã code"), "NEW20");
     await user.type(within(dialog).getByLabelText("Tên hiển thị"), "Ưu đãi mới");
     await user.click(within(dialog).getByRole("button", { name: "Tiếp theo" }));
     await user.click(within(dialog).getByRole("button", { name: "Tiếp theo" }));
-    await user.click(within(dialog).getByRole("button", { name: "Tạo discount" }));
+    await user.click(within(dialog).getByRole("button", { name: "Tạo mã giảm giá" }));
 
     await waitFor(() =>
       expect(service.adminCreateDiscount).toHaveBeenCalledWith(

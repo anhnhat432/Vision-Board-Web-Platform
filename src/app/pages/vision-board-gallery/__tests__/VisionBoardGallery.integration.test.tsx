@@ -214,7 +214,7 @@ describe("VisionBoardGallery — integration: contrast/a11y + mobile-safety", ()
 
     const titleBefore = container.querySelector('[data-slot="page-hero-title"]');
     expect(titleBefore).not.toBeNull();
-    expect(titleBefore?.textContent).toContain("ước mơ");
+    expect(titleBefore?.textContent).toContain("Thư viện");
 
     // Bật dark mode bằng cách thêm class `dark` vào documentElement — KHÔNG mount lại.
     document.documentElement.classList.add("dark");

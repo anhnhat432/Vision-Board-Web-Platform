@@ -11,6 +11,7 @@
  */
 
 import { createHash } from "node:crypto";
+import type { Model, QueryFilter } from "mongoose";
 import type {
   BillingService,
   BillingSubscriptionRepository,
@@ -246,6 +247,33 @@ interface CassoPaymentOrderModelLike {
   findOne(query: unknown): Promise<PaymentOrderDocument | null>;
 }
 
+type PaymentOrderQueryFilter =
+  typeof PaymentOrderModel extends Model<infer TDoc> ? QueryFilter<TDoc> : never;
+
+const defaultCassoPaymentOrderModel: CassoPaymentOrderModelLike = {
+  find(query) {
+    const cursor = PaymentOrderModel.find(query as PaymentOrderQueryFilter);
+    return {
+      sort(sort) {
+        const sorted = cursor.sort(sort as Record<string, 1 | -1>);
+        return {
+          limit(limit) {
+            const limited = sorted.limit(limit);
+            return {
+              async exec() {
+                return (await limited.exec()) as unknown as PaymentOrderDocument[];
+              },
+            };
+          },
+        };
+      },
+    };
+  },
+  async findOne(query) {
+    return (await PaymentOrderModel.findOne(query as PaymentOrderQueryFilter)) as unknown as PaymentOrderDocument | null;
+  },
+};
+
 interface CassoPaymentOrderReconciliationDependencies {
   paymentOrderModel?: CassoPaymentOrderModelLike;
   transactionClient?: CassoTransactionClient;
@@ -358,7 +386,7 @@ export async function completePaymentOrderFromCassoTransaction(
   tx: CassoReconciliationTransaction,
   dependencies: CassoPaymentOrderReconciliationDependencies = {},
 ): Promise<"completed" | "duplicate" | "amount_mismatch" | "ignored"> {
-  const paymentOrderModel = dependencies.paymentOrderModel ?? PaymentOrderModel;
+  const paymentOrderModel = dependencies.paymentOrderModel ?? defaultCassoPaymentOrderModel;
   const billing = dependencies.billing ?? billingService;
   const receiptDelivery = dependencies.receiptDelivery ?? deliverReceiptForOrder;
   const captureException = dependencies.captureException ?? backendMonitoring.captureBackendException;
@@ -434,7 +462,7 @@ export async function reconcilePendingCassoPaymentOrders(
   dependencies: CassoPaymentOrderReconciliationDependencies = {},
 ): Promise<PaymentOrderReconciliationRunSummary> {
   const started = dependencies.now?.() ?? new Date();
-  const paymentOrderModel = dependencies.paymentOrderModel ?? PaymentOrderModel;
+  const paymentOrderModel = dependencies.paymentOrderModel ?? defaultCassoPaymentOrderModel;
   const transactionClient = dependencies.transactionClient ?? createCassoApiTransactionClient();
   const captureException = dependencies.captureException ?? backendMonitoring.captureBackendException;
   const sleepBetweenOrdersMs = dependencies.sleepMs ?? CASSO_RECONCILIATION_SLEEP_MS;

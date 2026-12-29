@@ -532,7 +532,7 @@ const PLAN_DEFAULTS: Record<GoalArchetype, ArchetypePlanDefaults> = {
     recommendedLeadIndicators: [
       "Code/làm bài tập 60 phút",
       "Đọc tài liệu chính 30 phút",
-      "Review cùng người khác hoặc bản thử nhỏ",
+      "Nhờ người khác góp ý hoặc chạy bản thử nhỏ",
     ],
     weekOneStart: "Tuần 1 chọn một dự án nhỏ làm kết quả đầu tiên. Đừng học lý thuyết tuần 1.",
   },
@@ -548,24 +548,24 @@ const PLAN_DEFAULTS: Record<GoalArchetype, ArchetypePlanDefaults> = {
     recommendedLeadIndicators: [
       "Theo dõi chi tiêu hằng ngày 5-10 phút",
       "Chuyển khoản tiết kiệm cố định",
-      "Review tiền bạc hằng tuần",
+      "Đánh giá chi tiêu hằng tuần",
     ],
     weekOneStart: "Tuần 1 thiết lập theo dõi + chuyển khoản tự động. Đừng đặt số tiết kiệm lớn tuần đầu.",
   },
   exam_study: {
-    recommendedLeadIndicators: ["Buổi luyện kỹ năng yếu nhất", "Đề thi thử mỗi tuần", "Review lỗi sau đề thi"],
+    recommendedLeadIndicators: ["Buổi luyện kỹ năng yếu nhất", "Đề thi thử mỗi tuần", "Soát lỗi sau mỗi đề thi"],
     weekOneStart: "Tuần 1 làm 1 đề thi thử để biết mốc hiện tại thật, không phải dự đoán.",
   },
   project_completion: {
     recommendedLeadIndicators: [
       "Buổi làm sản phẩm",
       "Phỏng vấn người dùng / góp ý",
-      "Hoàn tất review hoặc bản thử nội bộ",
+      "Hoàn tất góp ý hoặc bản thử nội bộ",
     ],
     weekOneStart: "Tuần 1 xác định phạm vi tối thiểu khả thi (MVP). Mốc tuần 4 và 8 phải rõ.",
   },
   habit_building: {
-    recommendedLeadIndicators: ["Thói quen chính (ví dụ: đọc 30p)", "Ghi chú review cuối ngày"],
+    recommendedLeadIndicators: ["Thói quen chính (ví dụ: đọc 30p)", "Ghi chú tổng kết cuối ngày"],
     weekOneStart: "Tuần 1 chỉ làm thói quen dễ nhất phiên bản nhỏ nhất để xây chuỗi ngày. Tăng tải từ tuần 3.",
   },
   creative_output: {

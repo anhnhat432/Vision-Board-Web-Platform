@@ -1,8 +1,10 @@
-import { type CSSProperties, useEffect, useState } from "react";
+import { CalendarDays, Check, Compass, SquareCheckBig, Target, X } from "lucide-react";
+import { useEffect, useState } from "react";
 
 import { FacebookIcon, InstagramIcon, TikTokIcon } from "@/app/components/layout/SocialIcons";
-import { EditorialCard, Eyebrow, PillButton, SectionHeader, StatBadge } from "@/app/components/ui/editorial";
-import { LazyMamCompanion } from "@/app/features/pet/LazyMamCompanion";
+import { BrandLogo, MamArtwork, OwlBadge } from "@/app/components/shared/MascotArtwork";
+import { TwelveWeekRuler } from "@/app/components/shared/TwelveWeekVisuals";
+import { Button } from "@/app/components/ui/button";
 
 interface PublicVisitorDeferredSectionsProps {
   onStart: () => void;
@@ -14,139 +16,144 @@ interface GoalPreview {
   id: string;
   chipLabel: string;
   title: string;
-  vision: string;
-  icons: string[];
-  week: string;
-  tasks: string[];
+  subtitle: string;
+  currentWeek: number;
+  weekPercents: number[];
+  tasks: Array<{ label: string; done?: boolean }>;
 }
 
-const SECTION: CSSProperties = { maxWidth: 1200, margin: "0 auto" };
 const FOOTER_TRUST_LINKS = [
+  { label: "Trợ giúp", href: "/help" },
+  { label: "Liên hệ", href: "/contact" },
   { label: "Điều khoản dịch vụ", href: "/terms" },
   { label: "Chính sách bảo mật", href: "/privacy" },
   { label: "Chính sách hoàn tiền", href: "/refund-policy" },
-  { label: "Liên hệ", href: "/contact" },
 ] as const;
-const scrollAnchor: CSSProperties = { scrollMarginTop: 84 };
+
+const STEPS_LIST = [
+  {
+    icon: Compass,
+    title: "Nhìn lại 8 mảng cuộc sống",
+    subtitle: "Chấm điểm nhanh để thấy mảng nào cần chăm trước. Khoảng 3 phút.",
+  },
+  {
+    icon: Target,
+    title: "Viết một mục tiêu đo được",
+    subtitle: "Từng câu hỏi ngắn giúp bạn chốt con số và lý do. Khoảng 5 phút.",
+  },
+  {
+    icon: CalendarDays,
+    title: "Chia thành việc mỗi tuần",
+    subtitle: "Chọn 2 đến 3 việc lặp lại, xếp vào ngày bạn rảnh.",
+  },
+  {
+    icon: SquareCheckBig,
+    title: "Làm việc của hôm nay",
+    subtitle: "Đánh dấu xong mỗi ngày, nhìn lại vào cuối tuần.",
+  },
+] as const;
 
 const GOAL_PREVIEWS: GoalPreview[] = [
   {
     id: "reading",
-    chipLabel: "📚 Đọc sách",
-    title: "Đọc 12 cuốn sách / năm",
-    vision: "“Phát triển tri thức”",
-    icons: ["📚", "✍️", "🧠"],
-    week: "Tuần 4/12",
-    tasks: ['Đọc 30 trang "Atomic Habits"', "Ghi 3 dòng phản tư", "Review tuần lúc 21h"],
+    chipLabel: "Đọc sách",
+    title: "Đọc 12 cuốn sách trong năm nay",
+    subtitle: "Mỗi ngày đọc 20 phút buổi tối, tóm tắt 3 ý chính vào Chủ nhật.",
+    currentWeek: 4,
+    weekPercents: [85, 75, 90, 50],
+    tasks: [
+      { label: 'Đọc 30 trang "Atomic Habits"', done: true },
+      { label: "Ghi 3 dòng phản tư vào nhật ký" },
+      { label: "Tổng kết sách vào Chủ nhật" },
+    ],
   },
   {
     id: "ielts",
-    chipLabel: "🎧 IELTS 7.0",
-    title: "Đạt IELTS 7.0 trước tháng 9",
-    vision: "“Tự tin giao tiếp quốc tế”",
-    icons: ["🎧", "📝", "🌍"],
-    week: "Tuần 3/12",
-    tasks: ["Làm 1 bài Listening", "Viết 1 essay Task 2", "Review 50 từ vựng"],
+    chipLabel: "IELTS 7.0",
+    title: "Đạt IELTS 7.0 sau 12 tuần",
+    subtitle: "Mỗi tuần học 5 buổi, làm một đề đầy đủ vào Chủ nhật.",
+    currentWeek: 4,
+    weekPercents: [90, 70, 80, 40],
+    tasks: [
+      { label: "Nghe một bài podcast 15 phút", done: true },
+      { label: "Viết một đoạn Task 2" },
+      { label: "Ôn 20 từ vựng" },
+    ],
   },
   {
     id: "gym",
-    chipLabel: "🏋️ Gym",
-    title: "Tập gym đều 3 buổi/tuần",
-    vision: "“Sức khoẻ bền vững”",
-    icons: ["🏋️", "🥗", "😴"],
-    week: "Tuần 6/12",
-    tasks: ["Tập Upper Body 45 phút", "Uống 2L nước", "Ngủ trước 23h"],
+    chipLabel: "Tập gym",
+    title: "Tập gym đều 3 buổi mỗi tuần",
+    subtitle: "Tập Thứ 2, Thứ 4, Thứ 6 và giữ nhịp ngủ trước 23h.",
+    currentWeek: 6,
+    weekPercents: [100, 67, 100, 100, 67, 33],
+    tasks: [
+      { label: "Tập Upper Body 45 phút", done: true },
+      { label: "Uống đủ 2 lít nước" },
+      { label: "Đi ngủ trước 23h" },
+    ],
   },
   {
     id: "portfolio",
-    chipLabel: "💻 Portfolio",
-    title: "Hoàn thành Portfolio xin việc",
-    vision: "“Sẵn sàng vào sự nghiệp”",
-    icons: ["💻", "📄", "🤝"],
-    week: "Tuần 2/12",
-    tasks: ["Code 1 feature project", "Viết 1 case study", "Update LinkedIn"],
-  },
-];
-
-const ROADMAP_STEPS = [
-  {
-    num: "01",
-    tone: "light" as const,
-    glyph: "◎",
-    eyebrow: "Bước 1 · Nhìn nhận",
-    title: "Cân bằng cuộc sống",
-    body: "Đánh giá 8 khía cạnh cuộc sống để phát hiện điểm lệch nhịp cần cải thiện đầu tiên.",
-    footLeft: "● Radar cuộc sống",
-    footRight: "≈3 phút",
-  },
-  {
-    num: "02",
-    tone: "amber" as const,
-    glyph: "◆",
-    eyebrow: "Bước 2 · Định vị",
-    title: "Đặt mục tiêu SMART",
-    body: "Chọn lĩnh vực ưu tiên và đóng gói mong muốn thành mục tiêu SMART đo lường được.",
-    footLeft: "● 1 tiêu điểm sắc nét",
-    footRight: "≈5 phút",
-  },
-  {
-    num: "03",
-    tone: "light" as const,
-    glyph: "▤",
-    eyebrow: "Bước 3 · Thiết lập",
-    title: "Kế hoạch 12 tuần",
-    body: "Xây dựng thói quen lặp lại (tactics) và checkpoint đo lường tiến độ tự động.",
-    footLeft: "● Lộ trình 12 tuần",
-    footRight: "≈5 phút",
-  },
-  {
-    num: "04",
-    tone: "dark" as const,
-    glyph: "⚡",
-    eyebrow: "Bước 4 · Thực thi",
-    title: "Hành động mỗi ngày",
-    body: "Mở việc Today mỗi sáng, tick hoàn thành và phản tư ngắn vào cuối tuần.",
-    footLeft: "● Today & Kỷ luật",
-    footRight: "2 phút/ngày",
-  },
-];
-
-const FEATURE_CARDS = [
-  {
-    icon: "🔒",
-    tag: "Miễn phí",
-    title: "Bắt đầu không tốn xu nào",
-    body: "Dữ liệu lưu trên thiết bị, đồng bộ giữa điện thoại và máy tính khi bạn đăng nhập.",
-  },
-  {
-    icon: "🧭",
-    tag: "Đúng thứ tự",
-    title: "Không rối như trang trắng",
-    body: "Dear Our Future dẫn bạn qua đúng các bước có nghiên cứu sau lưng, không bị rối khi mới bắt đầu.",
-  },
-  {
-    icon: "📱",
-    tag: "Mobile-ready",
-    title: "Đủ nhẹ cho buổi sáng vội",
-    body: "Mở Today, tick xong việc, đóng lại. Không cần học UI phức tạp hay setup dài dòng.",
+    chipLabel: "Portfolio",
+    title: "Ra mắt portfolio và nộp 20 đơn",
+    subtitle: "Hoàn thiện 3 case study, gửi đơn đều đặn mỗi tuần.",
+    currentWeek: 3,
+    weekPercents: [64, 45, 30],
+    tasks: [
+      { label: "Viết case study chuyên sâu 1", done: true },
+      { label: "Tùy chỉnh CV cho 2 vị trí phù hợp" },
+      { label: "Luyện 3 câu hỏi phỏng vấn" },
+    ],
   },
 ];
 
 const BEFORE_ITEMS = [
-  '"Muốn sống khỏe hơn" — mong muốn mơ hồ, không biết bắt đầu từ đâu.',
-  "Viết To-do list rồi nhanh chóng quên sạch sau 2 tuần.",
-  "Thiếu nhịp cam kết hằng ngày và ngày khóa review tuần.",
+  "Muốn sống khỏe hơn nhưng không biết bắt đầu từ đâu",
+  "Viết danh sách việc rồi quên sau 2 tuần",
+  "Không có ngày nào để nhìn lại",
 ];
 
 const AFTER_ITEMS = [
-  "Có 1 mục tiêu SMART xuất phát từ bảng tầm nhìn.",
-  "Chiến thuật 12 tuần chặt chẽ với chỉ số lead hoàn thành.",
-  "Mở việc Today tinh gọn mỗi sáng và hành động dứt khoát.",
+  "Một mục tiêu đo được, xuất phát từ điều bạn muốn",
+  "Mỗi tuần 2 đến 3 việc lặp lại, có mốc kiểm tra",
+  "Mỗi sáng một việc rõ ràng, cuối tuần nhìn lại",
 ];
 
+function HowItWorksSection() {
+  return (
+    <section id="how" className="dof-defer-section scroll-mt-20 bg-app-surface">
+      <div className="mx-auto max-w-[1440px] px-5 py-9 lg:px-[120px] lg:py-[72px]">
+        <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-[1fr_1.7fr] lg:gap-8">
+          <h2 className="font-serif text-[29px] font-bold leading-[1.15] tracking-[-0.02em] text-app-ink lg:text-[38px]">
+            Từ điều bạn muốn đến việc sáng nay
+          </h2>
+
+          <div className="overflow-hidden rounded-[16px] border border-app-line bg-app-surface divide-y divide-app-line">
+            {STEPS_LIST.map((step) => {
+              const Icon = step.icon;
+              return (
+                <div key={step.title} className="flex items-center gap-3.5 px-4 py-3.5 lg:px-5 lg:py-[15px]">
+                  <span className="shrink-0 text-app-accent" aria-hidden="true">
+                    <Icon className="size-6" strokeWidth={1.8} />
+                  </span>
+                  <div className="min-w-0 flex-1">
+                    <div className="text-[16px] font-semibold text-app-ink">{step.title}</div>
+                    <div className="mt-0.5 text-[14px] text-app-ink-muted">{step.subtitle}</div>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      </div>
+    </section>
+  );
+}
+
 function GoalPreviewSection() {
-  const [selectedId, setSelectedId] = useState(GOAL_PREVIEWS[0].id);
-  const goal = GOAL_PREVIEWS.find((preview) => preview.id === selectedId) ?? GOAL_PREVIEWS[0];
+  const [selectedId, setSelectedId] = useState("ielts");
+  const goal = GOAL_PREVIEWS.find((preview) => preview.id === selectedId) ?? GOAL_PREVIEWS[1];
 
   const handleSelect = (id: string) => {
     setSelectedId(id);
@@ -156,420 +163,166 @@ function GoalPreviewSection() {
   };
 
   return (
-    <section className="dof-defer-section" style={{ ...SECTION, padding: "40px 24px" }}>
-      <SectionHeader
-        eyebrow="Xem ví dụ thực tế"
-        title="Một mục tiêu, một lộ trình rõ ràng"
-        align="center"
-        className="mb-[30px]"
-      />
-      <div style={{ display: "flex", justifyContent: "center", flexWrap: "wrap", gap: 10, marginBottom: 30 }}>
-        {GOAL_PREVIEWS.map((preview) => {
-          const active = preview.id === selectedId;
-          return (
-            <button
-              key={preview.id}
-              type="button"
-              aria-pressed={active}
-              onClick={() => handleSelect(preview.id)}
-              style={{
-                border: active ? "none" : "1px solid rgba(23,21,15,0.14)",
-                background: active ? "var(--app-accent)" : "var(--app-surface)",
-                color: active ? "#fff" : "var(--app-ink-soft)",
-                fontSize: 13.5,
-                fontWeight: 600,
-                padding: "10px 18px",
-                borderRadius: 999,
-                cursor: "pointer",
-                transition: "background-color .16s ease, border-color .16s ease, color .16s ease",
-              }}
-            >
-              {preview.chipLabel}
-            </button>
-          );
-        })}
-      </div>
-      <EditorialCard
-        className="dof-preview-card max-w-[880px] mx-auto"
-        style={{ boxShadow: "0 24px 50px -28px rgba(23,21,15,0.3)" }}
-      >
-        <div className="dof-preview-left">
-          <div
-            style={{
-              fontSize: 11,
-              fontWeight: 700,
-              letterSpacing: "0.12em",
-              textTransform: "uppercase",
-              color: "var(--app-ink-soft)",
-              marginBottom: 14,
-            }}
-          >
-            Tầm nhìn của bạn
-          </div>
-          <div style={{ display: "flex", gap: 10, marginBottom: 16 }}>
-            {goal.icons.map((icon, index) => (
-              <span
-                // biome-ignore lint/suspicious/noArrayIndexKey: emoji set ổn định theo mục tiêu
-                key={`${goal.id}-${index}`}
-                style={{
-                  width: 52,
-                  height: 52,
-                  borderRadius: 14,
-                  background: "var(--app-bg-subtle)",
-                  display: "flex",
-                  alignItems: "center",
-                  justifyContent: "center",
-                  fontSize: 24,
-                }}
+    <section id="examples" className="dof-defer-section scroll-mt-20 bg-app-bg">
+      <div className="mx-auto flex max-w-[1440px] flex-col gap-6 px-5 py-9 lg:gap-8 lg:px-[120px] lg:py-[72px]">
+        <h2 className="font-serif text-[29px] font-bold leading-[1.15] tracking-[-0.02em] text-app-ink lg:text-[38px]">
+          Chọn một ví dụ gần với bạn
+        </h2>
+
+        <div className="flex flex-wrap gap-2">
+          {GOAL_PREVIEWS.map((preview) => {
+            const active = preview.id === selectedId;
+            return (
+              <button
+                key={preview.id}
+                type="button"
+                aria-pressed={active}
+                onClick={() => handleSelect(preview.id)}
+                className={`inline-flex h-10 items-center whitespace-nowrap rounded-full border px-[15px] text-[15px] font-medium transition-colors ${
+                  active
+                    ? "border-app-ink bg-app-ink text-app-bg"
+                    : "border-app-line bg-app-surface text-app-ink hover:bg-app-bg-subtle"
+                }`}
               >
-                {icon}
-              </span>
-            ))}
-          </div>
-          <div
-            className="dof-display"
-            style={{
-              fontSize: 20,
-              fontWeight: 700,
-              color: "var(--app-accent)",
-              fontStyle: "italic",
-              lineHeight: 1.3,
-            }}
-          >
-            {goal.vision}
-          </div>
-          <div
-            style={{
-              marginTop: 20,
-              display: "inline-flex",
-              alignItems: "center",
-              gap: 8,
-              background: "var(--app-accent)",
-              color: "#fff",
-              fontSize: 13,
-              fontWeight: 600,
-              padding: "8px 14px",
-              borderRadius: 999,
-            }}
-          >
-            🎯 {goal.title}
-          </div>
+                {preview.chipLabel}
+              </button>
+            );
+          })}
         </div>
-        <div>
-          <div
-            style={{
-              display: "flex",
-              alignItems: "flex-start",
-              justifyContent: "space-between",
-              gap: 12,
-              marginBottom: 14,
-            }}
-          >
-            <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
-              <LazyMamCompanion
-                initialEvent="welcomeBack"
-                className="dof-landing-mascot"
-                compact
-                animated={false}
-                deferMs={6200}
-              />
-              <div
-                style={{
-                  fontSize: 11,
-                  fontWeight: 700,
-                  letterSpacing: "0.12em",
-                  textTransform: "uppercase",
-                  color: "var(--app-ink-soft)",
-                }}
-              >
-                Việc hôm nay
-              </div>
+
+        <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-2 lg:gap-8">
+          <div className="flex flex-col gap-4 rounded-[16px] border border-app-line bg-app-surface p-[18px] lg:p-6">
+            <div>
+              <h3 className="font-serif text-[20px] font-bold leading-[1.3] text-app-ink lg:text-[22px]">
+                {goal.title}
+              </h3>
+              <p className="mt-1.5 text-[15px] text-app-ink-muted">{goal.subtitle}</p>
             </div>
-            <StatBadge>{goal.week}</StatBadge>
+            <TwelveWeekRuler currentWeek={goal.currentWeek} weekPercents={goal.weekPercents} variant="lite" />
           </div>
-          <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
-            {goal.tasks.map((task) => (
-              <div
-                key={task}
-                style={{
-                  display: "flex",
-                  alignItems: "center",
-                  gap: 12,
-                  background: "var(--app-bg)",
-                  border: "1px solid rgba(23,21,15,0.06)",
-                  borderRadius: 13,
-                  padding: "13px 15px",
-                }}
-              >
-                <span
-                  style={{
-                    width: 22,
-                    height: 22,
-                    borderRadius: 7,
-                    border: "2px solid var(--app-accent)",
-                    flexShrink: 0,
-                    display: "flex",
-                    alignItems: "center",
-                    justifyContent: "center",
-                    color: "var(--app-accent)",
-                    fontSize: 13,
-                    fontWeight: 700,
-                  }}
-                >
-                  ✓
-                </span>
-                <span style={{ fontSize: 14, fontWeight: 500, color: "var(--app-ink)" }}>{task}</span>
-              </div>
-            ))}
+
+          <div className="flex flex-col gap-3">
+            <div className="flex items-center gap-2.5">
+              <MamArtwork width={44} />
+              <h3 className="text-[16px] font-semibold text-app-ink">Việc hôm nay của kế hoạch này</h3>
+            </div>
+            <div className="overflow-hidden rounded-[16px] border border-app-line bg-app-surface divide-y divide-app-line">
+              {goal.tasks.map((task) => (
+                <div key={task.label} className="flex min-h-[56px] items-center gap-3.5 px-4 py-3.5 lg:px-5">
+                  <span
+                    aria-hidden="true"
+                    className={`flex size-6 shrink-0 items-center justify-center rounded-[7px] border-2 ${
+                      task.done
+                        ? "border-app-accent bg-app-accent text-[var(--app-ink-on-accent)]"
+                        : "border-app-ink-muted bg-transparent"
+                    }`}
+                  >
+                    {task.done ? <Check className="size-3.5" strokeWidth={2.6} /> : null}
+                  </span>
+                  <span
+                    className={`text-[16px] ${
+                      task.done ? "font-medium text-app-ink-muted line-through" : "font-semibold text-app-ink"
+                    }`}
+                  >
+                    {task.label}
+                  </span>
+                </div>
+              ))}
+            </div>
           </div>
         </div>
-      </EditorialCard>
+      </div>
+    </section>
+  );
+}
+
+function CompanionsSection() {
+  return (
+    <section className="dof-defer-section bg-app-surface">
+      <div className="mx-auto flex max-w-[1440px] flex-col gap-6 px-5 py-9 lg:gap-8 lg:px-[120px] lg:py-[72px]">
+        <h2 className="font-serif text-[29px] font-bold leading-[1.15] tracking-[-0.02em] text-app-ink lg:text-[38px]">
+          Bạn không phải đi một mình
+        </h2>
+
+        <div className="grid grid-cols-1 gap-8 lg:grid-cols-2 lg:gap-16">
+          <div className="flex items-center gap-4 lg:gap-7">
+            <span className="sm:hidden">
+              <MamArtwork width={84} title="Mầm" />
+            </span>
+            <span className="hidden sm:inline-flex">
+              <MamArtwork width={132} title="Mầm" />
+            </span>
+            <div className="min-w-0">
+              <h3 className="font-serif text-[20px] font-bold leading-[1.3] text-app-ink lg:text-[22px]">
+                Mầm giữ nhịp cùng bạn
+              </h3>
+              <p className="mt-1.5 text-[15px] leading-[1.55] text-app-ink-muted">
+                Mầm chào bạn mỗi ngày, mừng khi bạn xong việc và nhắc nhẹ khi bạn lệch nhịp. Muốn yên tĩnh, bạn tắt
+                được chuyển động của Mầm.
+              </p>
+            </div>
+          </div>
+
+          <div className="flex items-center gap-4 lg:gap-7">
+            <span className="sm:hidden">
+              <OwlBadge size={84} title="Cú" />
+            </span>
+            <span className="hidden sm:inline-flex">
+              <OwlBadge size={132} title="Cú" />
+            </span>
+            <div className="min-w-0">
+              <h3 className="font-serif text-[20px] font-bold leading-[1.3] text-app-ink lg:text-[22px]">
+                Cú giúp bạn sắp lại tuần
+              </h3>
+              <p className="mt-1.5 text-[15px] leading-[1.55] text-app-ink-muted">
+                Hỏi Cú để tóm tắt tuần, chọn việc ưu tiên hoặc dời lịch. Cú luôn hỏi lại trước khi đổi kế hoạch của
+                bạn.
+              </p>
+            </div>
+          </div>
+        </div>
+      </div>
     </section>
   );
 }
 
 function BeforeAfterSection() {
   return (
-    <section
-      className="dof-defer-section"
-      style={{ ...SECTION, padding: "48px 24px" }}
-      aria-label="So sánh trước và sau"
-    >
-      <div className="dof-two-col">
-        <EditorialCard tone="muted">
-          <Eyebrow
-            tone="muted"
-            className="mb-0"
-            style={{
-              display: "inline-flex",
-              alignItems: "center",
-              gap: 7,
-              background: "var(--app-bg-subtle)",
-              color: "var(--app-ink-soft)",
-              padding: "6px 12px",
-              borderRadius: 999,
-              letterSpacing: "0.1em",
-              fontSize: 11,
-              fontWeight: 700,
-            }}
-          >
-            ✕ Trước khi dùng
-          </Eyebrow>
-          <h3
-            className="dof-display"
-            style={{ fontSize: 24, fontWeight: 700, margin: "16px 0 18px", color: "var(--app-ink)" }}
-          >
-            Mục tiêu mơ hồ
-          </h3>
-          <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
-            {BEFORE_ITEMS.map((item) => (
-              <div
-                key={item}
-                style={{ display: "flex", gap: 12, fontSize: 14.5, lineHeight: 1.5, color: "var(--app-ink-soft)" }}
-              >
-                <span style={{ color: "var(--app-ink-soft)", fontWeight: 700 }}>✕</span>
-                <span>{item}</span>
-              </div>
-            ))}
-          </div>
-        </EditorialCard>
-        <EditorialCard tone="accent" style={{ boxShadow: "0 24px 50px -28px rgba(12,94,58,0.6)" }}>
-          <Eyebrow
-            tone="muted"
-            className="mb-0"
-            style={{
-              display: "inline-flex",
-              alignItems: "center",
-              gap: 7,
-              background: "var(--app-highlight)",
-              color: "var(--app-ink)",
-              padding: "6px 12px",
-              borderRadius: 999,
-              letterSpacing: "0.1em",
-              fontSize: 11,
-              fontWeight: 700,
-            }}
-          >
-            ✓ Kế hoạch 12 tuần rõ nét
-          </Eyebrow>
-          <h3 className="dof-display" style={{ fontSize: 24, fontWeight: 700, margin: "16px 0 18px", color: "#fff" }}>
-            Kỷ luật &amp; Trọng tâm
-          </h3>
-          <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
-            {AFTER_ITEMS.map((item) => (
-              <div
-                key={item}
-                style={{ display: "flex", gap: 12, fontSize: 14.5, lineHeight: 1.5, color: "var(--app-accent-soft)" }}
-              >
-                <span style={{ color: "var(--app-highlight)", fontWeight: 700 }}>✓</span>
-                <span>{item}</span>
-              </div>
-            ))}
-          </div>
-        </EditorialCard>
-      </div>
-    </section>
-  );
-}
+    <section id="why" className="dof-defer-section scroll-mt-20 bg-app-bg" aria-label="So sánh trước và sau">
+      <div className="mx-auto flex max-w-[1440px] flex-col gap-6 px-5 py-9 lg:gap-8 lg:px-[120px] lg:py-[72px]">
+        <h2 className="font-serif text-[29px] font-bold leading-[1.15] tracking-[-0.02em] text-app-ink lg:text-[38px]">
+          Khác gì một danh sách việc?
+        </h2>
 
-function RoadmapSection() {
-  return (
-    <section id="how" className="dof-defer-section" style={{ ...SECTION, padding: "48px 24px", ...scrollAnchor }}>
-      <SectionHeader eyebrow="Lộ trình của bạn" title="Bốn bước chuyển mình rõ nét" className="mb-[34px]" />
-      <div className="dof-quad-grid">
-        {ROADMAP_STEPS.map((step) => {
-          const dark = step.tone === "dark";
-          const amber = step.tone === "amber";
-          const cardBg = dark ? "var(--app-ink)" : amber ? "#FFFCE8" : "var(--app-surface)";
-          const cardBorder = dark ? "none" : amber ? "1px solid rgba(214,178,40,0.35)" : "1px solid var(--app-line)";
-          const numColor = dark ? "rgba(255,255,255,0.1)" : amber ? "#F0E4A8" : "#EAE5DA";
-          const glyphBg = dark ? "var(--app-highlight)" : amber ? "#E7B400" : "var(--app-accent)";
-          const glyphColor = dark ? "var(--app-ink)" : amber ? "#fff" : "var(--app-highlight)";
-          const eyebrowColor = dark ? "var(--app-highlight)" : amber ? "#6B5E2E" : "var(--app-accent)";
-          const bodyColor = dark ? "#A8A89C" : amber ? "#6B5E2E" : "var(--app-ink-soft)";
-          const footColor = dark ? "var(--app-highlight)" : amber ? "#6B5E2E" : "var(--app-accent)";
-          const footBorder = dark
-            ? "1px solid rgba(255,255,255,0.1)"
-            : amber
-              ? "1px solid rgba(214,178,40,0.25)"
-              : "1px solid rgba(23,21,15,0.07)";
-
-          return (
-            <div
-              key={step.num}
-              style={{
-                background: cardBg,
-                border: cardBorder,
-                borderRadius: 20,
-                padding: 24,
-                position: "relative",
-                color: dark ? "#fff" : undefined,
-              }}
-            >
-              <div
-                className="dof-display"
-                style={{
-                  fontSize: 40,
-                  fontWeight: 800,
-                  color: numColor,
-                  lineHeight: 1,
-                  position: "absolute",
-                  top: 18,
-                  right: 20,
-                }}
-              >
-                {step.num}
-              </div>
-              <div
-                style={{
-                  width: 40,
-                  height: 40,
-                  borderRadius: 12,
-                  background: glyphBg,
-                  color: glyphColor,
-                  display: "flex",
-                  alignItems: "center",
-                  justifyContent: "center",
-                  fontSize: 20,
-                  marginBottom: 34,
-                }}
-              >
-                {step.glyph}
-              </div>
-              <div
-                style={{
-                  fontSize: 11,
-                  fontWeight: 700,
-                  letterSpacing: "0.08em",
-                  textTransform: "uppercase",
-                  color: eyebrowColor,
-                  marginBottom: 7,
-                }}
-              >
-                {step.eyebrow}
-              </div>
-              <h4
-                className="dof-display"
-                style={{ fontSize: 18, fontWeight: 700, margin: "0 0 8px", color: dark ? "#fff" : "var(--app-ink)" }}
-              >
-                {step.title}
-              </h4>
-              <p style={{ fontSize: 13.5, lineHeight: 1.55, color: bodyColor, margin: "0 0 16px" }}>{step.body}</p>
-              <div
-                style={{
-                  borderTop: footBorder,
-                  paddingTop: 12,
-                  display: "flex",
-                  justifyContent: "space-between",
-                  fontSize: 12,
-                  fontWeight: 600,
-                  color: footColor,
-                }}
-              >
-                <span>{step.footLeft}</span>
-                <span>{step.footRight}</span>
-              </div>
-            </div>
-          );
-        })}
-      </div>
-    </section>
-  );
-}
-
-function WhySection() {
-  return (
-    <section
-      id="why"
-      className="dof-defer-section"
-      style={{ ...SECTION, padding: "48px 24px", ...scrollAnchor }}
-      aria-label="Vì sao chọn Dear Our Future"
-    >
-      <SectionHeader
-        eyebrow="Vì sao chọn Dear Our Future"
-        title="Không phải trang trắng — là người dẫn đường"
-        className="mb-[34px]"
-      />
-      <div className="dof-tri-grid">
-        {FEATURE_CARDS.map((feature) => (
-          <EditorialCard key={feature.title} tone="surface" style={{ borderRadius: 20, padding: 28 }}>
-            <div
-              style={{
-                width: 44,
-                height: 44,
-                borderRadius: 13,
-                background: "#EDF7E0",
-                color: "var(--app-accent)",
-                display: "flex",
-                alignItems: "center",
-                justifyContent: "center",
-                fontSize: 20,
-                marginBottom: 20,
-              }}
-            >
-              {feature.icon}
-            </div>
-            <div
-              style={{
-                fontSize: 11,
-                fontWeight: 700,
-                letterSpacing: "0.08em",
-                textTransform: "uppercase",
-                color: "var(--app-accent)",
-                marginBottom: 8,
-              }}
-            >
-              {feature.tag}
-            </div>
-            <h3
-              className="dof-display"
-              style={{ fontSize: 19, fontWeight: 700, margin: "0 0 10px", color: "var(--app-ink)" }}
-            >
-              {feature.title}
+        <div className="grid grid-cols-1 items-stretch gap-4 lg:grid-cols-2 lg:gap-6">
+          <div className="flex flex-col gap-4 rounded-[16px] border border-dashed border-app-line bg-transparent p-[18px] lg:p-6">
+            <h3 className="font-serif text-[20px] font-bold leading-[1.3] text-app-ink lg:text-[22px]">
+              Khi mục tiêu còn mơ hồ
             </h3>
-            <p style={{ fontSize: 14, lineHeight: 1.55, color: "var(--app-ink-soft)", margin: 0 }}>{feature.body}</p>
-          </EditorialCard>
-        ))}
+            <div className="flex flex-col gap-3">
+              {BEFORE_ITEMS.map((item) => (
+                <div key={item} className="flex items-start gap-2.5 text-[15px] text-app-ink-muted">
+                  <X className="mt-0.5 size-5 shrink-0" strokeWidth={1.8} aria-hidden="true" />
+                  <span>{item}</span>
+                </div>
+              ))}
+            </div>
+          </div>
+
+          <div className="flex flex-col gap-4 rounded-[16px] border-2 border-app-accent bg-app-surface p-[18px] lg:p-6">
+            <h3 className="font-serif text-[20px] font-bold leading-[1.3] text-app-ink lg:text-[22px]">
+              Khi có kế hoạch 12 tuần
+            </h3>
+            <div className="flex flex-col gap-3">
+              {AFTER_ITEMS.map((item) => (
+                <div key={item} className="flex items-start gap-2.5 text-[15px] text-app-ink">
+                  <Check className="mt-0.5 size-5 shrink-0 text-app-accent" strokeWidth={2} aria-hidden="true" />
+                  <span>{item}</span>
+                </div>
+              ))}
+            </div>
+          </div>
+        </div>
       </div>
     </section>
   );
@@ -577,173 +330,87 @@ function WhySection() {
 
 function CtaSection({ onStart, onStartIntent }: Pick<PublicVisitorDeferredSectionsProps, "onStart" | "onStartIntent">) {
   return (
-    <section id="cta" className="dof-defer-section" style={{ ...SECTION, padding: "48px 24px 72px", ...scrollAnchor }}>
-      <EditorialCard tone="accent" padding="lg" className="!p-14 overflow-hidden" style={{ borderRadius: 28 }}>
-        <div
-          style={{
-            position: "absolute",
-            top: -40,
-            right: -30,
-            width: 200,
-            height: 200,
-            borderRadius: "50%",
-            background: "color-mix(in srgb, var(--app-highlight) 16%, transparent)",
-          }}
-        />
-        <div
-          style={{
-            position: "absolute",
-            bottom: -60,
-            left: "30%",
-            width: 160,
-            height: 160,
-            borderRadius: "50%",
-            background: "color-mix(in srgb, var(--app-energy) 14%, transparent)",
-          }}
-        />
-        <div
-          style={{
-            position: "relative",
-            zIndex: 1,
-            display: "flex",
-            flexWrap: "wrap",
-            gap: 32,
-            alignItems: "center",
-            justifyContent: "space-between",
-          }}
-        >
-          <div style={{ maxWidth: "30ch" }}>
-            <Eyebrow tone="muted" style={{ color: "var(--app-highlight)", marginBottom: 14 }}>
-              Gửi lời chào tới tương lai
-            </Eyebrow>
-            <h2
-              className="dof-display dof-cta-title"
-              style={{ fontWeight: 800, lineHeight: 1, letterSpacing: "-0.03em", margin: "0 0 14px" }}
-            >
-              Bắt đầu chu kỳ 12 tuần của bạn
-            </h2>
-            <p style={{ fontSize: 15, lineHeight: 1.55, color: "#D6E4CE", margin: 0 }}>
-              Dành vài phút thiết lập lộ trình hành động 12 tuần ngay hôm nay.
-            </p>
-          </div>
-          <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
-            <PillButton
-              variant="highlight"
-              size="lg"
-              onClick={onStart}
-              onFocus={onStartIntent}
-              onPointerDown={onStartIntent}
-              onPointerEnter={onStartIntent}
-              onTouchStart={onStartIntent}
-            >
-              Thiết lập chu kỳ 12 tuần ngay →
-            </PillButton>
-            <p
-              style={{
-                fontSize: 12.5,
-                color: "#D6E4CE",
-                textAlign: "center",
-                margin: 0,
-                display: "flex",
-                alignItems: "center",
-                justifyContent: "center",
-                gap: 7,
-              }}
-            >
-              <span style={{ width: 5, height: 5, borderRadius: "50%", background: "var(--app-highlight)" }} />
-              Nhận ngay việc làm hôm nay để khởi động
-            </p>
-          </div>
+    <section id="cta" className="dof-defer-section bg-[var(--app-band)] text-white">
+      <div className="mx-auto flex max-w-[1440px] flex-col gap-6 px-5 py-9 lg:flex-row lg:items-center lg:justify-between lg:px-[120px] lg:py-[72px]">
+        <div>
+          <h2 className="font-serif text-[29px] font-bold leading-[1.15] tracking-[-0.02em] text-white lg:text-[38px]">
+            Tuần 1 có thể bắt đầu hôm nay
+          </h2>
+          <p className="mt-2 text-[16px] text-[#C4DACB]">
+            Gói Miễn phí đủ cho một chu kỳ 12 tuần trọn vẹn.
+          </p>
         </div>
-      </EditorialCard>
+        <Button
+          type="button"
+          variant="lime"
+          size="lg"
+          onClick={onStart}
+          onFocus={onStartIntent}
+          onPointerDown={onStartIntent}
+          onPointerEnter={onStartIntent}
+          onTouchStart={onStartIntent}
+          className="w-full sm:w-auto"
+        >
+          Tạo kế hoạch miễn phí
+        </Button>
+      </div>
     </section>
   );
 }
 
 function FooterSection() {
   return (
-    <footer className="dof-defer-section" style={{ borderTop: "1px solid var(--app-line)", padding: "40px 24px" }}>
-      <div
-        style={{
-          ...SECTION,
-          display: "flex",
-          flexWrap: "wrap",
-          gap: 20,
-          alignItems: "center",
-          justifyContent: "space-between",
-        }}
-      >
-        <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
-          <span
-            className="dof-display"
-            style={{
-              width: 30,
-              height: 30,
-              borderRadius: 9,
-              background: "var(--app-accent)",
-              display: "flex",
-              alignItems: "center",
-              justifyContent: "center",
-              color: "var(--app-highlight)",
-              fontWeight: 800,
-              fontSize: 16,
-              transform: "rotate(-6deg)",
-            }}
-          >
-            D
-          </span>
-          <span style={{ fontSize: 13.5, color: "var(--app-ink-soft)", fontWeight: 500, maxWidth: "42ch" }}>
-            Một chỗ tĩnh để lập kế hoạch 12 tuần, nhìn lại tuần sống và sống có chủ đích hơn mỗi ngày.
-          </span>
+    <footer className="dof-defer-section border-t border-app-line bg-app-surface">
+      <div className="mx-auto flex max-w-[1440px] flex-col items-start justify-between gap-6 px-5 py-7 lg:flex-row lg:items-center lg:px-[120px] lg:py-9">
+        <div>
+          <BrandLogo />
+          <p className="mt-1.5 text-[15px] text-app-ink-muted">Lập kế hoạch 12 tuần, làm mỗi ngày một việc.</p>
         </div>
-        <nav
-          aria-label="Liên kết pháp lý và hỗ trợ"
-          style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: "10px 14px" }}
-        >
-          {FOOTER_TRUST_LINKS.map((link) => (
+
+        <div className="flex flex-col items-start gap-4 lg:items-end">
+          <nav
+            aria-label="Liên kết pháp lý và hỗ trợ"
+            className="flex flex-wrap items-center gap-x-6 gap-y-2 text-[15px] font-medium text-app-ink"
+          >
+            {FOOTER_TRUST_LINKS.map((link) => (
+              <a key={link.label} href={link.href} className="transition-colors hover:text-app-accent">
+                {link.label}
+              </a>
+            ))}
+          </nav>
+
+          <div className="flex items-center gap-3">
             <a
-              key={link.label}
-              href={link.href}
-              style={{ fontSize: 12.5, color: "var(--app-ink-soft)", fontWeight: 600, textDecoration: "none" }}
+              href="https://www.tiktok.com/@dofexe201"
+              target="_blank"
+              rel="noopener noreferrer"
+              aria-label="TikTok"
+              className="dof-social-link"
             >
-              {link.label}
+              <span className="sr-only">TikTok</span>
+              <TikTokIcon size={16} />
             </a>
-          ))}
-        </nav>
-        <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 12 }}>
-          <a
-            href="https://www.tiktok.com/@dofexe201"
-            target="_blank"
-            rel="noopener noreferrer"
-            aria-label="TikTok"
-            className="dof-social-link"
-          >
-            <span className="sr-only">TikTok</span>
-            <TikTokIcon size={18} />
-          </a>
-          <a
-            href="https://www.instagram.com/dearourfuture"
-            target="_blank"
-            rel="noopener noreferrer"
-            aria-label="Instagram"
-            className="dof-social-link"
-          >
-            <span className="sr-only">Instagram</span>
-            <InstagramIcon size={18} />
-          </a>
-          <a
-            href="https://www.facebook.com/profile.php?id=61589773962146"
-            target="_blank"
-            rel="noopener noreferrer"
-            aria-label="Facebook"
-            className="dof-social-link"
-          >
-            <span className="sr-only">Facebook</span>
-            <FacebookIcon size={18} />
-          </a>
-          <span style={{ fontSize: 12.5, color: "var(--app-ink-soft)" }}>
-            © 2026 Dear Our Future · local-first 12-Week Year
-          </span>
+            <a
+              href="https://www.instagram.com/dearourfuture"
+              target="_blank"
+              rel="noopener noreferrer"
+              aria-label="Instagram"
+              className="dof-social-link"
+            >
+              <span className="sr-only">Instagram</span>
+              <InstagramIcon size={16} />
+            </a>
+            <a
+              href="https://www.facebook.com/profile.php?id=61589773962146"
+              target="_blank"
+              rel="noopener noreferrer"
+              aria-label="Facebook"
+              className="dof-social-link"
+            >
+              <span className="sr-only">Facebook</span>
+              <FacebookIcon size={16} />
+            </a>
+          </div>
         </div>
       </div>
     </footer>
@@ -757,10 +424,10 @@ export function PublicVisitorDeferredSections({ onStart, onStartIntent, onReady 
 
   return (
     <>
+      <HowItWorksSection />
       <GoalPreviewSection />
+      <CompanionsSection />
       <BeforeAfterSection />
-      <RoadmapSection />
-      <WhySection />
       <CtaSection onStart={onStart} onStartIntent={onStartIntent} />
     </>
   );

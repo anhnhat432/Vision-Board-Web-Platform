@@ -682,6 +682,33 @@ export function getTwelveWeekWeekRange(system: TwelveWeekSystem, weekNumber: num
   };
 }
 
+/**
+ * Computes the actual calendar date (YYYY-MM-DD) for `reviewDay` inside the given week range,
+ * rather than assuming reviewDay always falls on `weekRange.end`.
+ */
+export function getTwelveWeekReviewDateInWeek(
+  weekRange: { start: string; end: string } | null | undefined,
+  reviewDay: string | number | undefined,
+): string | null {
+  if (!weekRange?.start) return null;
+  const startDate = parseCalendarDate(weekRange.start);
+  if (!startDate) return null;
+  const targetDayIndex = getReviewDayIndex(String(reviewDay ?? "Sunday"));
+  const offset = (targetDayIndex - startDate.getDay() + 7) % 7;
+  return formatDateInputValue(addCalendarDays(startDate, offset));
+}
+
+/**
+ * Strips redundant "/tuần" or "mỗi tuần" suffix from a lead-indicator unit
+ * so weekly displays do not produce "buổi/tuần mỗi tuần" or "1 trên 5 buổi/tuần".
+ */
+export function stripPerWeekUnitSuffix(unit: string | undefined, fallback = "lần"): string {
+  const trimmed = (unit ?? "").trim();
+  if (!trimmed) return fallback;
+  const cleaned = trimmed.replace(/\s*(?:\/\s*tuần|mỗi\s+tuần)$/i, "").trim();
+  return cleaned || fallback;
+}
+
 export function getTwelveWeekTasksForWeek(system: TwelveWeekSystem, weekNumber: number): TwelveWeekTaskInstance[] {
   return system.taskInstances.filter((task) => task.weekNumber === weekNumber);
 }

@@ -43,11 +43,11 @@ describe("production smoke harness guards", () => {
     expect(smokeScript).toContain('[data-tour-id="twelve-week-tab-week"]');
     expect(smokeScript).toContain('[data-testid="weekly-review-shell"]');
     expect(smokeScript).toContain('await ensureWeeklyReviewFormVisible(page);');
-    expect(smokeScript).toContain('tryClickButtonByNormalizedText(page, "bat dau review som")');
+    expect(smokeScript).toContain('tryClickButtonByNormalizedText(page, "danh gia som")');
     expect(smokeScript).toContain('tryClickButtonByNormalizedText(page, "chinh sua danh gia")');
     expect(smokeScript).toContain("Prepared weekly review smoke form");
     expect(smokeScript).toContain('await tryClickButtonByNormalizedText(page, "van luu som");');
-    expect(smokeScript).toContain('await clickButtonByNormalizedText(page, "luu review");');
+    expect(smokeScript).toContain('await clickButtonByNormalizedText(page, "luu danh gia");');
   });
 
   it("treats previous commitment classification as optional in the short review flow", () => {
@@ -64,7 +64,7 @@ describe("production smoke harness guards", () => {
       'const weeklyMainObstacleInput = page.locator("#weekly-main-obstacle:visible").first();',
     );
     const nextInputIndex = smokeScript.indexOf('const weeklyNextCommitmentsInput = page.locator("#weekly-next-commitments:visible").first();');
-    const submitIndex = smokeScript.indexOf('await clickButtonByNormalizedText(page, "luu review");');
+    const submitIndex = smokeScript.indexOf('await clickButtonByNormalizedText(page, "luu danh gia");');
 
     expect(keepInputIndex).toBeGreaterThan(0);
     expect(obstacleInputIndex).toBeGreaterThan(keepInputIndex);
@@ -120,8 +120,8 @@ describe("production smoke harness guards", () => {
     expect(smokeScript).toContain("async function submitBillingConfirmCheckout(page)");
     expect(smokeScript).toContain("#receipt-email");
     expect(smokeScript).toContain('input[type="checkbox"]');
-    expect(smokeScript).toContain('await waitForEnabledButtonByNormalizedText(page, "xac nhan va tao thanh toan");');
-    expect(smokeScript).toContain('await clickButtonByNormalizedText(page, "xac nhan va tao thanh toan");');
+    expect(smokeScript).toContain('await waitForEnabledButtonByNormalizedText(page, "toi trang thanh toan");');
+    expect(smokeScript).toContain('await clickButtonByNormalizedText(page, "toi trang thanh toan");');
     expect(smokeScript).toContain("Submitted billing checkout confirmation form");
 
     const submitIndex = smokeScript.indexOf("await submitBillingConfirmCheckout(page);");
@@ -239,6 +239,7 @@ describe("production smoke harness guards", () => {
     expect(smokeScript).toContain('if (!resetCardAlreadyVisible) {');
     expect(smokeScript).toContain("return clicked;");
     expect(quickSmokeScript).toContain("const resetCardAlreadyVisible =");
+    expect(smokeScript).toContain('Boolean(findButton("gui lien ket"))');
     expect(smokeScript).toContain("#login-email");
     expect(smokeScript).toContain("#reset-email");
     expect(smokeScript).toContain("#login-confirm-password");

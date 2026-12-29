@@ -127,7 +127,7 @@ export function WeeklyReviewForm({
     : "Tuần sau bạn muốn thay đổi điều gì?";
 
   return (
-    <div className="space-y-5 sm:space-y-6">
+    <div className="-mb-[84px] space-y-5 sm:space-y-6 md:mb-0">
       <section
         data-testid="weekly-review-context"
         className="rounded-[var(--app-radius-card-lg)] border border-app-line/70 bg-app-surface p-4 shadow-[var(--app-shadow-card)] sm:p-6"
@@ -189,7 +189,7 @@ export function WeeklyReviewForm({
               rows={3}
               className="mt-3 rounded-xl border-app-line-strong bg-app-surface text-sm"
               value={weeklyForm.keepTactic}
-              placeholder={isNoTaskWeek ? "Ví dụ: Mình đã dành được một khoảng yên tĩnh để nghĩ lại hướng đi." : "Ví dụ: Deep work buổi sáng trước khi mở tin nhắn."}
+              placeholder={isNoTaskWeek ? "Ví dụ: Mình đã dành được một khoảng yên tĩnh để nghĩ lại hướng đi." : "Ví dụ: Làm việc sâu buổi sáng trước khi mở tin nhắn."}
               onChange={(event) => onWeeklyFormChange("keepTactic", event.target.value)}
             />
           </div>
@@ -225,7 +225,7 @@ export function WeeklyReviewForm({
               3. {questionThree}
             </Label>
             <p className="mt-1 text-xs leading-relaxed text-app-ink-muted">
-              Chọn 1-3 thay đổi đủ cụ thể. Review sẽ lưu trước; plan chỉ đổi sau bước xác nhận riêng.
+              Chọn 1-3 thay đổi đủ cụ thể. Đánh giá sẽ lưu trước; kế hoạch chỉ đổi sau bước xác nhận riêng.
             </p>
             <NextWeekCommitmentsEditor
               value={nextWeekCommitments}
@@ -348,12 +348,12 @@ export function WeeklyReviewForm({
           )}
           <Button
             type="button"
-            className="min-h-11 bg-app-warm text-white hover:bg-app-warm-hover"
+            className="min-h-11 bg-app-accent text-[var(--app-ink-on-accent)] hover:bg-app-accent-hover"
             onClick={onSaveWeeklyReview}
             disabled={isSavingReview || !canSubmitWeeklyReview}
             aria-busy={isSavingReview}
           >
-            {isSavingReview ? "Đang lưu…" : "Lưu review"}
+            {isSavingReview ? "Đang lưu…" : "Lưu đánh giá"}
           </Button>
         </div>
       </section>
@@ -383,7 +383,7 @@ export function WeeklyReviewForm({
 
       <div
         data-testid="weekly-review-mobile-sticky-cta"
-        className="fixed bottom-[calc(5rem+env(safe-area-inset-bottom))] left-0 right-0 z-40 border-t border-app-line/80 bg-app-surface/95 px-4 pb-4 pt-3 shadow-[0_-18px_40px_-30px_rgba(23,21,15,0.45)] backdrop-blur-md md:hidden"
+        className="fixed bottom-[calc(71px+env(safe-area-inset-bottom))] left-0 right-0 z-40 border-t border-app-line/80 bg-app-surface/95 px-4 pb-4 pt-3 shadow-[0_-18px_40px_-30px_rgba(23,21,15,0.45)] backdrop-blur-md md:hidden"
       >
         <div className="mx-auto flex w-full max-w-[42rem] flex-col gap-2.5">
           <div className="flex items-start justify-between gap-3 text-[11px] font-semibold text-app-ink-muted">
@@ -395,7 +395,7 @@ export function WeeklyReviewForm({
           <Button
             type="button"
             size="lg"
-            className="min-h-12 w-full rounded-xl bg-app-warm text-sm font-bold text-white hover:bg-app-warm-hover"
+            className="min-h-12 w-full rounded-xl bg-app-accent text-sm font-bold text-[var(--app-ink-on-accent)] hover:bg-app-accent-hover"
             onClick={onSaveWeeklyReview}
             disabled={isSavingReview || !canSubmitWeeklyReview}
             aria-busy={isSavingReview}
@@ -406,7 +406,7 @@ export function WeeklyReviewForm({
                 Đang lưu…
               </>
             ) : (
-              "Lưu review"
+              "Lưu đánh giá"
             )}
           </Button>
         </div>

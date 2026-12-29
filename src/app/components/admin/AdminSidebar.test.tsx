@@ -5,13 +5,13 @@ import { describe, expect, it, vi } from "vitest";
 import { AdminSidebar, getAdminNavGroups, getAdminNavItems } from "./AdminSidebar";
 
 describe("AdminSidebar", () => {
-  it("groups every real-mode destination in the approved order", () => {
+  it("groups every real-mode destination in Vietnamese and hides sales report in demo mode", () => {
     expect(getAdminNavGroups("real").map((group) => [group.label, group.items.map((item) => item.label)])).toEqual([
       ["Tổng quan", ["Tổng quan"]],
-      ["Khách hàng", ["Người dùng", "Subscription", "Email"]],
-      ["Kinh doanh", ["Báo cáo kinh doanh", "Thanh toán", "Hoàn tiền", "Giảm giá"]],
-      ["Vận hành", ["Đơn hàng", "Catalog"]],
-      ["Hệ thống", ["Cài đặt", "Audit Logs"]],
+      ["Đơn và thanh toán", ["Đơn hàng", "Thanh toán", "Hoàn tiền"]],
+      ["Báo cáo và khách hàng", ["Báo cáo", "Người dùng", "Gói đăng ký", "Email"]],
+      ["Cửa hàng", ["Sản phẩm kit", "Giảm giá"]],
+      ["Hệ thống", ["Cài đặt", "Nhật ký hệ thống"]],
     ]);
 
     expect(getAdminNavItems("demo").some((item) => item.to === "/admin/reports/sales")).toBe(false);
@@ -24,23 +24,19 @@ describe("AdminSidebar", () => {
       </MemoryRouter>,
     );
 
-    expect(screen.getByRole("heading", { name: "Kinh doanh" })).toBeInTheDocument();
     const paymentLink = screen.getByRole("link", { name: /Thanh toán/ });
     expect(paymentLink).toHaveAttribute("aria-current", "page");
     expect(within(paymentLink).getByText("3")).toBeInTheDocument();
   });
 
-  it("renders each group title as a distinct editorial marker", () => {
+  it("renders the return-to-app link and admin sign-out action", () => {
     render(
       <MemoryRouter initialEntries={["/admin/dashboard"]}>
         <AdminSidebar email="admin@example.com" onLogout={vi.fn()} />
       </MemoryRouter>,
     );
 
-    for (const name of ["Tổng quan", "Khách hàng", "Kinh doanh", "Vận hành", "Hệ thống"]) {
-      const heading = screen.getByRole("heading", { level: 2, name });
-      expect(heading).toHaveClass("border-app-line/60", "bg-app-bg-subtle/70", "text-app-ink-soft");
-      expect(heading.querySelector("span[aria-hidden='true']")).toHaveClass("bg-app-accent");
-    }
+    expect(screen.getByRole("link", { name: "Về ứng dụng" })).toHaveAttribute("href", "/dashboard");
+    expect(screen.getByRole("button", { name: "Đăng xuất" })).toBeInTheDocument();
   });
 });

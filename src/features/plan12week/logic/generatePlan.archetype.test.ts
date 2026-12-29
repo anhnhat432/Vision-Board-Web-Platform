@@ -91,7 +91,7 @@ describe("generate12WeekPlan - financial_goal", () => {
     const combined = `${plan.weeks[0].focus} ${plan.weeks[0].expectedOutput}`.toLowerCase();
     expect(combined).toMatch(/tracking|tự động|tiết kiệm/i);
     const metricNames = plan.weeks[0].leadMetrics.map((m) => m.name.toLowerCase()).join(" ");
-    expect(metricNames).toMatch(/track|chuyển khoản|review/i);
+    expect(metricNames).toMatch(/track|chuyển khoản|rà soát|đánh giá/i);
   });
 });
 

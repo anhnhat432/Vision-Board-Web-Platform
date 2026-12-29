@@ -69,8 +69,8 @@ function StepList({ userData, density = "comfortable" }: { userData: UserData; d
               className={cn(
                 "mt-0.5 flex shrink-0 items-center justify-center rounded-[var(--r-pill)] font-semibold",
                 compact ? "h-7 w-7 text-xs" : "h-8 w-8 text-sm",
-                step.completed && "bg-app-status-success text-white",
-                step.id === progress.nextStep?.id && "bg-app-accent text-white",
+                step.completed && "bg-app-status-success text-[var(--app-ink-on-accent)]",
+                step.id === progress.nextStep?.id && "bg-app-accent text-[var(--app-ink-on-accent)]",
                 !step.completed && step.id !== progress.nextStep?.id && "bg-app-bg text-app-ink-soft",
               )}
             >
@@ -132,7 +132,7 @@ export function NewUserGuideBanner({ userData, variant = "full", onOpenGuide }: 
   const badgeClass = "border-app-line bg-app-bg text-app-ink-soft";
   const demoBadgeClass = "border-app-warm-border bg-app-warm/30 text-app-warm-strong";
   const descriptionClass = "text-app-ink-soft";
-  const primaryButtonClass = "w-full justify-center bg-app-accent text-white hover:bg-app-ink sm:w-auto";
+  const primaryButtonClass = "w-full justify-center bg-app-accent text-[var(--app-ink-on-accent)] hover:bg-app-accent-hover sm:w-auto";
   const secondaryButtonClass =
     "w-full justify-center border-app-line bg-app-surface text-app-ink hover:bg-app-bg sm:w-auto";
   const ghostButtonClass = "w-full justify-center text-app-ink-muted hover:bg-app-bg hover:text-app-ink sm:w-auto";

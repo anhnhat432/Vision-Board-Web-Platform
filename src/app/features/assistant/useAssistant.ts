@@ -836,13 +836,13 @@ export function useAssistant(options?: UseAssistantOptions) {
     const welcomeMessage: Message = {
       id: crypto.randomUUID(),
       role: "assistant",
-      content: `Chào bạn 👋 Mình là **Cú**, trợ lý 12-week của bạn trong Vision Board.
+      content: `Chào bạn 👋 Mình là **Cú**, trợ lý kế hoạch 12 tuần của bạn trong Dear Our Future.
 
 Mình có thể giúp bạn:
 - Xem việc cần làm hôm nay
 - Tóm tắt tiến độ tuần này
-- Gợi ý reflection cuối tuần
-- Giải thích các khái niệm như SMART, OKR, 12-week
+- Gợi ý nhật ký cuối tuần
+- Giải thích các khái niệm như SMART, OKR, 12 tuần
 
 Bạn cứ thoải mái hỏi mình bất cứ gì về kế hoạch của bạn.`,
       createdAt: Date.now(),

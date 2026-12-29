@@ -1,7 +1,9 @@
-import { lazy, Suspense, type CSSProperties, useCallback, useEffect, useRef, useState } from "react";
+import { Volume2 } from "lucide-react";
+import { lazy, Suspense, useCallback, useEffect, useRef, useState } from "react";
 
-import { EditorialCard, Eyebrow, HighlightMark, PillButton } from "@/app/components/ui/editorial";
-import { LazyMamCompanion } from "@/app/features/pet/LazyMamCompanion";
+import { BrandLogo } from "@/app/components/shared/MascotArtwork";
+import { TwelveWeekPath } from "@/app/components/shared/TwelveWeekVisuals";
+import { Button } from "@/app/components/ui/button";
 import { loadWithChunkReload } from "@/app/utils/chunkLoad";
 
 import "./PublicVisitorView.css";
@@ -21,10 +23,9 @@ const MindfulPlayer = lazy(async () => {
   return { default: module.MindfulPlayer };
 });
 
-const BACKGROUND_DEFERRED_LOAD_MS = 8_400;
-const DEFERRED_SECTION_ROOT_MARGIN = "96px 0px";
+const BACKGROUND_DEFERRED_LOAD_MS = 1_200;
+const DEFERRED_SECTION_ROOT_MARGIN = "240px 0px";
 const LANDING_WIDGET_DEFER_MS = 14_000;
-const LANDING_MASCOT_DEFER_MS = 16_000;
 
 interface NavigatorWithConnection extends Navigator {
   connection?: {
@@ -42,15 +43,6 @@ interface PublicVisitorViewProps {
   onSignIn: () => void;
   onSignUp: () => void;
 }
-
-const JOURNEY_STEPS = [
-  { n: "1", title: "Tầm nhìn", caption: "Bảng ước mơ trực quan", active: false },
-  { n: "2", title: "Mục tiêu", caption: "Chuẩn SMART đo được", active: false },
-  { n: "3", title: "Kế hoạch", caption: "Lộ trình 12 tuần", active: false },
-  { n: "4", title: "Hành động", caption: "Việc Today mỗi sáng", active: true },
-] as const;
-
-const SECTION: CSSProperties = { maxWidth: 1200, margin: "0 auto" };
 
 function scrollToId(id: string) {
   document.getElementById(id)?.scrollIntoView({ behavior: "auto", block: "start" });
@@ -78,16 +70,14 @@ function useLandingDeferredSections() {
     let observer: IntersectionObserver | null = null;
     const loadWhenIdle = () => {
       if ("requestIdleCallback" in window) {
-        idleHandle = window.requestIdleCallback(loadDeferredSections, { timeout: 2_800 });
+        idleHandle = window.requestIdleCallback(loadDeferredSections, { timeout: 1_800 });
         return;
       }
-
       loadDeferredSections();
     };
     const sentinel = sentinelRef.current;
     const canObserveSentinel = Boolean(sentinel && "IntersectionObserver" in window);
-    const shouldAutoHydrate = !canObserveSentinel && !shouldAvoidBackgroundHydration();
-    const timerId = shouldAutoHydrate ? window.setTimeout(loadWhenIdle, BACKGROUND_DEFERRED_LOAD_MS) : null;
+    const timerId = window.setTimeout(loadWhenIdle, BACKGROUND_DEFERRED_LOAD_MS);
 
     if (sentinel && canObserveSentinel) {
       observer = new IntersectionObserver(
@@ -102,9 +92,7 @@ function useLandingDeferredSections() {
     }
 
     return () => {
-      if (timerId !== null) {
-        window.clearTimeout(timerId);
-      }
+      window.clearTimeout(timerId);
       observer?.disconnect();
       if (idleHandle !== null && "cancelIdleCallback" in window) {
         window.cancelIdleCallback(idleHandle);
@@ -117,10 +105,11 @@ function useLandingDeferredSections() {
 
 function DeferredSectionsFallback() {
   return (
-    <div className="dof-deferred-fallback" style={{ ...SECTION, padding: "40px 24px 72px" }} aria-hidden="true">
-      <div />
-      <div />
-      <div />
+    <div className="mx-auto max-w-[1200px] px-5 py-12 lg:px-10" aria-hidden="true">
+      <div className="grid gap-6 md:grid-cols-2">
+        <div className="h-44 rounded-[16px] border border-app-line bg-app-surface" />
+        <div className="h-44 rounded-[16px] border border-app-line bg-app-surface" />
+      </div>
     </div>
   );
 }
@@ -129,11 +118,13 @@ function MindfulPlayerFallback({ onWarmLoad }: { onWarmLoad?: () => void }) {
   return (
     <span
       aria-hidden="true"
-      className="h-9 w-9 shrink-0 rounded-full border border-app-line bg-app-surface"
+      className="inline-flex size-10 shrink-0 items-center justify-center rounded-[10px] text-app-ink-muted transition-colors hover:bg-app-bg-subtle hover:text-app-ink"
       onPointerDown={onWarmLoad}
       onPointerEnter={onWarmLoad}
       onTouchStart={onWarmLoad}
-    />
+    >
+      <Volume2 className="size-5" strokeWidth={1.8} />
+    </span>
   );
 }
 
@@ -150,7 +141,6 @@ function LandingMindfulPlayerSlot() {
         idleHandle = window.requestIdleCallback(warmLoad, { timeout: 1_800 });
         return;
       }
-
       warmLoad();
     }, LANDING_WIDGET_DEFER_MS);
 
@@ -174,7 +164,7 @@ function LandingMindfulPlayerSlot() {
 }
 
 export function PublicVisitorView({
-  isDemo: _isDemo,
+  isDemo,
   hasLocalData,
   onStart,
   onStartIntent,
@@ -184,8 +174,9 @@ export function PublicVisitorView({
 }: PublicVisitorViewProps) {
   const { sentinelRef, shouldLoadDeferredSections, loadDeferredSections } = useLandingDeferredSections();
   const [pendingScrollId, setPendingScrollId] = useState<string | null>(null);
+
   const handleDeferredScroll = useCallback(
-    (id: "how" | "why") => {
+    (id: "how" | "examples" | "why") => {
       const target = document.getElementById(id);
       if (target) {
         target.scrollIntoView({ behavior: "auto", block: "start" });
@@ -197,6 +188,7 @@ export function PublicVisitorView({
     },
     [loadDeferredSections],
   );
+
   const handleDeferredSectionsReady = useCallback(() => {
     if (!pendingScrollId || typeof window === "undefined") return;
 
@@ -208,183 +200,91 @@ export function PublicVisitorView({
 
   return (
     <div className="dof-landing">
-      {/* HEADER */}
-      <header
-        style={{
-          position: "sticky",
-          top: 0,
-          zIndex: 50,
-          background: "var(--app-bg)",
-          borderBottom: "1px solid var(--app-line)",
-        }}
-      >
-        <div
-          className="dof-topbar"
-          style={{
-            ...SECTION,
-            padding: "14px 24px",
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "space-between",
-            gap: 16,
-          }}
-        >
+      {/* Top public header (.pt) */}
+      <header className="sticky top-0 z-50 border-b border-app-line bg-app-surface">
+        <div className="mx-auto flex h-16 max-w-[1440px] items-center justify-between gap-2 px-3 sm:gap-4 sm:px-5 lg:h-[76px] lg:px-10">
           <button
             type="button"
-            className="dof-brand"
             onClick={() => scrollToId("top")}
-            style={{
-              display: "flex",
-              alignItems: "center",
-              gap: 10,
-              border: "none",
-              background: "transparent",
-              cursor: "pointer",
-              padding: 0,
-              color: "var(--app-ink)",
-            }}
             aria-label="Về đầu trang Dear Our Future"
+            className="flex min-w-0 shrink items-center rounded-[10px] py-1 text-left"
           >
-            <span
-              className="dof-display"
-              style={{
-                width: 34,
-                height: 34,
-                borderRadius: 10,
-                background: "var(--app-accent)",
-                display: "flex",
-                alignItems: "center",
-                justifyContent: "center",
-                color: "var(--app-highlight)",
-                fontWeight: 800,
-                fontSize: 18,
-                transform: "rotate(-6deg)",
-              }}
-            >
-              D
-            </span>
-            <span
-              className="dof-display dof-brand-name"
-              style={{ fontWeight: 700, fontSize: 17, letterSpacing: "-0.02em" }}
-            >
-              Dear Our Future
-            </span>
+            <BrandLogo compact className="gap-2 sm:gap-2.5 [&>span:last-child]:text-[15px] sm:[&>span:last-child]:text-[17px]" />
           </button>
-          <nav className="dof-nav" style={{ display: "flex", alignItems: "center", gap: 18 }}>
-            <span className="dof-nav-anchors" style={{ display: "flex", alignItems: "center", gap: 22 }}>
-              <button
-                type="button"
-                onClick={() => handleDeferredScroll("how")}
-                onFocus={loadDeferredSections}
-                onPointerEnter={loadDeferredSections}
-                style={navLinkStyle}
-                className="dof-navlink"
-              >
-                Cách hoạt động
-              </button>
-              <button
-                type="button"
-                onClick={() => handleDeferredScroll("why")}
-                onFocus={loadDeferredSections}
-                onPointerEnter={loadDeferredSections}
-                style={navLinkStyle}
-                className="dof-navlink"
-              >
-                Vì sao
-              </button>
-            </span>
-            <span className="dof-nav-actions" style={{ display: "flex", alignItems: "center", gap: 10 }}>
-              {/* Âm thanh tập trung — tính năng sẵn có của app, giữ trên landing */}
-              <span className="dof-mindful-slot">
-                <LandingMindfulPlayerSlot />
-              </span>
-              <button
-                type="button"
-                onClick={onSignIn}
-                onFocus={onAuthIntent}
-                onPointerDown={onAuthIntent}
-                onPointerEnter={onAuthIntent}
-                onTouchStart={onAuthIntent}
-                style={navLinkStyle}
-                className="dof-navlink"
-              >
-                Đăng nhập
-              </button>
-              <button
-                type="button"
-                className="dof-signup-pill"
-                onClick={onSignUp}
-                onFocus={onAuthIntent}
-                onPointerDown={onAuthIntent}
-                onPointerEnter={onAuthIntent}
-                onTouchStart={onAuthIntent}
-                style={signupPillStyle}
-              >
-                Đăng ký
-              </button>
-            </span>
+
+          <nav aria-label="Điều hướng giới thiệu" className="hidden items-center gap-8 md:flex">
+            <button
+              type="button"
+              onClick={() => handleDeferredScroll("how")}
+              onFocus={loadDeferredSections}
+              onPointerEnter={loadDeferredSections}
+              className="text-[15px] font-medium text-app-ink transition-colors hover:text-app-accent"
+            >
+              Cách hoạt động
+            </button>
+            <a
+              href="/billing/plan"
+              className="text-[15px] font-medium text-app-ink transition-colors hover:text-app-accent"
+            >
+              Gói Plus
+            </a>
+            <a
+              href="/help"
+              className="text-[15px] font-medium text-app-ink transition-colors hover:text-app-accent"
+            >
+              Trợ giúp
+            </a>
           </nav>
+
+          <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
+            <span className="hidden md:inline-flex">
+              <LandingMindfulPlayerSlot />
+            </span>
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={onSignIn}
+              onFocus={onAuthIntent}
+              onPointerDown={onAuthIntent}
+              onPointerEnter={onAuthIntent}
+              onTouchStart={onAuthIntent}
+              className="px-2.5 text-[13px] text-app-accent border-app-line bg-app-surface hover:bg-app-bg-subtle sm:px-3.5 sm:text-[14px]"
+            >
+              Đăng nhập
+            </Button>
+            <Button
+              type="button"
+              size="sm"
+              onClick={onStart}
+              onFocus={onStartIntent}
+              onPointerDown={onStartIntent}
+              onPointerEnter={onStartIntent}
+              onTouchStart={onStartIntent}
+              className="px-3 text-[13px] sm:px-3.5 sm:text-[14px]"
+            >
+              Bắt đầu
+            </Button>
+          </div>
         </div>
       </header>
 
       <span id="top" />
 
       <div>
-        {/* HERO */}
-        <section style={{ ...SECTION, padding: "56px 24px 40px" }}>
-          <div
-            className="dof-up"
-            style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 22, flexWrap: "wrap" }}
-          >
-            <span
-              style={{
-                display: "inline-flex",
-                alignItems: "center",
-                gap: 7,
-                background: "var(--app-accent)",
-                color: "var(--app-highlight)",
-                fontSize: 11,
-                fontWeight: 700,
-                letterSpacing: "0.14em",
-                textTransform: "uppercase",
-                padding: "7px 14px",
-                borderRadius: 999,
-              }}
-            >
-              ★ Dear Our Future
-            </span>
-            <span style={{ fontSize: 13, color: "var(--app-ink-soft)", fontWeight: 500 }}>
-              Dành cho người trẻ có hoài bão nhưng dễ mất đà.
-            </span>
-          </div>
-
-          <div className="dof-hero-grid">
-            <div className="dof-up" style={{ animationDelay: ".06s" }}>
-              <h1
-                className="dof-display dof-hero-title"
-                style={{ fontWeight: 800, lineHeight: 0.98, letterSpacing: "-0.035em", margin: "0 0 24px" }}
-              >
-                Biến ước mơ{" "}
-                <br />
-                thành <HighlightMark>kế hoạch</HighlightMark>{" "}
-                <br />
-                <span style={{ color: "var(--app-accent)" }}>12 tuần bền bỉ.</span>
+        {/* Hero section */}
+        <section className="mx-auto flex max-w-[1440px] flex-col gap-6 px-5 py-9 lg:gap-8 lg:px-[120px] lg:pb-14 lg:pt-16">
+          <div className="grid grid-cols-1 items-center gap-7 lg:grid-cols-2 lg:gap-16">
+            <div className="flex flex-col gap-[22px]">
+              <h1 className="font-serif text-[40px] font-bold leading-[1.05] tracking-[-0.02em] text-app-ink lg:text-[62px]">
+                Biến ước mơ thành kế hoạch 12 tuần
               </h1>
-              <p
-                style={{
-                  maxWidth: "48ch",
-                  fontSize: 16.5,
-                  lineHeight: 1.6,
-                  color: "var(--app-ink-soft)",
-                  margin: "0 0 30px",
-                  fontWeight: 400,
-                }}
-              >
-                Có nhiều mục tiêu nhưng không biết bắt đầu từ đâu, và thường bỏ cuộc sau vài tuần? Dear Our Future biến
-                mong muốn mơ hồ thành việc làm cụ thể mỗi ngày — theo lộ trình 12 tuần có cơ sở khoa học.
+              <p className="max-w-[560px] text-[17px] leading-[1.5] text-app-ink-muted lg:text-[19px]">
+                Chọn một mục tiêu. Mỗi sáng mở ra, bạn thấy đúng việc cần làm hôm nay để tới đích sau 12 tuần.
               </p>
-              <div style={{ display: "flex", flexWrap: "wrap", gap: 14, alignItems: "center", marginBottom: 26 }}>
-                <PillButton
+              <div className="flex flex-col gap-2.5 sm:flex-row">
+                <Button
+                  type="button"
                   size="lg"
                   onClick={onStart}
                   onFocus={onStartIntent}
@@ -392,234 +292,87 @@ export function PublicVisitorView({
                   onPointerEnter={onStartIntent}
                   onTouchStart={onStartIntent}
                 >
-                  Thiết lập chu kỳ 12 tuần ngay →
-                </PillButton>
-                <PillButton
+                  Tạo kế hoạch miễn phí
+                </Button>
+                <Button
+                  type="button"
                   variant="outline"
                   size="lg"
-                  onClick={() => handleDeferredScroll("how")}
+                  onClick={() => handleDeferredScroll("examples")}
                   onFocus={loadDeferredSections}
                   onPointerEnter={loadDeferredSections}
                 >
-                  Xem lộ trình
-                </PillButton>
+                  Xem một kế hoạch mẫu
+                </Button>
               </div>
-              <p
-                style={{
-                  fontSize: 13,
-                  color: "var(--app-ink-soft)",
-                  fontWeight: 500,
-                  display: "flex",
-                  alignItems: "center",
-                  gap: 8,
-                  margin: 0,
-                }}
-              >
-                <span style={{ width: 6, height: 6, borderRadius: "50%", background: "var(--app-energy)" }} />
-                Thiết lập trong 3 phút — nhận ngay Bánh xe cuộc sống & gợi ý mục tiêu đầu tiên.
+              <p className="text-[14px] text-app-ink-muted">
+                {isDemo
+                  ? "Mất khoảng 3 phút, chưa cần đăng ký."
+                  : "Miễn phí. Mất khoảng 15 phút để có kế hoạch đầu tiên."}
               </p>
             </div>
 
-            <div className="dof-up dof-hero-art" style={{ animationDelay: ".14s", position: "relative" }}>
-              <div style={{ position: "absolute", top: 16, right: 16, zIndex: 3 }}>
-                <LazyMamCompanion
-                  initialEvent="welcomeBack"
-                  className="dof-landing-mascot"
-                  compact
-                  animated={false}
-                  deferMs={LANDING_MASCOT_DEFER_MS}
-                />
-              </div>
+            {/* Polaroid photo with lime tape */}
+            <div className="relative px-1.5 pb-6 pt-3.5 lg:px-6 lg:pb-11 lg:pt-[18px]">
               <div
-                className="dof-float"
-                style={{
-                  ["--r" as string]: "-2.5deg",
-                  position: "relative",
-                  background: "var(--app-surface)",
-                  transform: "rotate(-2.5deg)",
-                }}
-              >
-                <span
-                  style={{
-                    position: "absolute",
-                    top: -13,
-                    left: "50%",
-                    transform: "translateX(-50%) rotate(3deg)",
-                    width: 92,
-                    height: 26,
-                    background: "color-mix(in srgb, var(--app-highlight) 70%, transparent)",
-                    border: "1px dashed color-mix(in srgb, var(--app-accent) 40%, transparent)",
-                  }}
-                />
+                aria-hidden="true"
+                className="pointer-events-none absolute left-[42%] top-0 z-10 h-6 w-[84px] -rotate-3 bg-[#C6EE4F]/90 lg:h-8 lg:w-[116px]"
+              />
+              <div className="rotate-2 rounded-[6px] bg-white p-2.5 pb-3 shadow-[0_18px_40px_rgba(16,38,27,0.18)] lg:p-3.5 lg:pb-[18px]">
                 <picture>
                   <source srcSet="/study_desk_hero.webp" type="image/webp" />
                   <img
                     src="/study_desk_hero.png"
-                    alt="Góc lập kế hoạch"
+                    alt="Một góc yên để bắt đầu chu kỳ mới"
                     width={960}
                     height={960}
                     loading="eager"
                     decoding="async"
-                    style={{ width: "100%", height: 300, objectFit: "cover", borderRadius: 3, display: "block" }}
+                    className="block h-[226px] w-full rounded-[3px] object-cover object-[50%_60%] lg:h-[370px]"
                   />
                 </picture>
-                <p
-                  className="dof-display"
-                  style={{ fontSize: 15, fontWeight: 600, color: "var(--app-ink)", margin: "12px 4px 2px" }}
-                >
-                  "Một góc yên để bắt đầu chu kỳ mới."
+                <p className="mt-2.5 text-[14px] font-medium text-[#10261B] lg:mt-3.5 lg:text-[16px]">
+                  Một góc yên để bắt đầu chu kỳ mới
                 </p>
-              </div>
-              <div
-                style={{
-                  position: "absolute",
-                  bottom: 34,
-                  right: -26,
-                  background: "var(--app-energy)",
-                  color: "#fff",
-                  padding: "12px 16px",
-                  borderRadius: 14,
-                  transform: "rotate(-7deg)",
-                  boxShadow: "0 12px 24px -8px rgba(255,92,62,0.6)",
-                }}
-              >
-                <div style={{ fontSize: 11, fontWeight: 600, opacity: 0.9, letterSpacing: "0.04em" }}>TUẦN</div>
-                <div className="dof-display" style={{ fontSize: 24, fontWeight: 800, lineHeight: 1 }}>
-                  04 / 12
-                </div>
               </div>
             </div>
           </div>
 
-          {/* JOURNEY STRIP */}
-          <EditorialCard tone="ink" className="dof-up mt-[52px]" style={{ animationDelay: ".2s" }}>
-            <Eyebrow tone="muted" style={{ color: "var(--app-highlight)", marginBottom: 18 }}>
-              Hành trình 4 bước gặt hái kết quả
-            </Eyebrow>
-            <div className="dof-journey-grid">
-              {JOURNEY_STEPS.map((step) => (
-                <div key={step.n} style={{ display: "flex", flexDirection: "column", gap: 6 }}>
-                  <div
-                    className="dof-display"
-                    style={{
-                      fontSize: 13,
-                      fontWeight: 700,
-                      color: step.active ? "var(--app-highlight)" : "#fff",
-                      display: "flex",
-                      alignItems: "center",
-                      gap: 8,
-                    }}
-                  >
-                    <span
-                      style={{
-                        width: 24,
-                        height: 24,
-                        borderRadius: 7,
-                        background: step.active
-                          ? "var(--app-highlight)"
-                          : "color-mix(in srgb, var(--app-highlight) 18%, transparent)",
-                        color: step.active ? "var(--app-ink)" : "var(--app-highlight)",
-                        display: "flex",
-                        alignItems: "center",
-                        justifyContent: "center",
-                        fontSize: 12,
-                      }}
-                    >
-                      {step.n}
-                    </span>
-                    {step.title}
-                  </div>
-                  <div style={{ fontSize: 12.5, color: "var(--app-ink-muted)" }}>{step.caption}</div>
-                </div>
-              ))}
+          {/* 12-week signature sample band */}
+          <div className="flex flex-col gap-5 rounded-[20px] bg-[var(--app-band)] px-[18px] pb-[18px] pt-5 text-white lg:gap-6 lg:px-8 lg:pb-[26px] lg:pt-[30px]">
+            <div>
+              <h2 className="font-serif text-[20px] font-bold leading-[1.3] tracking-[-0.01em] text-white lg:text-[22px]">
+                Ra mắt portfolio và nộp 20 đơn ứng tuyển
+              </h2>
+              <p className="mt-1 text-[15px] text-[#C4DACB]">Kế hoạch mẫu, đang ở tuần 4</p>
             </div>
-          </EditorialCard>
+            <TwelveWeekPath currentWeek={4} message="Xong một bước rồi. Mình giữ nhịp nhé." />
+          </div>
         </section>
 
-        {/* LOCAL DATA RESTORE BANNER */}
+        {/* Local data restore notice (preserved feature for returning signed-out visitors) */}
         {hasLocalData ? (
-          <section style={{ ...SECTION, padding: "0 24px 8px" }} aria-labelledby="dof-local-data-title">
-            <div
-              style={{
-                background: "var(--app-surface)",
-                border: "1px solid color-mix(in srgb, var(--app-energy) 35%, transparent)",
-                borderRadius: 18,
-                padding: "20px 22px",
-                display: "flex",
-                flexWrap: "wrap",
-                gap: 16,
-                alignItems: "center",
-                justifyContent: "space-between",
-              }}
-            >
-              <div style={{ display: "flex", gap: 14, alignItems: "flex-start", minWidth: 0 }}>
-                <span
-                  aria-hidden="true"
-                  style={{
-                    display: "flex",
-                    width: 38,
-                    height: 38,
-                    flexShrink: 0,
-                    alignItems: "center",
-                    justifyContent: "center",
-                    borderRadius: 11,
-                    background: "color-mix(in srgb, var(--app-energy) 12%, transparent)",
-                    color: "var(--app-energy)",
-                    fontSize: 17,
-                    fontWeight: 800,
-                  }}
-                >
-                  D
-                </span>
-                <div>
-                  <h2
-                    id="dof-local-data-title"
-                    style={{ margin: 0, fontSize: 15, fontWeight: 700, color: "var(--app-ink)" }}
-                  >
-                    Có dữ liệu đã lưu trên thiết bị này
-                  </h2>
-                  <p style={{ margin: "6px 0 0", fontSize: 13, lineHeight: 1.5, color: "var(--app-ink-soft)" }}>
-                    Đăng nhập để kiểm tra, sao lưu và nhập dữ liệu này vào tài khoản. Chúng tôi không ghi đè dữ liệu tài
-                    khoản nếu chưa có xác nhận của bạn.
-                  </p>
-                </div>
+          <section
+            className="mx-auto max-w-[1440px] px-5 pb-8 lg:px-[120px]"
+            aria-labelledby="dof-local-data-title"
+          >
+            <div className="flex flex-wrap items-center justify-between gap-4 rounded-[16px] border border-app-line bg-app-surface p-5">
+              <div className="min-w-0 flex-1">
+                <h2 id="dof-local-data-title" className="font-serif text-[18px] font-bold text-app-ink">
+                  Có dữ liệu đã lưu trên thiết bị này
+                </h2>
+                <p className="mt-1 text-[14px] text-app-ink-muted">
+                  Đăng nhập để kiểm tra, sao lưu và nhập dữ liệu này vào tài khoản. Chúng tôi không ghi đè dữ liệu tài
+                  khoản nếu chưa có xác nhận của bạn.
+                </p>
               </div>
-              <div style={{ display: "flex", flexWrap: "wrap", gap: 10, flexShrink: 0 }}>
-                <button
-                  type="button"
-                  onClick={onSignIn}
-                  style={{
-                    display: "inline-flex",
-                    alignItems: "center",
-                    gap: 8,
-                    border: "none",
-                    cursor: "pointer",
-                    background: "var(--app-energy)",
-                    color: "#fff",
-                    fontSize: 13,
-                    fontWeight: 600,
-                    padding: "11px 18px",
-                    borderRadius: 999,
-                  }}
-                >
+              <div className="flex flex-wrap gap-2.5">
+                <Button type="button" size="sm" onClick={onSignIn}>
                   Đăng nhập để khôi phục
-                </button>
-                <button
-                  type="button"
-                  onClick={onSignUp}
-                  style={{
-                    border: "1.5px solid color-mix(in srgb, var(--app-energy) 40%, transparent)",
-                    cursor: "pointer",
-                    background: "var(--app-surface)",
-                    color: "var(--app-energy)",
-                    fontSize: 13,
-                    fontWeight: 600,
-                    padding: "11px 18px",
-                    borderRadius: 999,
-                  }}
-                >
+                </Button>
+                <Button type="button" variant="outline" size="sm" onClick={onSignUp}>
                   Tạo tài khoản mới
-                </button>
+                </Button>
               </div>
             </div>
           </section>
@@ -636,6 +389,7 @@ export function PublicVisitorView({
           </Suspense>
         ) : null}
       </div>
+
       {shouldLoadDeferredSections ? (
         <Suspense fallback={null}>
           <PublicVisitorDeferredFooter />
@@ -644,24 +398,3 @@ export function PublicVisitorView({
     </div>
   );
 }
-
-const navLinkStyle: CSSProperties = {
-  border: "none",
-  background: "transparent",
-  cursor: "pointer",
-  padding: 0,
-  color: "var(--app-ink-soft)",
-  fontSize: 13.5,
-  fontWeight: 500,
-};
-
-const signupPillStyle: CSSProperties = {
-  border: "none",
-  cursor: "pointer",
-  background: "var(--app-accent)",
-  color: "#fff",
-  fontSize: 13,
-  fontWeight: 600,
-  padding: "10px 18px",
-  borderRadius: 999,
-};

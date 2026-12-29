@@ -33,12 +33,12 @@ type HandoffStatus = "idle" | "declined" | "unavailable" | "applied" | "pending"
 
 function getUnavailableCopy(preview: Extract<NextWeekHandoffPreview, { status: "unavailable" }>): string {
   if (preview.reason === "final_week") {
-    return "Review đã lưu. Đây là tuần cuối — không có kế hoạch tuần sau để áp dụng. Hãy chuyển sang tổng kết chu kỳ.";
+    return "Đánh giá tuần đã lưu. Đây là tuần cuối — không có kế hoạch tuần sau để áp dụng. Hãy chuyển sang tổng kết chu kỳ.";
   }
   if (preview.reason === "historical_review") {
-    return "Review lịch sử đã lưu. Kế hoạch các tuần đã bắt đầu không thay đổi.";
+    return "Đánh giá tuần trước đã lưu. Kế hoạch các tuần đã bắt đầu không thay đổi.";
   }
-  return "Review chưa thể áp dụng cho một tuần tương lai.";
+  return "Đánh giá tuần chưa thể áp dụng cho một tuần tương lai.";
 }
 
 export function WeeklyReviewNextWeekHandoff({
@@ -77,7 +77,7 @@ export function WeeklyReviewNextWeekHandoff({
       >
         <p className="text-[10px] font-bold uppercase tracking-[0.16em] text-app-ink-muted">Bước tiếp theo</p>
         <h4 id="weekly-review-handoff-heading" className="mt-1 font-serif text-lg font-bold text-app-ink">
-          Review đã được chốt
+          Đánh giá tuần đã được chốt
         </h4>
         <p className="mt-2 text-sm leading-relaxed text-app-ink-soft">{getUnavailableCopy(preview)}</p>
         {onOpenTodayTab && (
@@ -105,7 +105,7 @@ export function WeeklyReviewNextWeekHandoff({
           <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0 text-app-status-success" aria-hidden="true" />
           <div>
             <p className="text-sm font-semibold leading-relaxed text-app-ink">
-              Review đã lưu. Kế hoạch tuần sau đã khớp với lựa chọn của bạn.
+              Đánh giá tuần đã lưu. Kế hoạch tuần sau đã khớp với lựa chọn của bạn.
             </p>
             <p className="mt-1 text-xs leading-relaxed text-app-ink-soft">
               Không có ưu tiên, mức tải hoặc công việc nào cần thay đổi.
@@ -149,9 +149,9 @@ export function WeeklyReviewNextWeekHandoff({
   if (status === "declined") {
     return (
       <section className="rounded-[var(--app-radius-card-lg)] border border-app-line/70 bg-app-surface p-4 shadow-[var(--app-shadow-card)] sm:p-5">
-        <p className="text-sm font-semibold text-app-ink">Review đã lưu. Kế hoạch tuần sau được giữ nguyên.</p>
+        <p className="text-sm font-semibold text-app-ink">Đánh giá tuần đã lưu. Kế hoạch tuần sau được giữ nguyên.</p>
         <p className="mt-1 text-xs leading-relaxed text-app-ink-soft">
-          Các câu trả lời vẫn nằm trong review; không có lịch hoặc task nào bị đổi.
+          Các câu trả lời vẫn nằm trong đánh giá tuần; không có lịch hoặc việc nào bị đổi.
         </p>
         {onOpenTodayTab && (
           <Button type="button" variant="outline" className="mt-4 min-h-11" onClick={onOpenTodayTab}>
@@ -165,7 +165,7 @@ export function WeeklyReviewNextWeekHandoff({
   if (status === "unavailable") {
     return (
       <section className="rounded-[var(--app-radius-card-lg)] border border-app-line/70 bg-app-surface p-4 shadow-[var(--app-shadow-card)] sm:p-5">
-        <p className="text-sm font-semibold text-app-ink">Review đã lưu. Kế hoạch tuần sau chưa thay đổi.</p>
+        <p className="text-sm font-semibold text-app-ink">Đánh giá tuần đã lưu. Kế hoạch tuần sau chưa thay đổi.</p>
         <p className="mt-1 text-xs leading-relaxed text-app-ink-soft">
           Bước áp dụng không còn khả dụng cho tuần này. Hãy mở Hôm nay để kiểm tra trạng thái kế hoạch mới nhất.
         </p>
@@ -183,8 +183,8 @@ export function WeeklyReviewNextWeekHandoff({
       status === "pending"
         ? "Thay đổi đã áp dụng trên thiết bị này. Máy chủ chưa xác nhận và sẽ tự đồng bộ khi sẵn sàng."
         : status === "noop"
-          ? "Review đã lưu. Kế hoạch tuần sau đã khớp với lựa chọn của bạn."
-          : "Review đã lưu. Thay đổi tuần sau đã được áp dụng.";
+          ? "Đánh giá tuần đã lưu. Kế hoạch tuần sau đã khớp với lựa chọn của bạn."
+          : "Đánh giá tuần đã lưu. Thay đổi tuần sau đã được áp dụng.";
     return (
       <section className="rounded-[var(--app-radius-card-lg)] border border-app-status-success/25 bg-app-status-success/5 p-4 shadow-[var(--app-shadow-card)] sm:p-5">
         <div className="flex items-start gap-3">
@@ -219,7 +219,7 @@ export function WeeklyReviewNextWeekHandoff({
           <AlertDialogHeader>
             <AlertDialogTitle>Áp dụng thay đổi cho Tuần {preview.nextWeekNumber}?</AlertDialogTitle>
             <AlertDialogDescription>
-              Review đã lưu riêng. Chỉ các mục được chọn bên dưới mới thay đổi kế hoạch tuần sau.
+              Đánh giá tuần đã lưu riêng. Chỉ các mục được chọn bên dưới mới thay đổi kế hoạch tuần sau.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <div className="space-y-2 rounded-xl border border-app-line bg-app-bg-subtle/40 p-3 text-sm text-app-ink-soft">
@@ -258,10 +258,10 @@ export function WeeklyReviewNextWeekHandoff({
         <div className="min-w-0 flex-1">
           <p className="text-[10px] font-bold uppercase tracking-[0.16em] text-app-warm">Xác nhận tuần sau</p>
           <h4 id="weekly-review-handoff-heading" className="mt-1 font-serif text-lg font-bold text-app-ink">
-            Review đã lưu. Kế hoạch tuần sau chưa thay đổi.
+            Đánh giá tuần đã lưu. Kế hoạch tuần sau chưa thay đổi.
           </h4>
           <p className="mt-1 text-xs leading-relaxed text-app-ink-soft sm:text-sm">
-            Chọn đúng phần bạn muốn áp dụng. Ghi chú giữ/giảm trong review không tự được đoán thành công việc.
+            Chọn đúng phần bạn muốn áp dụng. Ghi chú giữ/giảm trong đánh giá tuần không tự được đoán thành công việc.
           </p>
         </div>
       </div>
@@ -308,7 +308,7 @@ export function WeeklyReviewNextWeekHandoff({
       {status === "failed" && (
         <div className="mt-4 rounded-xl border border-app-status-error/25 bg-app-status-error/5 p-3">
           <p className="text-sm font-semibold text-app-status-error">
-            Review đã lưu. Thay đổi kế hoạch tuần sau chưa áp dụng được.
+            Đánh giá tuần đã lưu. Thay đổi kế hoạch tuần sau chưa áp dụng được.
           </p>
           <Button
             type="button"

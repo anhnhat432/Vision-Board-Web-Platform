@@ -20,7 +20,7 @@ const DEFAULT_PREVIEW: GoalPreviewData = {
     { emoji: "🌍", bgClass: "bg-app-accent-soft/50", borderClass: "border-app-accent/20" },
   ],
   visionLabel: '"Tự tin giao tiếp quốc tế"',
-  todayTasks: ["Làm 1 bài Listening Practice", "Viết 1 essay Task 2", "Review 50 từ vựng"],
+  todayTasks: ["Làm 1 bài nghe hiểu", "Viết 1 bài luận ngắn", "Ôn lại 50 từ vựng"],
   weekLabel: "Tuần 3/12",
 };
 

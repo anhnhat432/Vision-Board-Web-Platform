@@ -90,7 +90,7 @@ export class MongoVisionBoardRepository {
     const doc = await VisionBoardModel.findByIdAndUpdate(
       id,
       { $set: updates },
-      { new: true, runValidators: true },
+      { returnDocument: "after", runValidators: true },
     ).lean();
 
     return doc ? mapVisionBoard(doc) : null;

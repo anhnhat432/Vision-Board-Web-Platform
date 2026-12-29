@@ -142,7 +142,7 @@ const FocusAreaChoiceButton = memo(function FocusAreaChoiceButton({
         "min-h-32 rounded-xl border bg-app-surface p-4 text-left disabled:cursor-not-allowed disabled:opacity-45",
         active
           ? "border-app-accent bg-app-accent-soft text-app-ink"
-          : "border-slate-200 hover:border-app-accent/50 hover:bg-app-bg/60",
+          : "border-app-line hover:border-app-accent/50 hover:bg-app-bg/60",
       )}
     >
       <Icon className="h-5 w-5" style={{ color: area.color }} aria-hidden="true" />
@@ -441,7 +441,7 @@ export function VisionBoardStoryWizard({
                   Chọn không gian cho bảng
                 </h2>
                 <p className="mt-2 text-sm leading-6 text-app-ink-soft">
-                  Bạn có thể đổi theme bất cứ lúc nào sau khi tạo bảng.
+                  Bạn có thể đổi nền bất cứ lúc nào sau khi tạo bảng.
                 </p>
               </div>
               <div className="grid grid-cols-2 gap-3 md:grid-cols-3 lg:grid-cols-5">

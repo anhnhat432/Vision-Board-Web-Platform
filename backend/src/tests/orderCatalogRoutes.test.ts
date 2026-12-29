@@ -446,7 +446,7 @@ describe("PUT /api/admin/order-catalog/:itemId", () => {
     assert.equal(data.priceVnd, 60000);
     assert.deepEqual(capturedFilter, { itemId: "frame:20x30" });
     assert.deepEqual(capturedUpdate, { label: "New", priceVnd: 60000 });
-    assert.equal((capturedOptions as Record<string, unknown>)?.new, true);
+    assert.equal((capturedOptions as Record<string, unknown>)?.returnDocument, "after");
     assert.equal(auditEntries.length, 1);
     assert.equal(auditEntries[0]?.action, "updateOrderCatalogItem");
     assert.equal(auditEntries[0]?.target, "order_catalog");

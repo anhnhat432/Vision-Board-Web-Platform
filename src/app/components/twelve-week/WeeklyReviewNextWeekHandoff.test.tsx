@@ -39,7 +39,7 @@ describe("WeeklyReviewNextWeekHandoff", () => {
     const onConfirm = vi.fn();
     render(<WeeklyReviewNextWeekHandoff preview={makePreview()} onConfirm={onConfirm} />);
 
-    expect(screen.getByText("Review đã lưu. Kế hoạch tuần sau chưa thay đổi.")).toBeInTheDocument();
+    expect(screen.getByText("Đánh giá tuần đã lưu. Kế hoạch tuần sau chưa thay đổi.")).toBeInTheDocument();
     expect(screen.getByText("Focus 5")).toBeInTheDocument();
     expect(screen.getByText("Ship portfolio")).toBeInTheDocument();
     expect(screen.getByText(/2 việc tùy chọn/i)).toBeInTheDocument();
@@ -47,7 +47,7 @@ describe("WeeklyReviewNextWeekHandoff", () => {
     await user.click(screen.getByRole("button", { name: /giữ kế hoạch hiện tại/i }));
 
     expect(onConfirm).not.toHaveBeenCalled();
-    expect(screen.getByText("Review đã lưu. Kế hoạch tuần sau được giữ nguyên.")).toBeInTheDocument();
+    expect(screen.getByText("Đánh giá tuần đã lưu. Kế hoạch tuần sau được giữ nguyên.")).toBeInTheDocument();
   });
 
   it("requires preview selection and a final confirmation before applying once", async () => {
@@ -75,7 +75,7 @@ describe("WeeklyReviewNextWeekHandoff", () => {
     expect(confirmButton).toBeDisabled();
 
     resolveApply?.(appliedResult("synced"));
-    expect(await screen.findByText("Review đã lưu. Thay đổi tuần sau đã được áp dụng.")).toBeInTheDocument();
+    expect(await screen.findByText("Đánh giá tuần đã lưu. Thay đổi tuần sau đã được áp dụng.")).toBeInTheDocument();
   });
 
   it("reports review-saved partial success and supports retry after local plan apply failure", async () => {
@@ -90,13 +90,13 @@ describe("WeeklyReviewNextWeekHandoff", () => {
     await user.click(screen.getByRole("button", { name: /áp dụng đã chọn/i }));
 
     expect(
-      await screen.findByText("Review đã lưu. Thay đổi kế hoạch tuần sau chưa áp dụng được."),
+      await screen.findByText("Đánh giá tuần đã lưu. Thay đổi kế hoạch tuần sau chưa áp dụng được."),
     ).toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: /thử áp dụng lại/i }));
     await user.click(screen.getByRole("button", { name: /áp dụng đã chọn/i }));
 
     expect(onConfirm).toHaveBeenCalledTimes(2);
-    expect(await screen.findByText("Review đã lưu. Thay đổi tuần sau đã được áp dụng.")).toBeInTheDocument();
+    expect(await screen.findByText("Đánh giá tuần đã lưu. Thay đổi tuần sau đã được áp dụng.")).toBeInTheDocument();
   });
 
   it("reports local apply success with pending cloud sync truthfully", async () => {
@@ -121,7 +121,7 @@ describe("WeeklyReviewNextWeekHandoff", () => {
 
     await user.click(screen.getByRole("button", { name: /xác nhận thay đổi tuần sau/i }));
     await user.click(screen.getByRole("button", { name: /áp dụng đã chọn/i }));
-    expect(await screen.findByText("Review đã lưu. Thay đổi tuần sau đã được áp dụng.")).toBeInTheDocument();
+    expect(await screen.findByText("Đánh giá tuần đã lưu. Thay đổi tuần sau đã được áp dụng.")).toBeInTheDocument();
 
     rerender(
       <WeeklyReviewNextWeekHandoff
@@ -130,7 +130,7 @@ describe("WeeklyReviewNextWeekHandoff", () => {
       />,
     );
 
-    expect(screen.getByText("Review đã lưu. Thay đổi tuần sau đã được áp dụng.")).toBeInTheDocument();
+    expect(screen.getByText("Đánh giá tuần đã lưu. Thay đổi tuần sau đã được áp dụng.")).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /xác nhận thay đổi tuần sau/i })).not.toBeInTheDocument();
   });
 
@@ -150,7 +150,7 @@ describe("WeeklyReviewNextWeekHandoff", () => {
       />,
     );
 
-    expect(screen.getByText("Review đã lưu. Kế hoạch tuần sau đã khớp với lựa chọn của bạn.")).toBeInTheDocument();
+    expect(screen.getByText("Đánh giá tuần đã lưu. Kế hoạch tuần sau đã khớp với lựa chọn của bạn.")).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /xác nhận thay đổi tuần sau/i })).not.toBeInTheDocument();
     expect(onConfirm).not.toHaveBeenCalled();
   });
@@ -162,7 +162,7 @@ describe("WeeklyReviewNextWeekHandoff", () => {
     ],
     [
       { status: "unavailable", reviewedWeekNumber: 3, nextWeekNumber: 4, reason: "historical_review" },
-      /review lịch sử/i,
+      /đánh giá tuần trước/i,
     ],
   ])("renders closure without apply controls when handoff is unavailable", (preview, expectedCopy) => {
     const onConfirm = vi.fn();

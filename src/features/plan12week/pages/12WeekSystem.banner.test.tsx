@@ -9,7 +9,7 @@ import { WEEKLY_REVIEW_SNOOZE_STORAGE_KEY } from "./12WeekSystem";
 vi.setConfig({ testTimeout: 30_000, hookTimeout: 30_000 });
 
 const REVIEW_DAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"] as const;
-const BANNER_TITLE = "Đến lúc chốt review tuần";
+const BANNER_TITLE = "Đến lúc đánh giá tuần";
 const TWENTY_THREE_HOURS_MS = 23 * 60 * 60 * 1000;
 
 function getTodayReviewDay() {
@@ -36,13 +36,13 @@ describe("12WeekSystem weekly review banner", () => {
     expect(banner).toBeInstanceOf(HTMLElement);
     if (!(banner instanceof HTMLElement)) throw new Error("Weekly review banner alert was not rendered.");
     expect(within(banner).queryByRole("button", { name: "Đã đánh giá xong tuần này" })).not.toBeInTheDocument();
-    await user.click(within(banner).getByRole("button", { name: "Mở review tuần" }));
+    await user.click(within(banner).getByRole("button", { name: "Mở đánh giá tuần" }));
 
     await waitFor(() => {
       expect(screen.getByRole("tab", { name: "Mở tab Tuần" })).toHaveAttribute("aria-selected", "true");
     });
     expect(screen.queryByText(BANNER_TITLE)).not.toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Xem việc hôm nay" })).toBeInTheDocument();
+    expect(screen.getByRole("tab", { name: "Mở tab Hôm nay" })).toBeInTheDocument();
     const review = readGoal(goalId).twelveWeekSystem?.weeklyReviews.find((item) => item.weekNumber === 1);
     expect(review).toBeUndefined();
 
@@ -111,8 +111,7 @@ describe("12WeekSystem weekly review banner", () => {
     expect(screen.queryByRole("navigation", { name: "Tiến độ đường chính" })).not.toBeInTheDocument();
 
     const cockpitNavigation = screen.getByRole("navigation", { name: "Điều hướng hệ 12 tuần" });
-    expect(cockpitNavigation).toHaveClass("sticky");
-    expect(within(cockpitNavigation).getByRole("tablist")).toHaveClass("grid", "grid-cols-4");
+    expect(within(cockpitNavigation).getByRole("tablist")).toHaveClass("border-b", "border-app-line");
     expect(screen.getByTestId("twelve-week-notice-slot")).toBeInTheDocument();
   });
 });

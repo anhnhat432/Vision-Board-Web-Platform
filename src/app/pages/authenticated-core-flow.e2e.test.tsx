@@ -229,45 +229,55 @@ async function findEnabledButton(name: string | RegExp, timeout = 5000) {
 
 async function clickSetupNext(user: ReturnType<typeof userEvent.setup>) {
   await user.click(
-    await findEnabledButton(/Sắp xếp hành động cam kết|Thiết lập lịch trình|Xem trước kế hoạch Hôm nay/i),
+    await findEnabledButton(/Tiếp: chọn việc|Tiếp: xếp lịch|Xem lại kế hoạch/i),
   );
 }
 
 async function fillSmartGoal(user: ReturnType<typeof userEvent.setup>) {
   await user.type(
-    await screen.findByLabelText(/Mục tiêu cụ thể của bạn/i, {}, { timeout: 5000 }),
+    (await screen.findByRole("textbox", {}, { timeout: 5000 })),
     "Ra mắt hệ thống review cá nhân giúp tôi giữ nhịp thực thi mỗi tuần.",
   );
-  await user.click(getEnabledButton(/Lưu mục tiêu cụ thể/i));
+  await user.click(getEnabledButton(/Tiếp: chọn con số/i));
 
   await user.type(
-    await screen.findByLabelText(/Tên chỉ số đo lường/i, {}, { timeout: 5000 }),
+    await screen.findByLabelText(/Đo bằng chỉ số nào|Tên chỉ số đo lường/i, {}, { timeout: 5000 }),
     "Số tuần review hoàn chỉnh",
   );
-  await user.type(screen.getByLabelText(/Đơn vị đo lường/i), "tuần");
-  await user.type(screen.getByLabelText(/Mức xuất phát/i), "0");
-  await user.type(screen.getByLabelText(/Mức đích cần đạt/i), "12");
-  await user.click(getEnabledButton(/Xác nhận chỉ số đo/i));
+  const unitInput = document.querySelector("#smart-metric-unit") as HTMLInputElement;
+  await user.clear(unitInput);
+  await user.type(unitInput, "tuần");
+  const baselineInput = document.querySelector("#smart-baseline") as HTMLInputElement;
+  await user.clear(baselineInput);
+  await user.type(baselineInput, "0");
+  const targetInput = document.querySelector("#smart-target") as HTMLInputElement;
+  await user.clear(targetInput);
+  await user.type(targetInput, "12");
+  await user.click(getEnabledButton(/Tiếp: thời gian/i));
 
-  // Đối với AchievableStep, nhãn là "Thời gian bạn dành cho mục tiêu mỗi tuần"
-  const slider = await screen.findByLabelText(/Thời gian bạn dành cho mục tiêu/i, {}, { timeout: 5000 });
+  const slider = await screen.findByRole("slider", {}, { timeout: 5000 });
   fireEvent.change(slider, { target: { value: "6" } });
-  await user.type(screen.getByLabelText(/Kỹ năng bạn muốn tập trung rèn luyện/i), "Lập kế hoạch\nReview tuần");
-  await user.type(screen.getByLabelText(/Nguồn lực và công cụ hỗ trợ bạn/i), "Lịch cá nhân và dashboard 12 tuần");
-  await user.click(getEnabledButton(/Thiết lập thời gian cam kết/i));
+  await user.click(getEnabledButton(/Tiếp: lý do/i));
 
+  const reasonInput = await screen.findByLabelText(/Vì sao mục tiêu này thực sự quan trọng/i, {}, { timeout: 5000 });
   await user.type(
-    await screen.findByLabelText(/Vì sao mục tiêu này thực sự quan trọng/i, {}, { timeout: 5000 }),
+    reasonInput,
     "Tôi cần một nhịp review đủ rõ để không bỏ dở mục tiêu dài hạn.",
   );
-  await user.type(screen.getByLabelText(/Khía cạnh cuộc sống bạn muốn liên kết/i), "Sự nghiệp");
-  await user.click(getEnabledButton(/Xác nhận động lực này/i));
+  await user.click(getEnabledButton(/Tiếp: thời hạn/i));
 
-  await screen.findByLabelText(/Số tuần bạn cam kết/i, {}, { timeout: 5000 });
-  await user.click(getEnabledButton(/Kiểm tra khả thi nâng cao/i));
+  await screen.findByRole("radiogroup", { name: /Chọn cách chốt thời hạn/i }, { timeout: 5000 });
+  const actionBar = document.querySelector<HTMLElement>('[data-smart-mobile-action-bar="true"]');
+  const feasibilityBtn = actionBar
+    ? Array.from(actionBar.querySelectorAll("button")).find((btn) => /Kiểm tra khả thi/i.test(btn.textContent ?? ""))
+    : null;
+  await user.click(feasibilityBtn ?? getEnabledButton(/^Kiểm tra khả thi$/i));
+  const bridgeContinueBtn = await findEnabledButton(/Kiểm tra khả thi nâng cao/i, 5000);
+  await user.click(bridgeContinueBtn);
 }
 
 async function completeFeasibility(user: ReturnType<typeof userEvent.setup>) {
+  await dismissScreenGuideIfOpen(user);
   const steps = [
     { question: /Mỗi tuần bạn có mấy giờ/i, answer: /Trên 5/i },
     { question: /Năng lượng còn lại/i, answer: /Dồi dào/i },
@@ -280,11 +290,11 @@ async function completeFeasibility(user: ReturnType<typeof userEvent.setup>) {
     await user.click(getEnabledButton(index === steps.length - 1 ? /Xem phân tích khả thi/i : /Tiếp theo/i));
   }
 
-  await user.click(await findEnabledButton(/Bắt đầu lập Kế hoạch 12 tuần ngay/i));
+  await user.click(await findEnabledButton(/^Lập kế hoạch$/i));
 }
 
 async function completeTwelveWeekSetup(user: ReturnType<typeof userEvent.setup>) {
-  await screen.findByRole("heading", { name: /Tạo kế hoạch 12 tuần/i, level: 1 }, { timeout: 5000 });
+  await screen.findByRole("heading", { name: /Bạn muốn thấy điều gì sau 12 tuần\?/i, level: 2 }, { timeout: 5000 });
   await clickSetupNext(user);
 
   const tacticInputs = await screen.findAllByLabelText("Tên việc");
@@ -295,7 +305,7 @@ async function completeTwelveWeekSetup(user: ReturnType<typeof userEvent.setup>)
 
   await clickSetupNext(user);
   await clickSetupNext(user);
-  await user.click(await findEnabledButton(/Lưu kế hoạch/i));
+  await user.click(await findEnabledButton(/Bắt đầu kế hoạch/i));
 }
 
 async function dismissScreenGuideIfOpen(user: ReturnType<typeof userEvent.setup>) {
@@ -407,39 +417,35 @@ describe("authenticated new user core flow", () => {
     await waitFor(() => {
       expect(router.state.location.pathname).toBe("/onboarding");
     });
-    expect(await screen.findByRole("button", { name: /Mở bản đồ cuộc sống/i })).toBeInTheDocument();
+    expect(await screen.findByRole("button", { name: /Bắt đầu chấm điểm/i })).toBeInTheDocument();
     expect(screen.getByTestId("email-verification-banner")).toBeInTheDocument();
 
-    await user.click(screen.getByRole("button", { name: /Mở bản đồ cuộc sống/i }));
-    for (let i = 0; i < 8; i++) {
-      const slider = await screen.findByRole("slider");
-      slider.focus();
-      await user.keyboard("{ArrowRight}");
-      if (i < 7) {
-        await user.click(screen.getByRole("button", { name: /tiếp theo/i }));
-      } else {
-        await user.click(screen.getByRole("button", { name: /Chọn trọng tâm.*Dùng điểm mặc định/i }));
-      }
+    await user.click(screen.getByRole("button", { name: /Bắt đầu chấm điểm/i }));
+    const sliders = await screen.findAllByRole("slider");
+    expect(sliders).toHaveLength(8);
+    for (const slider of sliders) {
+      fireEvent.change(slider, { target: { value: "6" } });
     }
+    await user.click(screen.getByRole("button", { name: /Xem kết quả/i }));
 
     await waitFor(() => {
       expect(router.state.location.pathname).toBe("/life-balance");
     });
     await dismissScreenGuideIfOpen(user);
-    expect(await screen.findByRole("heading", { name: /Bức tranh hiện tại của bạn/i })).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { name: /Cân bằng cuộc sống/i })).toBeInTheDocument();
 
     await user.click(screen.getByRole("tab", { name: /Trọng tâm/i }));
-    await user.click(await screen.findByRole("link", { name: /Xem bản đầy đủ trang Góc nhìn/i }, { timeout: 5000 }));
+    await user.click(await screen.findByRole("link", { name: /Xem bản đầy đủ trang Chọn trọng tâm/i }, { timeout: 5000 }));
 
     await waitFor(() => {
       expect(router.state.location.pathname).toBe("/life-insight");
     });
     await dismissScreenGuideIfOpen(user);
-    expect(await screen.findByRole("heading", { name: /Chọn một điểm tựa cho 12 tuần tới/i })).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { name: /Chọn một mảng cho 12 tuần tới/i })).toBeInTheDocument();
     expect(getUserData().onboardingCompleted).toBe(true);
     expect(getUserData().goals).toEqual([]);
 
-    await user.click(screen.getAllByRole("button", { name: /Tiếp → Viết mục tiêu/i })[0]);
+    await user.click(screen.getAllByRole("button", { name: /Viết mục tiêu/i })[0]);
     await fillSmartGoal(user);
     await completeFeasibility(user);
     await completeTwelveWeekSetup(user);
@@ -447,7 +453,7 @@ describe("authenticated new user core flow", () => {
     await waitFor(() => {
       expect(router.state.location.pathname).toBe("/12-week-system");
     });
-    expect((await screen.findAllByText(/Hệ thống 12 tuần/i, {}, { timeout: 10000 })).length).toBeGreaterThan(0);
+    expect(await screen.findByTestId("twelve-week-system-page", {}, { timeout: 10000 })).toBeInTheDocument();
 
     const dataAfterSetup = getUserData();
     expect(dataAfterSetup.goals).toHaveLength(1);
@@ -473,7 +479,7 @@ describe("authenticated new user core flow", () => {
     ui.unmount();
 
     const reloadRender = renderAuthenticatedCoreFlow("/12-week-system");
-    expect((await screen.findAllByText(/Hệ thống 12 tuần/i, {}, { timeout: 10000 })).length).toBeGreaterThan(0);
+    expect(await screen.findByTestId("twelve-week-system-page", {}, { timeout: 10000 })).toBeInTheDocument();
     expect(screen.getByText(/Ra mắt hệ thống review cá nhân/i)).toBeInTheDocument();
     expect(getUserData().goals).toHaveLength(1);
 

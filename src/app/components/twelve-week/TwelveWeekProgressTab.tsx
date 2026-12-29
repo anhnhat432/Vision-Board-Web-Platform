@@ -22,6 +22,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "../ui
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "../ui/collapsible";
 import { Progress } from "../ui/progress";
 import { Tooltip, TooltipContent, TooltipTrigger } from "../ui/tooltip";
+import { StreakHeatmap } from "../../pages/GoalTracker/components/StreakHeatmap";
 import { buildCycleRailWeeks, TwelveWeekCycleRail } from "./TwelveWeekCycleRail";
 import { TwelveWeekInsightsCard } from "./TwelveWeekInsightsCard";
 import { ZenJourneyMap } from "./ZenJourneyMap";
@@ -92,8 +93,8 @@ export function getProgressNextActionSuggestion(
   if (input.currentWeek > input.totalWeeks) {
     return {
       target: "cycle_review",
-      label: "Mở Cycle Review",
-      buttonLabel: "Mở Cycle Review",
+      label: "Mở tổng kết chu kỳ",
+      buttonLabel: "Mở tổng kết chu kỳ",
     };
   }
 
@@ -101,15 +102,15 @@ export function getProgressNextActionSuggestion(
     return {
       target: "today",
       label: "Hoàn thành việc cốt lõi hôm nay",
-      buttonLabel: "Quay lại hôm nay",
+      buttonLabel: "Về việc hôm nay",
     };
   }
 
   if (input.reviewDueToday && !input.hasReviewedCurrentWeek) {
     return {
       target: "week",
-      label: "Mở review tuần",
-      buttonLabel: "Review tuần này",
+      label: "Mở đánh giá tuần",
+      buttonLabel: "Đánh giá tuần này",
     };
   }
 
@@ -117,14 +118,14 @@ export function getProgressNextActionSuggestion(
     return {
       target: "week",
       label: "Chuẩn bị tuần sau",
-      buttonLabel: "Review tuần này",
+      buttonLabel: "Đánh giá tuần này",
     };
   }
 
   return {
     target: "settings",
-    label: input.hasAnyTasks ? "Hoàn thành việc cốt lõi hôm nay" : "Hoàn tất setup trong Cài đặt",
-    buttonLabel: input.hasAnyTasks ? "Quay lại hôm nay" : "Mở Cài đặt",
+    label: input.hasAnyTasks ? "Hoàn thành việc cốt lõi hôm nay" : "Hoàn tất thiết lập trong Cài đặt",
+    buttonLabel: input.hasAnyTasks ? "Về việc hôm nay" : "Mở Cài đặt",
   };
 }
 
@@ -277,7 +278,7 @@ export function TwelveWeekProgressTab({
             <p className="mt-2 text-[15px] font-semibold text-app-ink">{nextActionSuggestion.label}</p>
             <Button
               onClick={nextActionHandler}
-              className="mt-3 min-h-11 w-full bg-app-accent text-white hover:bg-app-accent-hover"
+              className="mt-3 min-h-11 w-full bg-app-accent text-[var(--app-ink-on-accent)] hover:bg-app-accent-hover"
             >
               {nextActionSuggestion.buttonLabel}
               <ArrowRight className="ml-2 h-4 w-4" aria-hidden="true" />
@@ -330,7 +331,7 @@ export function TwelveWeekProgressTab({
           }
         />
         <ProgressMetric
-          label="Review đã khóa"
+          label="Tuần đã đánh giá"
           value={`${reviewDoneCount}/${system.totalWeeks}`}
           valueSuffix="tuần"
           detail={`${weekCompletion.completed}/${weekCompletion.total} việc tuần này đã xong`}
@@ -347,7 +348,7 @@ export function TwelveWeekProgressTab({
               Bảng điểm 12 tuần
             </CardTitle>
             <CardDescription className="text-sm leading-relaxed text-app-ink-soft">
-              Mỗi tuần được chấm từ hành vi thật: mức hoàn thành việc cốt lõi, check-in, đúng lịch và review.
+              Mỗi tuần được chấm từ hành vi thật: mức hoàn thành việc cốt lõi, check-in, đúng lịch và đánh giá tuần.
             </CardDescription>
           </CardHeader>
           <CardContent className="stack-stack">
@@ -356,10 +357,10 @@ export function TwelveWeekProgressTab({
                 <div className="space-y-0.5">
                   <p className="text-sm font-semibold text-app-ink">Tuần {currentWeek} đang là trọng tâm</p>
                   <p className="text-xs leading-relaxed text-app-ink-soft">
-                    Duy trì việc cốt lõi và chốt review vào {getReviewDayLabel(system.reviewDay)}.
+                    Duy trì việc cốt lõi và chốt đánh giá vào {getReviewDayLabel(system.reviewDay)}.
                   </p>
                 </div>
-                <Badge className="rounded-control bg-app-accent px-2.5 py-1 text-xs font-bold text-white hover:bg-app-accent">
+                <Badge className="rounded-control bg-app-accent px-2.5 py-1 text-xs font-bold text-[var(--app-ink-on-accent)] hover:bg-app-accent">
                   <span className="font-mono">{currentWeekScoreValue}</span> điểm
                 </Badge>
               </div>
@@ -409,6 +410,20 @@ export function TwelveWeekProgressTab({
           </Button>
         </CollapsibleTrigger>
         <CollapsibleContent className="mt-4 space-y-5">
+          <Card className="rounded-card border border-app-line bg-app-surface shadow-none">
+            <CardHeader className="pb-3">
+              <CardTitle className="font-serif text-lg font-bold leading-tight text-app-ink">
+                Lịch làm việc theo từng ngày
+              </CardTitle>
+              <CardDescription className="text-sm leading-relaxed text-app-ink-soft">
+                Xem mức hoàn thành thực tế từng ngày trong chu kỳ 12 tuần của bạn.
+              </CardDescription>
+            </CardHeader>
+            <CardContent>
+              <StreakHeatmap system={system} />
+            </CardContent>
+          </Card>
+
           {hasAdvancedAnalytics ? (
             <>
               {executionHeatmap.length > 0 ? (
@@ -532,7 +547,7 @@ export function TwelveWeekProgressTab({
                                 Tuần {point.weekNumber}
                               </span>
                               {isCurrent ? (
-                                <Badge className="rounded-control border-app-accent/20 bg-app-accent px-2 py-0.5 text-[10px] font-semibold text-white hover:bg-app-accent">
+                                <Badge className="rounded-control border-app-accent/20 bg-app-accent px-2 py-0.5 text-[10px] font-semibold text-[var(--app-ink-on-accent)] hover:bg-app-accent">
                                   Đang chạy
                                 </Badge>
                               ) : null}
@@ -641,7 +656,7 @@ export function TwelveWeekProgressTab({
                 {onOpenSettingsTab ? (
                   <Button
                     onClick={onOpenSettingsTab}
-                    className="min-h-11 bg-app-warm px-6 text-sm font-semibold text-white hover:bg-app-warm-hover"
+                    className="min-h-11 bg-app-accent px-6 text-sm font-semibold text-[var(--app-ink-on-accent)] hover:bg-app-accent-hover"
                   >
                     Khám phá gói Plus
                     <ArrowRight className="ml-2 h-4 w-4" aria-hidden="true" />

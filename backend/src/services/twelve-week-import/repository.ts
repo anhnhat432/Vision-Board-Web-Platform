@@ -83,7 +83,7 @@ export class MongoTwelveWeekImportRepository implements TwelveWeekImportReposito
       const doc = await GoalModel.findOneAndUpdate(
         withoutTombstones({ _id: getDocId(existing as unknown as MongoGoalDoc) }),
         { $set: update },
-        { new: true, runValidators: true },
+        { returnDocument: "after", runValidators: true },
       ).lean();
       if (!doc) throw new ApiError(500, "Imported goal could not be updated.");
       return { entity: mapGoalDoc(doc as unknown as MongoGoalDoc), operation: "updated" };
@@ -145,7 +145,7 @@ export class MongoTwelveWeekImportRepository implements TwelveWeekImportReposito
       const doc = await PlanModel.findOneAndUpdate(
         withoutTombstones({ _id: getDocId(existing as unknown as MongoPlanDoc) }),
         { $set: update },
-        { new: true, runValidators: true },
+        { returnDocument: "after", runValidators: true },
       ).lean();
       if (!doc) throw new ApiError(500, "Imported plan could not be updated.");
       return { entity: mapPlanDoc(doc as unknown as MongoPlanDoc), operation: "updated" };
@@ -177,7 +177,7 @@ export class MongoTwelveWeekImportRepository implements TwelveWeekImportReposito
       const doc = await WeekModel.findOneAndUpdate(
         withoutTombstones({ _id: getDocId(existing as unknown as MongoWeekDoc) }),
         { $set: update },
-        { new: true, runValidators: true },
+        { returnDocument: "after", runValidators: true },
       ).lean();
       if (!doc) throw new ApiError(500, "Imported week could not be updated.");
       return { entity: mapWeekDoc(doc as unknown as MongoWeekDoc), operation: "updated" };
@@ -211,7 +211,7 @@ export class MongoTwelveWeekImportRepository implements TwelveWeekImportReposito
       const doc = await TaskModel.findOneAndUpdate(
         withoutTombstones({ _id: getDocId(existing as unknown as MongoTaskDoc) }),
         { $set: update },
-        { new: true, runValidators: true },
+        { returnDocument: "after", runValidators: true },
       ).lean();
       if (!doc) throw new ApiError(500, "Imported task could not be updated.");
       return { entity: mapTaskDoc(doc as unknown as MongoTaskDoc), operation: "updated" };
@@ -262,7 +262,7 @@ export class MongoTwelveWeekImportRepository implements TwelveWeekImportReposito
       const doc = await LeadMetricModel.findOneAndUpdate(
         withoutTombstones({ _id: getDocId(existing as unknown as MongoLeadMetricDoc) }),
         { $set: update },
-        { new: true, runValidators: true },
+        { returnDocument: "after", runValidators: true },
       ).lean();
       if (!doc) throw new ApiError(500, "Imported lead metric could not be updated.");
       return { entity: mapLeadMetricDoc(doc as unknown as MongoLeadMetricDoc), operation: "updated" };
@@ -306,7 +306,7 @@ export class MongoTwelveWeekImportRepository implements TwelveWeekImportReposito
       const doc = await DailyCheckInModel.findOneAndUpdate(
         withoutTombstones({ _id: getDocId(existing as unknown as MongoDailyCheckInDoc) }),
         { $set: update },
-        { new: true, runValidators: true },
+        { returnDocument: "after", runValidators: true },
       ).lean();
       if (!doc) throw new ApiError(500, "Imported daily check-in could not be updated.");
       return { entity: mapDailyCheckInDoc(doc as unknown as MongoDailyCheckInDoc), operation: "updated" };
@@ -380,7 +380,7 @@ export class MongoTwelveWeekImportRepository implements TwelveWeekImportReposito
       const doc = await WeekReviewModel.findOneAndUpdate(
         withoutTombstones({ _id: getDocId(existing as unknown as MongoWeeklyReviewDoc) }),
         { $set: update },
-        { new: true, runValidators: true },
+        { returnDocument: "after", runValidators: true },
       ).lean();
       if (!doc) throw new ApiError(500, "Imported weekly review could not be updated.");
       return { entity: mapWeeklyReviewDoc(doc as unknown as MongoWeeklyReviewDoc), operation: "updated" };

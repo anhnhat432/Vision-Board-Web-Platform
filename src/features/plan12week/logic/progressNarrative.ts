@@ -93,7 +93,7 @@ export function interpretProgressTrend(input: ProgressTrendInput): ProgressTrend
       headline: "Tuần này đang đuối",
       advice: "Đừng ép làm hết — chốt được 1 việc cốt lõi đã là khôi phục nhịp.",
       nextAction: input.reviewDueToday
-        ? "Chốt review để chọn cách giảm tải cho tuần sau."
+        ? "Chốt đánh giá tuần để chọn cách giảm tải cho tuần sau."
         : "Mở tab Hôm nay và tick 1 việc cốt lõi.",
       trendDirection: direction,
       weekOverWeekDelta: delta,
@@ -107,7 +107,7 @@ export function interpretProgressTrend(input: ProgressTrendInput): ProgressTrend
       headline: direction === "down" ? "Nhịp đang chậm hơn tuần trước" : "Tuần này còn chỗ để cải thiện",
       advice: "Việc đang dồn — chia nhỏ hoặc cân nhắc giảm tải nhẹ tuần sau.",
       nextAction: input.reviewDueToday
-        ? "Chốt review tuần để khóa hướng cho tuần sau."
+        ? "Chốt đánh giá tuần để khóa hướng cho tuần sau."
         : "Mở tab Hôm nay và làm việc cốt lõi trước.",
       trendDirection: direction,
       weekOverWeekDelta: delta,
@@ -122,7 +122,7 @@ export function interpretProgressTrend(input: ProgressTrendInput): ProgressTrend
     advice: improving
       ? "Giữ chính xác cách làm tuần này, đó là phần đang chạy đúng."
       : "Cấu hình hiện tại đang hợp với bạn, giữ nguyên là đủ.",
-    nextAction: input.reviewDueToday ? "Chốt review để khóa nhịp cho tuần sau." : "Mở tab Hôm nay tiếp tục giữ nhịp.",
+    nextAction: input.reviewDueToday ? "Chốt đánh giá tuần để khóa nhịp cho tuần sau." : "Mở tab Hôm nay tiếp tục giữ nhịp.",
     trendDirection: direction,
     weekOverWeekDelta: delta,
   };

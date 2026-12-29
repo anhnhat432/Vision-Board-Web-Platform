@@ -745,13 +745,13 @@ async function saveWeeklyReview() {
   });
   const hasWeeklyReviewForm = await browserEval(`Boolean(${WEEKLY_REVIEW_FORM_READY})`);
   if (!hasWeeklyReviewForm) {
-    await clickButton("bat dau review som");
+    await clickButton("danh gia som");
   }
   await waitFor("weekly review form", WEEKLY_REVIEW_FORM_READY, { timeoutMs: 30_000 });
 
   await fill("#weekly-insights", WEEKLY_REVIEW_OBSTACLE);
   await addNextWeekCommitment(WEEKLY_REVIEW_PRIORITY);
-  await clickButton("chot review tuan nay");
+  await clickButton("luu danh gia");
   const hasEarlyReviewDialog = await browserEval(
     `Boolean(document.querySelector('[role="alertdialog"], [data-radix-alert-dialog-content]'))`,
   );
@@ -790,7 +790,15 @@ async function assertProgressTrendHero() {
     `(() => { const el = document.querySelector('[data-testid="progress-trend-hero"]'); return el ? el.innerText : null; })()`,
   );
   if (!heroText || !heroText.trim()) fail("Progress trend hero rendered but text is empty.");
-  if (!/tiếp theo/i.test(heroText) && !/tab/i.test(heroText) && !/setup/i.test(heroText))
+  if (
+    !/tiếp theo/i.test(heroText) &&
+    !/tab/i.test(heroText) &&
+    !/setup/i.test(heroText) &&
+    !/về việc hôm nay/i.test(heroText) &&
+    !/đánh giá tuần/i.test(heroText) &&
+    !/cài đặt/i.test(heroText) &&
+    !/tổng kết chu kỳ/i.test(heroText)
+  )
     fail(`Progress trend hero does not include a next-action hint:\n${heroText.slice(0, 200)}`);
   log(`✓ Progress trend hero rendered with next-action: ${heroText.split("\n").slice(0, 3).join(" | ").slice(0, 140)}`);
 }
