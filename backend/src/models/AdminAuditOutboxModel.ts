@@ -153,9 +153,13 @@ const adminAuditOutboxSchema = new Schema<AdminAuditOutboxEntity>(
       type: Schema.Types.Mixed,
       required: true,
       validate: {
-        validator(this: AdminAuditOutboxEntity, payload: unknown) {
+        validator(this: unknown, payload: unknown) {
           if (!payload || typeof payload !== "object" || Array.isArray(payload)) return false;
-          return this.eventType === "admin_sales_reviewed"
+          const eventType =
+            this && typeof this === "object" && "eventType" in this
+              ? (this as { eventType?: unknown }).eventType
+              : undefined;
+          return eventType === "admin_sales_reviewed"
             ? isValidSalesPayload(payload as Record<string, unknown>)
             : isValidClassificationPayload(payload as Record<string, unknown>);
         },
@@ -179,7 +183,7 @@ const adminAuditOutboxSchema = new Schema<AdminAuditOutboxEntity>(
   { timestamps: true, versionKey: false, strict: "throw" },
 );
 
-adminAuditOutboxSchema.pre("validate", function validateEventDiscriminator(next) {
+adminAuditOutboxSchema.pre("validate", function validateEventDiscriminator() {
   const event = this as unknown as {
     eventId?: string;
     eventType?: string;
@@ -205,7 +209,6 @@ adminAuditOutboxSchema.pre("validate", function validateEventDiscriminator(next)
       this.invalidate("eventId", "Classification audit event id is invalid.");
     }
   }
-  next();
 });
 
 adminAuditOutboxSchema.index({ eventId: 1 }, { unique: true });

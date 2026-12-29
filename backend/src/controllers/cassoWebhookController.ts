@@ -148,7 +148,7 @@ async function claimCassoOrderForProcessing(
         "metadata.casso.webhookProcessingStartedAt": now,
       },
     },
-    { new: true },
+    { returnDocument: "after" },
   );
 }
 
@@ -169,7 +169,7 @@ async function markCassoOrderAsCompleted(
         "metadata.casso.webhookProcessingStartedAt": "",
       },
     },
-    { new: true },
+    { returnDocument: "after" },
   );
 }
 

@@ -247,10 +247,13 @@ function assertPayosConfigReady(config: PayosConfig, amount: number): void {
   }
 }
 
-function assertPayosPlanSupported(input: CreateCheckoutSessionInput): void {
-  if (input.planCode !== "PLUS") {
-    throw new PaymentProviderError("payos", `Unsupported PayOS planCode: ${input.planCode}`);
+function resolveSupportedPayosPlanCode(
+  planCode: CreateCheckoutSessionInput["planCode"],
+): "PLUS" {
+  if (planCode !== "PLUS") {
+    throw new PaymentProviderError("payos", `Unsupported PayOS planCode: ${planCode}`);
   }
+  return planCode;
 }
 
 function hydrateCheckoutSessionUrl(url: string, orderId: string): string {
@@ -268,7 +271,7 @@ export function createPayosPaymentAdapter(options: CreatePayosPaymentAdapterOpti
         ? input.amount
         : config.plusPriceVnd;
       assertPayosConfigReady(config, amount);
-      assertPayosPlanSupported(input);
+      const planCode = resolveSupportedPayosPlanCode(input.planCode);
 
       const purpose = input.purpose ?? "plus_subscription";
       const isPhysicalOrder = purpose === "physical_order";
@@ -315,7 +318,7 @@ export function createPayosPaymentAdapter(options: CreatePayosPaymentAdapterOpti
       await PaymentOrderModel.create({
         orderId,
         userId: input.userId,
-        planCode: input.planCode,
+        planCode,
         billingCycle: "twelve_week",
         amount,
         currency: "VND",

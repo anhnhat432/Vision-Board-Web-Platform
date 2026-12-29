@@ -124,7 +124,7 @@ export class MongoGoalRepository {
     const doc = await GoalModel.findOneAndUpdate(
       withoutTombstones({ _id: id }),
       { $set: updates },
-      { new: true, runValidators: true },
+      { returnDocument: "after", runValidators: true },
     ).lean();
 
     return doc ? mapGoal(doc) : null;
@@ -134,7 +134,7 @@ export class MongoGoalRepository {
     const result = await GoalModel.findOneAndUpdate(
       withoutTombstones({ _id: id }),
       softDeleteUpdate(deletedAt),
-      { new: true },
+      { returnDocument: "after" },
     ).lean();
     return result !== null;
   }

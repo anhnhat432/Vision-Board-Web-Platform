@@ -1,4 +1,4 @@
-import mongoose, { type ClientSession, type FilterQuery, type PipelineStage } from "mongoose";
+import mongoose, { type ClientSession, type PipelineStage, type QueryFilter, type Types } from "mongoose";
 
 import * as backendMonitoring from "../monitoring/sentry";
 import { AdminAuditOutboxModel, type AdminAuditOutboxInsert } from "../models/AdminAuditOutboxModel";
@@ -206,7 +206,7 @@ export function parseAdminSalesReportFilters(
 
 export function buildQualifyingSalesFilter(
   filters: AdminSalesReportFilters,
-): FilterQuery<PaymentOrderDocument> {
+): QueryFilter<PaymentOrderDocument> {
   return {
     status: "completed",
     purpose: "plus_subscription",
@@ -570,7 +570,7 @@ export interface ReviewAdminSalesOrderInput {
 }
 
 interface RawReviewOrder extends RawSalesRow {
-  _id: unknown;
+  _id: Types.ObjectId | string;
   userId: string;
   status: "completed";
   purpose: "plus_subscription";
@@ -609,9 +609,9 @@ const defaultReviewDependencies: ReviewAdminSalesOrderDependencies = {
 
 const qualifyingReviewFilter = (orderId: string) => ({
   orderId,
-  status: "completed",
-  purpose: "plus_subscription",
-  currency: "VND",
+  status: "completed" as const,
+  purpose: "plus_subscription" as const,
+  currency: "VND" as const,
   provider: { $in: [...REAL_PROVIDERS] },
 });
 
@@ -804,7 +804,7 @@ export async function reviewAdminSalesOrder(
       const updated = await PaymentOrderModel.findOneAndUpdate(
         frozenOptimisticFilter,
         update,
-        { new: true, runValidators: true, session },
+        { returnDocument: "after", runValidators: true, session },
       ).lean<RawReviewOrder | null>();
       if (!updated) {
         throw new ApiError(409, "This sales review changed elsewhere. Reload and retry.", undefined, "sales_review_conflict");

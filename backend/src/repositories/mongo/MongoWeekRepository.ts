@@ -129,7 +129,7 @@ export class MongoWeekRepository {
     const doc = await WeekModel.findOneAndUpdate(
       withoutTombstones({ _id: id }),
       { $set: normalizedUpdates, $inc: { revision: 1 } },
-      { new: true, runValidators: true },
+      { returnDocument: "after", runValidators: true },
     ).lean();
 
     return doc ? mapWeek(doc) : null;
@@ -148,7 +148,7 @@ export class MongoWeekRepository {
     const doc = await WeekModel.findOneAndUpdate(
       withoutTombstones({ _id: id }),
       { $set: { review: { weekNumber: review.weekNumber, executionScore: review.executionScore, reflection: review.reflection, adjustments: review.adjustments } }, $inc: { revision: 1 } },
-      { new: true, runValidators: true },
+      { returnDocument: "after", runValidators: true },
     ).lean();
 
     return doc ? mapWeek(doc) : null;

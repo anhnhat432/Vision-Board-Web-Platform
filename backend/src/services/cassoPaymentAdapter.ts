@@ -27,7 +27,7 @@ import type {
   WebhookVerificationInput,
   WebhookVerificationResult,
 } from "./paymentProviderAdapter";
-import { PaymentProviderNotConfiguredError } from "./paymentProviderAdapter";
+import { PaymentProviderError, PaymentProviderNotConfiguredError } from "./paymentProviderAdapter";
 import type { BillingSubscriptionStatus } from "./billingService";
 import { PaymentOrderModel } from "../models/PaymentOrderModel";
 
@@ -215,6 +215,15 @@ interface CassoWebhookPayload {
 
 // ─── Adapter ────────────────────────────────────────────────────────────────
 
+function resolveSupportedCassoPlanCode(
+  planCode: CreateCheckoutSessionInput["planCode"],
+): "PLUS" {
+  if (planCode !== "PLUS") {
+    throw new PaymentProviderError("casso", `Unsupported Casso planCode: ${planCode}`);
+  }
+  return planCode;
+}
+
 export function createCassoPaymentAdapter(): PaymentProviderAdapter {
   return {
     providerId: "casso",
@@ -234,6 +243,7 @@ export function createCassoPaymentAdapter(): PaymentProviderAdapter {
       if (!Number.isFinite(amount) || amount < 1000) {
         throw new PaymentProviderNotConfiguredError("casso");
       }
+      const planCode = resolveSupportedCassoPlanCode(input.planCode);
 
       const bankBin = BANK_BIN_MAP[config.bankName] ?? config.bankName;
       const orderId = generateOrderId();
@@ -253,7 +263,7 @@ export function createCassoPaymentAdapter(): PaymentProviderAdapter {
       await PaymentOrderModel.create({
         orderId,
         userId: input.userId,
-        planCode: input.planCode,
+        planCode,
         billingCycle: "twelve_week",
         amount,
         currency: "VND",

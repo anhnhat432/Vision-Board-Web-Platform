@@ -163,7 +163,7 @@ async function claimPayosOrderForProcessing(
         "metadata.payos.webhookProcessingStartedAt": now,
       },
     },
-    { new: true },
+    { returnDocument: "after" },
   );
 }
 
@@ -191,7 +191,7 @@ async function markPayosOrderAsCompleted(
         "metadata.payos.webhookProcessingStartedAt": "",
       },
     },
-    { new: true },
+    { returnDocument: "after" },
   );
 }
 

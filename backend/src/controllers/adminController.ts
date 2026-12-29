@@ -1,5 +1,5 @@
 import type { Request, Response, NextFunction } from "express";
-import type { FilterQuery } from "mongoose";
+import type { QueryFilter } from "mongoose";
 
 import { getParam, getQuery, requireAuthUser } from "./controllerHelpers";
 import { billingService } from "../services/billingServiceInstance";
@@ -11,7 +11,7 @@ import {
   type PaymentOrderDocument,
   type PaymentOrderStatus,
 } from "../models/PaymentOrderModel";
-import { UserModel, type UserDocument } from "../models/UserModel";
+import { UserModel } from "../models/UserModel";
 import {
   getEmailRuntimeStatus,
   hashEmailPayload,
@@ -32,6 +32,7 @@ import {
   parseOperationalCategoryQuery,
   parseOperationalScopeQuery,
   serializeProjectedOperationalClassification,
+  type UserQueryFilter,
 } from "../services/adminOperationalClassificationQuery";
 import { successResponse } from "../utils/apiResponse";
 import { clearAdminRoleCache } from "../middleware/requireAdmin";
@@ -299,8 +300,8 @@ async function getUserMapByFirebaseIds(userIds: string[]): Promise<Map<string, L
 async function buildPaymentOrderFilter(
   status: PaymentOrderStatus | "all",
   search: string,
-): Promise<FilterQuery<PaymentOrderDocument>> {
-  const filter: FilterQuery<PaymentOrderDocument> = {};
+): Promise<QueryFilter<PaymentOrderDocument>> {
+  const filter: QueryFilter<PaymentOrderDocument> = {};
 
   if (status !== "all") {
     filter.status = status;
@@ -865,7 +866,7 @@ export async function getAdminUsers(req: Request, res: Response, next: NextFunct
     const page = parseUserPage(req.query.page);
     const skip = (page - 1) * limit;
 
-    const userClauses: FilterQuery<UserDocument>[] = [buildUserOperationalCategoryFilter(operationalCategory)];
+    const userClauses: UserQueryFilter[] = [buildUserOperationalCategoryFilter(operationalCategory)];
     if (role !== "all") userClauses.push({ role });
     if (query) {
       const escapedSearch = escapeRegex(query);
@@ -877,7 +878,7 @@ export async function getAdminUsers(req: Request, res: Response, next: NextFunct
       ] });
     }
     const nonEmptyUserClauses = userClauses.filter((clause) => Object.keys(clause).length > 0);
-    const filter: FilterQuery<UserDocument> = nonEmptyUserClauses.length > 0 ? { $and: nonEmptyUserClauses } : {};
+    const filter: UserQueryFilter = nonEmptyUserClauses.length > 0 ? { $and: nonEmptyUserClauses } : {};
 
     const [total, users] = await Promise.all([
       UserModel.countDocuments(filter),
@@ -1278,8 +1279,7 @@ export async function getAdminSubscriptions(req: Request, res: Response, next: N
     const skip = (page - 1) * limit;
     const operationalScope = parseOperationalScopeQuery(req.query.operationalScope);
 
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    const filter: FilterQuery<any> = {};
+    const filter: Record<string, unknown> = {};
     if (status && status !== "all") filter.status = status;
     if (planCode && planCode !== "all") filter.planCode = planCode;
 
@@ -1347,7 +1347,7 @@ export async function getAdminEmailEvents(req: Request, res: Response, next: Nex
     const page = Math.max(1, Number(req.query.page) || 1);
     const limit = Math.min(100, Math.max(1, Number(req.query.limit) || 30));
 
-    const filter: FilterQuery<typeof BillingEventModel> = {
+    const filter = {
       eventType: "billing_expiration_reminder",
     };
 
@@ -1360,7 +1360,13 @@ export async function getAdminEmailEvents(req: Request, res: Response, next: Nex
         .lean(),
     ]);
 
-    const userIds = [...new Set(events.map((e) => e.userId).filter(Boolean))];
+    const userIds = [
+      ...new Set(
+        events
+          .map((e) => e.userId)
+          .filter((id): id is string => typeof id === "string" && id.length > 0),
+      ),
+    ];
     const users = userIds.length
       ? await UserModel.find({ firebaseUid: { $in: userIds } })
           .select("firebaseUid email displayName")

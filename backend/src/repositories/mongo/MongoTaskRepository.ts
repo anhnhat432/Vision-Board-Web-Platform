@@ -93,7 +93,7 @@ export class MongoTaskRepository {
     const doc = await TaskModel.findOneAndUpdate(
       withoutTombstones({ _id: id }),
       { $set: updateOps, $inc: { revision: 1 } },
-      { new: true, runValidators: true },
+      { returnDocument: "after", runValidators: true },
     ).lean();
 
     return doc ? mapTask(doc) : null;
@@ -103,7 +103,7 @@ export class MongoTaskRepository {
     const deleted = await TaskModel.findOneAndUpdate(
       withoutTombstones({ _id: id }),
       softDeleteUpdate(deletedAt),
-      { new: true },
+      { returnDocument: "after" },
     ).lean();
     return Boolean(deleted);
   }

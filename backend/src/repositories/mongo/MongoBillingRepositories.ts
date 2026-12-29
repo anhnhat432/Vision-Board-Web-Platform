@@ -180,7 +180,7 @@ export class MongoBillingSubscriptionRepository
             providerSubscriptionId: event.providerSubscriptionId,
           },
           { $set: update },
-          { new: true, upsert: true, setDefaultsOnInsert: true },
+          { returnDocument: "after", upsert: true, setDefaultsOnInsert: true },
         )
           .lean()
           .exec()
@@ -222,7 +222,7 @@ export class MongoBillingSubscriptionRepository
     const updated = await BillingSubscriptionModel.findByIdAndUpdate(
       latestId,
       { $set: { cancelAtPeriodEnd: true } },
-      { new: true },
+      { returnDocument: "after" },
     )
       .lean()
       .exec();

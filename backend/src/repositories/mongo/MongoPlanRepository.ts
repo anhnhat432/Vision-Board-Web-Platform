@@ -120,7 +120,7 @@ export class MongoPlanRepository {
     const doc = await PlanModel.findOneAndUpdate(
       withoutTombstones({ _id: id }),
       { $set: updateOps, $inc: { revision: 1 } },
-      { new: true, runValidators: true },
+      { returnDocument: "after", runValidators: true },
     ).lean();
 
     return doc ? mapPlan(doc) : null;
@@ -130,7 +130,7 @@ export class MongoPlanRepository {
     const result = await PlanModel.findOneAndUpdate(
       withoutTombstones({ _id: id }),
       softDeleteUpdate(deletedAt),
-      { new: true },
+      { returnDocument: "after" },
     ).lean();
     return Boolean(result);
   }

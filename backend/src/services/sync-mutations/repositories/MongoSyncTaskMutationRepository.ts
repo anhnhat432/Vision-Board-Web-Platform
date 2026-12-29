@@ -128,7 +128,7 @@ export class MongoSyncTaskMutationRepository implements SyncTaskMutationReposito
       }),
       update,
       {
-        new: true,
+        returnDocument: "after",
         runValidators: true,
       },
     ).lean();

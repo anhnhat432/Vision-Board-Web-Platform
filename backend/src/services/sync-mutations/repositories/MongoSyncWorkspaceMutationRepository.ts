@@ -151,7 +151,7 @@ export class MongoSyncWorkspaceMutationRepository implements SyncWorkspaceMutati
       const updatedPlan = await PlanModel.findOneAndUpdate(
         withoutTombstones({ _id: planId }),
         { $set: planSet, $inc: { revision: 1 } },
-        { new: true, runValidators: true, session },
+        { returnDocument: "after", runValidators: true, session },
       ).lean();
       if (!updatedPlan) {
         await session.abortTransaction();
@@ -235,7 +235,7 @@ export class MongoSyncWorkspaceMutationRepository implements SyncWorkspaceMutati
       const doc = await LeadMetricModel.findOneAndUpdate(
         withoutTombstones({ _id: getDocId(existing as unknown as MongoLeadMetricDoc) }),
         { $set: update, $inc: { revision: 1 } },
-        { new: true, runValidators: true },
+        { returnDocument: "after", runValidators: true },
       ).lean();
 
       return doc ? mapLeadMetricDoc(doc as unknown as MongoLeadMetricDoc) : null;
@@ -285,7 +285,7 @@ export class MongoSyncWorkspaceMutationRepository implements SyncWorkspaceMutati
       const doc = await DailyCheckInModel.findOneAndUpdate(
         withoutTombstones({ _id: getDocId(existing as unknown as MongoDailyCheckInDoc) }),
         { $set: update, $inc: { revision: 1 } },
-        { new: true, runValidators: true },
+        { returnDocument: "after", runValidators: true },
       ).lean();
 
       return doc ? mapDailyCheckInDoc(doc as unknown as MongoDailyCheckInDoc) : null;
@@ -365,7 +365,7 @@ export class MongoSyncWorkspaceMutationRepository implements SyncWorkspaceMutati
           $set: weekUpdate,
           $inc: { revision: 1 },
         },
-        { new: true, runValidators: true, session },
+        { returnDocument: "after", runValidators: true, session },
       ).lean();
       if (!updatedWeek) {
         await session.abortTransaction();
@@ -378,7 +378,7 @@ export class MongoSyncWorkspaceMutationRepository implements SyncWorkspaceMutati
         reviewDoc = await WeekReviewModel.findOneAndUpdate(
           withoutTombstones({ _id: getDocId(existing as unknown as MongoWeekReviewDoc) }),
           { $set: update, $inc: { revision: 1 } },
-          { new: true, runValidators: true, session },
+          { returnDocument: "after", runValidators: true, session },
         ).lean() as unknown as MongoWeekReviewDoc | null;
       } else {
         const created = await WeekReviewModel.create([update], { session });

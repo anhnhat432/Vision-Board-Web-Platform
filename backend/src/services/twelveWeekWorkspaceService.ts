@@ -1,3 +1,5 @@
+import type { Types } from "mongoose";
+
 import { DailyCheckInModel } from "../models/DailyCheckInModel";
 import { GoalModel } from "../models/GoalModel";
 import { LeadMetricModel } from "../models/LeadMetricModel";
@@ -69,14 +71,16 @@ function stripInternalFields(doc: Record<string, unknown>): Record<string, unkno
 
 class MongoTwelveWeekWorkspaceRepository implements TwelveWeekWorkspaceRepository {
   async exportWorkspace(userId: string): Promise<WorkspaceExportResult> {
-    const plans = (await PlanModel.find(withoutTombstones({ userId })).sort({ startDate: 1, _id: 1 }).lean()) as Record<string, unknown>[];
+    const plans = (await PlanModel.find(withoutTombstones({ userId })).sort({ startDate: 1, _id: 1 }).lean()) as Array<
+      Record<string, unknown> & { _id: Types.ObjectId }
+    >;
     const planIds = plans.map((p) => p._id);
 
     const [goals, weeks] = await Promise.all([
       GoalModel.find(withoutTombstones({ userId })).sort({ createdAt: 1, _id: 1 }).lean() as Promise<Record<string, unknown>[]>,
       planIds.length > 0
         ? (WeekModel.find(withoutTombstones({ planId: { $in: planIds } })).sort({ weekNumber: 1, _id: 1 }).lean() as Promise<
-            Record<string, unknown>[]
+            Array<Record<string, unknown> & { _id: Types.ObjectId }>
           >)
         : Promise.resolve([]),
     ]);
@@ -142,15 +146,15 @@ class MongoTwelveWeekWorkspaceRepository implements TwelveWeekWorkspaceRepositor
   async deleteWorkspace(userId: string): Promise<WorkspaceDeleteResult> {
     const deletedAt = new Date();
     const plans = (await PlanModel.find(withoutTombstones({ userId })).select("_id").lean()) as Array<{
-      _id: unknown;
+      _id: Types.ObjectId;
     }>;
     const planIds = plans.map((p) => p._id);
 
-    let weekIds: unknown[] = [];
+    let weekIds: Types.ObjectId[] = [];
     if (planIds.length > 0) {
       const weeks = (await WeekModel.find(withoutTombstones({ planId: { $in: planIds } }))
         .select("_id")
-        .lean()) as Array<{ _id: unknown }>;
+        .lean()) as Array<{ _id: Types.ObjectId }>;
       weekIds = weeks.map((w) => w._id);
     }
 

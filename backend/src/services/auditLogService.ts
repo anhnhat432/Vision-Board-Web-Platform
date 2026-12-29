@@ -1,5 +1,5 @@
 import type { Request } from "express";
-import type { FilterQuery } from "mongoose";
+import type { QueryFilter } from "mongoose";
 
 import { AuditLogModel, type AuditLogEntity } from "../models/auditLogModel";
 
@@ -116,7 +116,7 @@ export async function logAdminAction(input: LogAdminActionInput): Promise<void> 
 export async function listAuditLogs(input: ListAuditLogsInput) {
   const limit = parseLimit(input.limit);
   const page = parsePage(input.page);
-  const filter: FilterQuery<AuditLogEntity> = {};
+  const filter: QueryFilter<AuditLogEntity> = {};
   const actorUid = normalizeOptionalString(input.actorUid, MAX_ACTOR_UID_LENGTH);
   const action = normalizeOptionalString(input.action, MAX_ACTION_LENGTH);
   const startDate = parseDate(input.startDate);
