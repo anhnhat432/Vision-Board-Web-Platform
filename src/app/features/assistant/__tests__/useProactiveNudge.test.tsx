@@ -81,7 +81,10 @@ function makeContext(overrides: ContextOverrides = {}): AssistantContext {
     goals: overrides.goals ?? [{ id: "goal-1", title: "Run marathon", progress: 20 }],
     todayTasks: overrides.todayTasks ?? [],
     lastReflectionDate: overrides.lastReflectionDate ?? TODAY,
-    feasibility: overrides.feasibility ?? { readinessScore: 80, bottleneckLabel: null, bottleneckAction: null },
+    feasibility:
+      "feasibility" in overrides
+        ? (overrides.feasibility ?? null)
+        : { readinessScore: 80, bottleneckLabel: null, bottleneckAction: null },
     latestWeeklyReview: overrides.latestWeeklyReview ?? {
       weekNumber: 2,
       leadCompletionPercent: 80,

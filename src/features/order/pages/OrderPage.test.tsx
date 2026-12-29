@@ -169,9 +169,7 @@ describe("OrderPage", () => {
     // "Thử lại" button appears in both desktop + mobile sections — click the first one
     fireEvent.click(screen.getAllByRole("button", { name: "Thử lại" })[0]);
 
-    await waitFor(() => {
-      expect(screen.findByText("order-status")).toBeDefined();
-    });
+    expect(await screen.findByText("order-status")).toBeInTheDocument();
     // saveOrderLink should be called with the SAME local order id (no duplicate)
     expect(saveOrderLink).toHaveBeenCalledWith(localOrder.id, "srv-2");
     expect(getOrders()).toHaveLength(1);

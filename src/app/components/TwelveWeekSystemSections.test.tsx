@@ -209,9 +209,8 @@ describe("TwelveWeekSystemSections", () => {
       />,
     );
 
-    expect(screen.getByText("Cài đặt chu kỳ")).toBeInTheDocument();
-    expect(screen.getAllByText("Góp ý").length).toBeGreaterThan(0);
-    expect(screen.getByLabelText("Chọn ngày review")).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Chu kỳ" })).toBeInTheDocument();
+    expect(screen.getByLabelText("Chọn ngày đánh giá")).toBeInTheDocument();
     expect(screen.queryByText("Thiết bị, dữ liệu và đồng bộ")).not.toBeInTheDocument();
     expect(screen.queryByText("Đồng bộ backend")).not.toBeInTheDocument();
     expect(screen.queryByText("Bảng điều khiển local")).not.toBeInTheDocument();
