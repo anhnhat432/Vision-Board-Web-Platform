@@ -956,7 +956,7 @@ export function TwelveWeekTodayTab({
       {showMobileStickyCheckIn ? (
         <div
           data-twelve-week-today-mobile-checkin-bar
-          className="fixed bottom-[calc(4rem+env(safe-area-inset-bottom))] left-0 right-0 z-40 border-t border-app-line bg-app-surface px-5 py-3 sm:hidden"
+          className="fixed bottom-[calc(71px+env(safe-area-inset-bottom))] left-0 right-0 z-40 border-t border-app-line bg-app-surface px-5 py-3 sm:hidden"
         >
           <div className="mb-1.5 flex items-center justify-between text-[13px] font-medium text-app-ink-muted">
             <span>Check-in hôm nay</span>

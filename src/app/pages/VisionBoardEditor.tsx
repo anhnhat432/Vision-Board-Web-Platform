@@ -1690,7 +1690,7 @@ export function VisionBoardEditor() {
               </Button>
             </div>
 
-            <div className="sticky bottom-[calc(4rem+env(safe-area-inset-bottom))] z-20 -mx-5 border-t border-app-line bg-app-bg/95 px-5 py-3 backdrop-blur-sm">
+            <div className="sticky bottom-[calc(71px+env(safe-area-inset-bottom))] z-20 -mx-5 border-t border-app-line bg-app-bg/95 px-5 py-3 backdrop-blur-sm">
               <Button
                 type="button"
                 size="lg"

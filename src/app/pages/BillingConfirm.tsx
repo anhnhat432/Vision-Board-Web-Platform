@@ -584,8 +584,8 @@ export function BillingConfirm() {
         </aside>
       </div>
 
-      {/* Mobile sticky CTA above the 64px bottom nav bar */}
-      <div className="fixed inset-x-0 bottom-[calc(4rem+env(safe-area-inset-bottom))] z-30 border-t border-app-line bg-app-surface/95 px-5 py-3 backdrop-blur lg:hidden">
+      {/* Mobile sticky CTA flush above the 71px bottom nav bar */}
+      <div className="fixed inset-x-0 bottom-[calc(71px+env(safe-area-inset-bottom))] z-30 border-t border-app-line bg-app-surface/95 px-5 py-3 backdrop-blur lg:hidden">
         {!canSubmit && !submitting && !paidCheckoutDisabled && disabledReason ? (
           <p className="mb-2 text-center text-[12px] text-app-ink-muted">{disabledReason}</p>
         ) : null}
