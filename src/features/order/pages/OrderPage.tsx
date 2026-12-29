@@ -451,7 +451,7 @@ export function OrderPage() {
   }
 
   return (
-    <div className="mx-auto w-full max-w-[1192px] px-5 pb-40 pt-5 lg:px-12 lg:pb-16 lg:pt-8">
+    <div className="mx-auto w-full max-w-[1192px] px-5 pb-6 pt-5 lg:px-12 lg:pb-16 lg:pt-8">
       <header className="space-y-1.5">
         <h1 className="font-serif text-[29px] font-bold leading-[1.12] tracking-[-0.02em] text-app-ink lg:text-[38px]">
           Đặt kit vision board

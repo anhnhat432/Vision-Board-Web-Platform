@@ -127,7 +127,7 @@ export function WeeklyReviewForm({
     : "Tuần sau bạn muốn thay đổi điều gì?";
 
   return (
-    <div className="space-y-5 pb-36 sm:space-y-6 md:pb-0">
+    <div className="-mb-[84px] space-y-5 sm:space-y-6 md:mb-0">
       <section
         data-testid="weekly-review-context"
         className="rounded-[var(--app-radius-card-lg)] border border-app-line/70 bg-app-surface p-4 shadow-[var(--app-shadow-card)] sm:p-6"

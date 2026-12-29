@@ -493,6 +493,10 @@ export function RootLayout() {
   const normalizedPathname = normalizePathname(location.pathname);
   const isPublicLanding = !user && normalizedPathname === "/";
   const isTwelveWeekExecutionWorkspace = normalizedPathname.startsWith("/12-week-system");
+  const isOrderMobileStickyFooterRoute = normalizedPathname === "/order";
+  const isBillingConfirmMobileStickyFooterRoute = normalizedPathname === "/billing/confirm";
+  const hasRouteMobileStickyFooterBar =
+    isOrderMobileStickyFooterRoute || isBillingConfirmMobileStickyFooterRoute;
   const suppressAutoWelcomeGuide =
     normalizedPathname.startsWith("/admin") ||
     normalizedPathname.startsWith("/vision-board") ||
@@ -1264,7 +1268,9 @@ export function RootLayout() {
             {showSidebar && user ? <HeaderAssistantNudgeBar onOpenAssistant={handleOpenAssistant} /> : null}
 
             <main
-              className={`relative flex-1 ${isSignedOutVisitor || isPublicLanding ? "" : "main-content-mobile-pad"}`}
+              className={`relative flex-1 ${
+                isSignedOutVisitor || isPublicLanding || hasRouteMobileStickyFooterBar ? "" : "main-content-mobile-pad"
+              }`}
               id="main-content"
               aria-label="Nội dung trang"
             >
@@ -1273,11 +1279,33 @@ export function RootLayout() {
                 {pageMeta.label}
               </div>
               {pageTransitionContent}
-              {isSignedOutVisitor && !isPublicLanding && !isTwelveWeekExecutionWorkspace ? <AppPublicFooter /> : null}
+              {isSignedOutVisitor && !isPublicLanding && !isTwelveWeekExecutionWorkspace ? (
+                hasRouteMobileStickyFooterBar ? (
+                  <div
+                    className={
+                      isBillingConfirmMobileStickyFooterRoute
+                        ? "pb-[calc(12.25rem+env(safe-area-inset-bottom))] lg:pb-0"
+                        : "pb-[calc(10.5rem+env(safe-area-inset-bottom))] lg:pb-0"
+                    }
+                  >
+                    <AppPublicFooter />
+                  </div>
+                ) : (
+                  <AppPublicFooter />
+                )
+              ) : null}
             </main>
 
             {user && !isTwelveWeekExecutionWorkspace && !isAdminRoute ? (
-              <footer className="mx-auto w-full max-w-[1192px] px-5 pb-24 text-xs tracking-tight text-app-ink-muted lg:px-12 lg:pb-8">
+              <footer
+                className={`mx-auto w-full max-w-[1192px] px-5 text-xs tracking-tight text-app-ink-muted lg:px-12 lg:pb-8 ${
+                  isBillingConfirmMobileStickyFooterRoute
+                    ? "pb-[calc(12.25rem+env(safe-area-inset-bottom))]"
+                    : isOrderMobileStickyFooterRoute
+                      ? "pb-[calc(10.5rem+env(safe-area-inset-bottom))]"
+                      : "pb-24"
+                }`}
+              >
                 <div className="flex flex-col items-center gap-3 border-t border-app-line pt-4 md:flex-row md:justify-between">
                   <div className="flex items-center justify-center gap-2 md:justify-start">
                     <span className="font-semibold">v1.0</span>

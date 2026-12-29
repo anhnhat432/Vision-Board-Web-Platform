@@ -380,7 +380,7 @@ export function BillingConfirm() {
   }, [canSubmit, checkoutInfo, navigate, paidCheckoutDisabled, receiptEmail, user]);
 
   return (
-    <div className="mx-auto w-full max-w-[1192px] px-5 pb-44 pt-5 lg:px-12 lg:pb-16 lg:pt-8">
+    <div className="mx-auto w-full max-w-[1192px] px-5 pb-6 pt-5 lg:px-12 lg:pb-16 lg:pt-8">
       <div className="space-y-2">
         <Link
           to="/billing/plan"
